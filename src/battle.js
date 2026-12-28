@@ -1,0 +1,215 @@
+// Battle scene: animates the event lists from core.js.
+import { g, IMG, VW, VH, win, text, tw, gauge, cursor, cell, monImg, whiten, cached, mk, GOLD, DIM, RED, GREEN, BLUE, WHITE, fill } from './gfx.js';
+import { push, pop, frame, wait, hit, held, takeTap, choose, tick, opt, shake, flush, fadeTo, say } from './ui.js';
+import { SPELLS, ITEMS, isWhite } from './data.js';
+import { newBattle, playRound, doRewind, alive, maxHp, maxMp, hourOf, HOURS, HOUR_TIP, mpCost, rewards, gainXp, base } from './core.js';
+import { Audio } from './audio.js';
+export const HCOL = ['#ff9a5c', '#ffe35c', '#ff9ec7', '#8aa2ff'];
+const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff', '#4a9ae8'], bolt: ['#fff', '#ffef70', '#b9a0ff'], holy: ['#fff', '#fff3b0', '#ffd674'], dark: ['#d890ff', '#7038b8', '#281048'], quake: ['#e8c890', '#a07848', '#604028'], wind: ['#fff', '#b8f0d0', '#70c8a0'], star: ['#fff', '#ffe890', '#ff9ec7'], heal: ['#fff', '#b8ffb0', '#58d878'], buff: ['#fff', '#9fd8ff', '#5c8cff'], debuff: ['#e0b0ff', '#a060d0', '#604080'], poison: ['#d8ff90', '#80c040', '#406020'], revive: ['#fff', '#ffe890', '#ffb050'], rewind: ['#fff', '#ffd674', '#c9a052'] };
+export const drawIcon = (i, x, y) => IMG.icons && g.drawImage(IMG.icons, i * 8, 0, 8, 8, x, y, 8, 8);
+
+export async function battle(G, ids, { bg = 'plains', boss = false, music, back = 0, keepRewind } = {}) {
+  const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back }); b.inv = G.inv;
+  const parts = [], pops = [], seen = {}; let msg = '', msgT = 0, showDial = 1, menuFor = -1, targetSel = null, flash = 0, flashCol = '#fff', victory = false, dialA = 0;
+  // Place the foes: big ones at the back, in columns from right to left.
+  const F = b.foes.map(u => ({ u, img: monImg(u.id), a: 1, dx: 0, white: 0, dead: 0 }));
+  { const o = [...F].sort((p, q) => p.img.height - q.img.height), cols = []; let c = null;
+    for (const f of o) { const h = f.img.height, cap = h > 90 ? 1 : h > 66 ? 1 : h > 50 ? 2 : F.length > 6 ? 4 : 3; if (!c || c.length >= c.cap || h > 66 != c[0].img.height > 66) cols.push(c = Object.assign([], { cap })); c.push(f); }
+    const ws = cols.map(c => Math.max(...c.map(f => f.img.width)) + (c.length > 1 ? 14 : 4)), tot = ws.reduce((a, c) => a + c, 0), sq = Math.min(1, 212 / tot); let x = Math.min(214, 107 + tot * sq / 2);
+    cols.forEach((c, i) => { const w = ws[i] * sq; c.forEach((f, k) => { const n = c.length; f.x = x - w / 2 + (n > 1 ? (k / (n - 1) - .5) * Math.max(16, Math.min(44, (212 - tot) / cols.length + 14)) : 0); f.y = n == 1 ? (f.img.height > 90 ? 134 : 124) : 97 + 35 * k / (n - 1) + (n == 2 ? 2 : 0); }); x -= w; }); F.sort((a, c) => a.u === c.u ? 0 : 0); }
+  const P = b.party.map((u, i) => ({ u, x: 244 + i * 12, y: 95 + i * 13, dx: 0, pose: 0, white: 0, blink: 0, hp: u.hp, w: null }));
+  const V = u => u.foe ? F.find(f => f.u == u) : P.find(p => p.u == u);
+  const center = v => v.u.foe ? [v.x + v.dx, v.y - v.img.height / 2] : [v.x + v.dx + 12, v.y - 14];
+  const spd = () => [1, 1.6, 2.6][opt.speed - 1 | 0] * (held('a') || held('run') ? 2.5 : 1);
+  const pause = async n => { let t = 0; while (t < n) { await frame(); t += spd(); } };
+  const bgi = IMG['b_' + bg] || IMG.b_plains;
+  const layer = push({
+    full: 1,
+    draw() {
+      g.fillStyle = '#05050f'; g.fillRect(0, 0, VW, VH);
+      g.drawImage(bgi, 0, 0, 320, 1, 0, 0, 320, 24); g.drawImage(bgi, 0, 24); g.drawImage(bgi, 0, 111, 320, 1, 0, 136, 320, 4);
+      const h = hourOf(b); if (h >= 0) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .35; g.fillStyle = HCOL[h]; g.fillRect(0, 0, VW, 138); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+      // Units, back to front.
+      const all = [...F, ...P].sort((p, q) => p.y - q.y);
+      for (const v of all) {
+        g.fillStyle = 'rgba(4,4,16,.4)';
+        if (v.u.foe) {
+          if (v.a <= 0) continue; const { width: w, height: hh } = v.img, X = Math.round(v.x + v.dx - w / 2), bob = v.u.st.stop || v.dead ? 0 : Math.round(Math.sin(tick / 26 + v.x) * (hh > 66 ? 1.4 : .9)), Y = Math.round(v.y - hh);
+          g.beginPath(); g.ellipse(v.x + v.dx, v.y - 2, w * .4, 4, 0, 0, 7); g.fill();
+          if (v.dead) { const k = v.dead; g.globalAlpha = 1 - k; for (let r = 0; r < hh; r += 2) g.drawImage(v.wh ||= whiten(v.img, '#c9a0ff'), 0, r, w, 1, X + Math.sin(r + k * 9) * k * 14, Y + r - k * 8, w, 1); g.drawImage(v.img, 0, 0, w, hh * (1 - k), X, Y, w, hh * (1 - k)); g.globalAlpha = 1; continue; }
+          g.drawImage(v.white > 0 && Math.floor(v.white) % 4 < 2 ? v.wh2 ||= whiten(v.img) : v.img, X, Y + bob, w, hh - bob);
+          if (v.u.st.stop) { g.globalAlpha = .5; g.drawImage(v.wh3 ||= whiten(v.img, '#7088c0'), X, Y); g.globalAlpha = 1; }
+          stIcons(v.u, v.x + v.dx, Y - 6);
+        } else {
+          const X = Math.round(v.x + v.dx), Y = Math.round(v.y - 32); if (v.blink > 0 && Math.floor(v.blink) % 4 < 2) continue;
+          let pose = v.pose; if (!alive(v.u)) pose = 6; else if (!pose && !victory && (v.u.hp < maxHp(v.u) * .25 || v.u.st.sleep || v.u.st.poison && tick % 60 < 30)) pose = 5; if (victory && alive(v.u)) pose = tick % 40 < 20 ? 4 : 0;
+          g.beginPath(); g.ellipse(X + 12, v.y - 1, 10, 3, 0, 0, 7); g.fill();
+          if (v.w != null && pose == 2) cell2(IMG.weapons, v.w, X + 4, Y - 8, -1.2);
+          cell(IMG.battlers, pose, v.u.cls, 24, 32, X, Y);
+          if (v.w != null && pose == 3) cell2(IMG.weapons, v.w, X - 16, Y + 6, 0);
+          if (v.u.guard && alive(v.u)) { g.strokeStyle = 'rgba(159,216,255,.8)'; g.beginPath(); g.arc(X + 8, Y + 18, 14, 2, 4.3); g.stroke(); }
+          if (menuFor == P.indexOf(v)) { g.fillStyle = GOLD; const o = Math.floor(tick / 10) % 3; g.fillRect(X + 8, Y - 9 + o, 7, 2); g.fillRect(X + 9, Y - 7 + o, 5, 1); g.fillRect(X + 10, Y - 6 + o, 3, 1); g.fillRect(X + 11, Y - 5 + o, 1, 1); }
+          if (alive(v.u)) stIcons(v.u, X + 12, Y - 4);
+        }
+      }
+      for (const q of parts) if (q.t >= 0) drawPart(q);
+      if (flash > 0) { fill(flashCol, Math.min(.8, flash)); }
+      if (targetSel) for (const v of targetSel) { const [x] = center(v); const y = v.u.foe ? v.y - v.img.height * .5 : v.y - 18; cursor(x - (v.u.foe ? Math.min(v.img.width / 2, 40) + 8 : 24), y); }
+      for (const q of pops) { const t = q.t, y = q.y - (t < 10 ? t * 1.6 : t < 18 ? 16 - (t - 10) * 1.2 : 6.4); if (/^\d+$/.test(q.s)) { g.save(); g.translate(Math.round(q.x), Math.round(y) - 6); g.scale(2, 2); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(q.s, a, c, '#10102c', .5); text(q.s, 0, 0, q.c, .5); g.restore(); } else { for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(q.s, q.x + a, y + c, '#10102c', .5); text(q.s, q.x, y, q.c, .5); } }
+      // Panels
+      win(0, 138, 116, 102); win(114, 138, 206, 102);
+      const names = {}; b.foes.filter(alive).forEach(f => { const k = f.n.replace(/ [A-I]$/, ''); names[k] = (names[k] || 0) + 1; });
+      if (menuFor < 0) Object.entries(names).slice(0, 6).forEach(([k, n], i) => { text(k, 9, 147 + i * 13); if (n > 1) text('x' + n, 108, 147 + i * 13, GOLD, 1); });
+      b.party.forEach((c, i) => { const Y = 146 + i * 23, m = maxHp(c), v = P[i], hp = Math.round(v.hp), low = hp < m * .3; if (menuFor == i) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(118, Y - 3, 198, 21); } text(c.name, 122, Y, !c.hp ? RED : menuFor == i ? GOLD : WHITE); text(hp, 224, Y, !hp ? RED : low ? '#ffc26e' : WHITE, 1); text('/' + m, 225, Y, DIM); gauge(186, Y + 11, 66, v.hp, m, low ? '#ff7a50' : '#6fdc7a'); const mm = maxMp(c); if (mm) { text(c.mp, 311, Y, BLUE, 1); text('MP', 262, Y, DIM); gauge(262, Y + 11, 49, c.mp, mm, '#5c9cff'); } const st = Object.keys(c.st)[0]; if (c.hp && st) text(st, 122, Y + 10, ['ward', 'haste'].includes(st) ? GREEN : '#d8a0ff'); if (!c.hp) text('fallen', 122, Y + 10, RED); });
+      if (showDial) dial();
+      if (msg && msgT > 0) { const w = Math.max(90, tw(msg) + 24); win((VW - w) / 2, 3, w, 19); text(msg, VW / 2, 9, undefined, .5); }
+    },
+    update() {
+      const s = spd();
+      for (const q of parts) { q.t += Math.min(1.7, s * .8); if (q.t > 0) { q.x += q.vx || 0; q.y += q.vy || 0; q.vy += q.g || 0; } } for (let i = parts.length; i--;) if (parts[i].t > parts[i].life) parts.splice(i, 1);
+      for (const q of pops) q.t += Math.min(1.6, s * .7); while (pops.length && pops[0].t > 42) pops.shift();
+      for (const v of [...F, ...P]) { v.white -= s; v.blink -= s; } flash -= .05 * s; if (msgT > 0) msgT -= s;
+      for (const p of P) p.hp += Math.abs(p.u.hp - p.hp) < 1 ? p.u.hp - p.hp : (p.u.hp - p.hp) * .18;
+      const h = b.hours.length ? (b.round % b.hours.length) : 0; const goal = b.hours.length ? b.hours[h] * Math.PI / 2 : -Math.PI / 2; let d = goal - dialA; d = Math.atan2(Math.sin(d), Math.cos(d)); dialA += d * .15;
+    },
+  });
+  function cell2(img, i, x, y, r) { if (!img) return; g.save(); g.translate(x + 12, y + 12); g.rotate(-r); g.drawImage(img, i * 24, 0, 24, 24, -12, -12, 24, 24); g.restore(); }
+  function stIcons(u, x, y) { const k = Object.keys(u.st); if (!k.length) return; const s = k[Math.floor(tick / 50) % k.length], c = { poison: '#a8e060', blind: '#888', mute: '#d8a0ff', sleep: '#9fd8ff', slow: '#c09060', stop: '#7088ff', ward: '#ffd674', haste: '#ff8a5c' }[s]; const q = { poison: '%', blind: '~', mute: 'x', sleep: 'z', slow: '-', stop: 'II', ward: '+', haste: '>>' }[s]; text(q, x, y - (s == 'sleep' ? tick / 12 % 4 : 0), c, .5); }
+  function dial() {
+    const x = 302, y = 19, h = hourOf(b); g.fillStyle = '#07081a'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); g.fillStyle = '#c9a052'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#1b1e4a'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, on = b.hours.includes(i); g.fillStyle = on ? HCOL[i] : '#3a3d66'; g.beginPath(); g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, i == h ? 3.4 : 2.2, 0, 7); g.fill(); }
+    g.strokeStyle = '#fff6cf'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(dialA) * 8, y + Math.sin(dialA) * 8); g.stroke(); g.lineWidth = 1; g.fillStyle = GOLD; g.fillRect(x - 1, y - 1, 2, 2);
+    if (h >= 0) { text(HOURS[h], 282, 6, HCOL[h], 1); if (menuFor >= 0 && msgT <= 0) text(HOUR_TIP[h], 282, 16, WHITE, 1); }
+    if (b.rewind && b.round && menuFor >= 0) text('Rewind ready', 316, 37, GOLD, 1);
+  }
+  function drawPart(q) {
+    const k = q.t / q.life; g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; g.fillStyle = q.c;
+    if (q.k == 'bolt') { g.strokeStyle = q.c; g.lineWidth = q.s; g.beginPath(); g.moveTo(q.x, 0); let X = q.x; for (let y = 10; y < q.y2; y += 10) { X = q.x + (Math.random() - .5) * 18; g.lineTo(X, y); } g.lineTo(q.x, q.y2); g.stroke(); g.lineWidth = 1; }
+    else if (q.k == 'beam') { const w = q.s * Math.sin(Math.PI * k); g.globalAlpha *= .7; g.fillRect(q.x - w / 2, 0, w, q.y2); }
+    else if (q.k == 'ring') { g.strokeStyle = q.c; g.beginPath(); g.ellipse(q.x, q.y, Math.max(.1, q.s * (q.inn ? 1 - k : k)), Math.max(.1, q.s * (q.inn ? 1 - k : k) * .5), 0, 0, 7); g.stroke(); }
+    else if (q.k == 'shard') { g.beginPath(); g.moveTo(q.x, q.y - q.s * 2); g.lineTo(q.x + q.s, q.y); g.lineTo(q.x, q.y + q.s); g.lineTo(q.x - q.s, q.y); g.fill(); }
+    else if (q.k == 'slash') { g.strokeStyle = q.c; g.lineWidth = 3 * (1 - k) + .5; const r = q.s, e = Math.min(1, k * 2.2); g.beginPath(); g.moveTo(q.x + r, q.y - r); g.lineTo(q.x + r - 2 * r * e, q.y - r + 2 * r * e); g.stroke(); g.lineWidth = 1; }
+    else if (q.k == 'hand') { g.strokeStyle = q.c; g.lineWidth = 2; const a = -k * 12 + q.o; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + Math.cos(a) * q.s, q.y + Math.sin(a) * q.s); g.stroke(); g.lineWidth = 1; }
+    else { const s = q.s * (q.k == 'grow' ? .4 + k : 1 - k * .5); g.fillRect(Math.round(q.x - s / 2), Math.round(q.y - s / 2), Math.ceil(s), Math.ceil(s)); }
+    g.globalAlpha = 1;
+  }
+  const R = (a, c) => a + Math.random() * (c - a);
+  function fx(a, vs) {
+    const c = ECOL[a] || ECOL.holy; const add = o => parts.push({ t: 0, life: 30, vx: 0, vy: 0, s: 3, c: c[Math.floor(Math.random() * 3)], ...o });
+    for (const v of vs) {
+      const [x, y] = center(v), w = v.u.foe ? v.img.width / 2 : 10, h = v.u.foe ? v.img.height / 2 : 14, N = vs.length > 3 ? .6 : 1;
+      if (a == 'fire') for (let i = 0; i < 34 * N; i++) add({ x: x + R(-w, w), y: y + h - R(0, 8), vx: R(-.3, .3), vy: R(-2.6, -.8), s: R(3, 9), t: -R(0, 16), k: 'dot' });
+      else if (a == 'ice') { for (let i = 0; i < 16 * N; i++) add({ x: x + R(-w, w) + 20, y: y - 60 + R(-10, 10), vx: -1.1, vy: R(2.4, 3.6), s: R(2, 5), t: -R(0, 14), k: 'shard', life: 24 }); }
+      else if (a == 'bolt') { for (let i = 0; i < 4; i++) add({ k: 'bolt', x: x + R(-w, w) * .6, y2: y + h, s: R(1, 3), t: -i * 5, life: 9 }); }
+      else if (a == 'holy') { add({ k: 'beam', x, y2: y + h, s: w * 2 + 8, life: 34, c: '#fff3b0' }); add({ k: 'beam', x, y2: y + h, s: w, life: 34, c: '#fff' }); for (let i = 0; i < 14 * N; i++) add({ x: x + R(-w, w), y: y + R(-h, h), vy: R(-1, -.3), s: R(1, 3), t: -R(0, 20) }); }
+      else if (a == 'dark') for (let i = 0; i < 30 * N; i++) { const q = R(0, 6.3), r = R(30, 50); add({ x: x + Math.cos(q) * r, y: y + Math.sin(q) * r, vx: -Math.cos(q) * r / 26, vy: -Math.sin(q) * r / 26, s: R(2, 7), t: -R(0, 10), life: 26 }); }
+      else if (a == 'quake') { shake.v = 8; for (let i = 0; i < 16 * N; i++) add({ x: x + R(-w, w), y: y + h, vx: R(-1, 1), vy: R(-4, -2), g: .2, s: R(3, 8), t: -R(0, 10) }); }
+      else if (a == 'wind') for (let i = 0; i < 18 * N; i++) add({ x: x - 40 + R(-10, 10), y: y + R(-h, h), vx: R(3, 5), vy: R(-.6, .6), s: R(1, 4), t: -R(0, 16), life: 22 });
+      else if (a == 'star') { shake.v = 6; for (let i = 0; i < 12 * N; i++) add({ k: 'shard', x: x + 50 + R(-w, w), y: y - 90 + R(-20, 20), vx: -1.9, vy: 3.6, s: R(2, 6), t: -R(0, 22), life: 26 }); }
+      else if (a == 'rewind') { for (let i = 0; i < 6; i++) add({ k: 'hand', x, y, s: 60 - i * 8, o: i, life: 40 }); }
+      else if (a == 'debuff' || a == 'buff') { for (let i = 0; i < 4; i++) add({ k: 'ring', x, y: a == 'buff' ? y + h - i * 6 : y - h + i * 8, vy: a == 'buff' ? -.8 : .8, s: w + 10, t: -i * 5, inn: a == 'debuff', life: 24 }); }
+      else for (let i = 0; i < 20 * N; i++) add({ x: x + R(-w, w), y: y + R(-4, h), vy: R(-1.6, -.5), s: R(1, 4), t: -R(0, 18) });
+    }
+    if (a == 'bolt') { flash = .5; flashCol = '#fff'; } if (a == 'fire' && vs.length > 2) { flash = .3; flashCol = '#ff7030'; }
+    Audio.sfx(a == 'star' ? 'boom' : a == 'rewind' ? 'bell' : a);
+  }
+  const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
+  const STN = { poison: 'Poisoned!', blind: 'Blinded!', mute: 'Silenced!', sleep: 'Asleep!', slow: 'Slowed!', stop: 'Stopped!', ward: 'Defence up!', haste: 'Hastened!' };
+  async function play(ev) {
+    let actor = null, first = true;
+    for (const e of ev) {
+      const v = e.t && V(e.t);
+      if (e.e == 'act') {
+        actor = V(e.u); msg = e.m || ''; msgT = e.m ? 70 : 0;
+        if (e.u.foe) { actor.white = 8; await pause(9); if (!e.still) for (let i = 0; i < 5; i++) { actor.dx += 2; await pause(1); } }
+        else { actor.pose = 1; for (let i = 0; i < 6; i++) { actor.dx -= 3; await pause(1); } if (e.atk) { const w = ITEMS[e.u.eq[0]]; const wi = w ? [0, 2, 3, 4, 5, 6, 7, 8][[0, 1, 2, 3, 4, 5, 6, 7].indexOf(w.i)] ?? 0 : 3; actor.w = w && w.i == 0 && w.a > 30 ? 1 : wi; actor.pose = 2; await pause(7); actor.pose = 3; await pause(3); } else if (e.cast) { actor.pose = 4; await pause(14); } else await pause(12); }
+      } else if (e.e == 'fx') { const vs = e.ts.map(V); if (e.a == 'rewind') { flash = .7; flashCol = '#ffd674'; } fx(e.a, vs); await pause(26); }
+      else if (e.e == 'dmg') {
+        const hitS = e.a == 'hit'; if (hitS) { const [x, y] = center(v); parts.push({ k: 'slash', x: x + 4, y, s: e.crit ? 26 : 16, c: e.crit ? '#ffef70' : '#fff', t: 0, life: 12 }); Audio.sfx(e.crit ? 'crit' : v.u.foe ? 'hit' : 'hurt'); if (e.crit) { flash = .35; flashCol = '#fff'; msg = 'Critical hit!'; msgT = 40; } } else if (e.a == 'poison') { fx('poison', [v]); }
+        if (v.u.foe) v.white = 10; else { v.blink = 14; v.pose = 5; shake.v = Math.min(7, 1 + 14 * e.v / maxHp(v.u)); }
+        popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
+      } else if (e.e == 'heal') { if (e.v) popn(v, e.v, GREEN); await pause(6); }
+      else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }
+      else if (e.e == 'miss') { popn(v, 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
+      else if (e.e == 'st') { if (!e.off) { popn(v, STN[e.st], ['ward', 'haste'].includes(e.st) ? '#9fd8ff' : '#e0b0ff'); await pause(9); } }
+      else if (e.e == 'cure') { popn(v, 'Cured', GREEN); await pause(8); }
+      else if (e.e == 'rev') { popn(v, 'Awake!', GOLD); await pause(12); }
+      else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
+      else if (e.e == 'skip') { msg = e.u.foe || e.st == 'stop' ? `${e.u.name || e.u.n} cannot move.` : `${e.u.name} is asleep.`; msgT = 50; await pause(30); }
+      else if (e.e == 'msg') { msg = e.m; msgT = 60; await pause(36); }
+      else if (e.e == 'fled') { Audio.sfx('flee'); for (const p of P) if (alive(p.u)) p.pose = 1; for (let i = 0; i < 18; i++) { P.forEach(p => { if (alive(p.u)) p.dx += 5; }); await frame(); } }
+      first = false;
+    }
+    if (actor) { await pause(6); if (actor.w != null) actor.w = null; actor.pose = 0; const n = Math.round(Math.abs(actor.dx) / 3); for (let i = 0; i < n && !b.fled; i++) { actor.dx += actor.dx > 0 ? -Math.min(3, actor.dx) : Math.min(3, -actor.dx); await pause(1); } if (!b.fled) actor.dx = 0; }
+    await pause(6);
+  }
+  async function pickTarget(foes, all, def) {
+    const list = foes ? F.filter(f => alive(f.u)).sort((a, c) => c.x - a.x || a.y - c.y) : P; if (all) { targetSel = foes ? list : P.filter(p => alive(p.u)); }
+    let i = Math.max(0, def ? list.findIndex(v => v.u == def) : 0); flush();
+    try {
+      for (;;) {
+        if (!all) targetSel = [list[i]]; msg = all ? (foes ? 'All foes' : 'Whole party') : list[i].u.name || list[i].u.n; msgT = 9; await frame();
+        const t = takeTap(); if (t) { const q = [...list].map(v => { const [x, y] = center(v); return [Math.hypot(x - t[0], (y - t[1]) * .8), v]; }).sort((a, c) => a[0] - c[0])[0]; if (t[1] > 138) { if (!foes && t[0] > 114) { const k = Math.floor((t[1] - 143) / 23); if (P[k]) return P[k].u; } return null; } if (q[0] < 70) { Audio.sfx('confirm'); return q[1].u; } }
+        if (!all && (hit('up') || hit(foes ? 'right' : 'left'))) { i = (i + list.length - 1) % list.length; Audio.sfx('cursor'); } if (!all && (hit('down') || hit(foes ? 'left' : 'right'))) { i = (i + 1) % list.length; Audio.sfx('cursor'); }
+        if (hit('a')) { Audio.sfx('confirm'); return list[i].u; } if (hit('b')) { Audio.sfx('cancel'); return null; }
+      }
+    } finally { targetSel = null; msgT = 0; }
+  }
+  const fits = (s, t) => { const ok = t.foe || s.t == 'A' || s.k == 'revive' || alive(t); if (!ok) Audio.sfx('error'); return ok; };
+  async function command(c, i) {
+    const mem = c.mem ||= {};
+    for (;;) {
+      menuFor = i; const rows = [{ t: 'Fight' }, { t: 'Magic', off: !c.sp.length || !!c.st.mute }, { t: 'Item' }, { t: 'Guard' }, { t: 'Flee', off: boss }];
+      if (b.rewind) rows.push({ t: 'Rewind', off: !b.snap, c: b.snap ? GOLD : undefined });
+      const r = await choose(rows, { x: 0, y: 138, w: 116, rowH: 15, max: 6, sel: mem.c || 0 }); if (r < 0) return null;
+      mem.c = r < 4 ? r : 0;
+      if (r == 0) { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null); if (t) { mem.t = t; return { k: 'fight', t }; } }
+      else if (r == 1) {
+        const sp = c.sp.filter(s => SPELLS[s].k != 'exit').sort((a, d) => a - d), hr = hourOf(b) == 3;
+        const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(isWhite(s) ? 15 : 16, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });
+        if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : c); if (t && !fits(s, t)) continue; if (t) return { k: 'magic', id: sp[k], t }; }
+      } else if (r == 2) {
+        const it = Object.keys(G.inv).map(Number).filter(k => k < 50 && !['tent', 'exit', 'repel', boss && 'smoke'].includes(ITEMS[k].u.k)); if (!it.length) { Audio.sfx('error'); continue; }
+        const k = await choose(it.map(s => ({ t: ITEMS[s].n, r: G.inv[s], d: ITEMS[s].d, icon: (x, y) => drawIcon(ITEMS[s].i, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13 });
+        if (k >= 0) { const s = ITEMS[it[k]].u; if (s.t == 'x') return { k: 'item', id: it[k] }; const t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), c); if (t && !fits(s, t)) continue; if (t) return { k: 'item', id: it[k], t }; }
+      } else if (r == 3) return { k: 'guard' }; else if (r == 4) return { k: 'flee' }; else if (r == 5) return { k: 'rewind' };
+    }
+  }
+  async function rewindFx() { msg = 'The watches turn back!'; msgT = 90; flash = .8; flashCol = '#ffd674'; Audio.sfx('bell'); for (let i = 0; i < 8; i++) parts.push({ k: 'hand', x: 160, y: 70, s: 110 - i * 12, o: i * .8, c: i % 2 ? '#ffd674' : '#fff', t: 0, life: 46 }); await pause(24); doRewind(b); F.forEach(f => { if (alive(f.u)) { f.dead = 0; f.a = 1; } }); P.forEach(p => { p.pose = 0; p.dx = 0; }); await pause(26); }
+
+  Audio.music(music || (boss ? 'boss' : 'battle'));
+  P.forEach(p => p.dx = 70); await Promise.all([fadeTo(0, 14), (async () => { for (let i = 0; i < 14; i++) { P.forEach(p => { p.dx -= 5; p.pose = i % 6 < 3 ? 1 : 0; }); await frame(); } P.forEach(p => p.pose = 0); })()]);
+  if (back) { msg = back > 0 ? 'You strike first!' : 'Ambush!'; msgT = 60; await pause(40); }
+  let result = null;
+  while (!result) {
+    let cmds = [];
+    if (window.__ai) cmds = window.__ai(b); else if (b.back != -1) for (let i = 0; i < 4;) {
+      const c = b.party[i]; if (!alive(c) || c.st.sleep || c.st.stop) { cmds[i] = null; i++; continue; }
+      const r = await command(c, i);
+      if (!r) { let j = i - 1; while (j >= 0 && !cmds[j]) j--; if (j >= 0) i = j; continue; }
+      if (r.k == 'rewind') { menuFor = -1; await rewindFx(); cmds = []; i = 0; continue; }
+      cmds[i] = r; if (r.k == 'flee') { for (let j = i + 1; j < 4; j++) cmds[j] = alive(b.party[j]) ? { k: 'flee' } : null; break; } i++;
+    }
+    menuFor = -1;
+    for (const ev of playRound(b, cmds)) { await play(ev); if (!b.party.some(alive) || !b.foes.some(alive) || b.fled) break; }
+    if (b.fled) result = 'flee';
+    else if (b.party.some(alive)) { if (!b.foes.some(alive)) result = 'win'; }
+    else {
+      await pause(30);
+      if (b.rewind && b.snap) { menuFor = -1; msg = 'The Stopped Watch trembles...'; msgT = 200; await wait(50); const k = await choose(['Rewind the round', 'Accept the end'], { x: 85, y: 60, title: 'All have fallen', cancel: false }); if (k == 0) { await rewindFx(); continue; } }
+      result = 'lose';
+    }
+  }
+  if (result == 'win') {
+    victory = true; P.forEach(p => { p.dx = 0; }); showDial = 0; const { xp, g: gold } = rewards(b); const live = b.party.filter(alive), each = xp;
+    Audio.jingle('victory'); await wait(20); G.gold += gold; const ups = [];
+    for (const c of live) { const o = c.lv, h = maxHp(c), m = maxMp(c); if (gainXp(c, each)) ups.push([c, o, h, m]); }
+    const drop = !boss && Math.random() < .14 ? [1, 1, 5, 9, 4, 6][Math.floor(Math.random() * 6)] : 0; if (drop) G.inv[drop] = Math.min(99, (G.inv[drop] || 0) + 1);
+    const box = async (ls, n) => { const l = push({ draw() { const h = 14 + ls.length * 12; win(50, 24, 220, h); ls.forEach((t, i) => text(t, VW / 2, 33 + i * 12, i ? undefined : GOLD, .5)); } }); flush(); for (let i = 0; i < n; i++) { await frame(); if (i > 8 && (hit('a') || hit('b') || takeTap())) break; } pop(l); };
+    await box(['Victory!', `${each} experience each`, `${gold} gold`, ...(drop ? [`Found: ${ITEMS[drop].n}`] : [])], boss ? 400 : 200);
+    if (ups.length) { Audio.sfx('buff'); for (const [c, o, h, m] of ups) await box([`${c.name} reached level ${c.lv}!`, `HP +${maxHp(c) - h}` + (maxMp(c) > m ? `   MP +${maxMp(c) - m}` : '')], 160); }
+  } else if (result == 'lose') { Audio.music('gameover'); await wait(60); }
+  b.party.forEach(c => { const k = c.st.poison; c.st = k && alive(c) ? { poison: k } : {}; delete c.d; delete c.mem; c.guard = 0; });
+  await fadeTo(1, 16); pop(layer);
+  return result;
+}

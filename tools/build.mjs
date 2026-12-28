@@ -1,0 +1,16 @@
+// Build: embeds the art, bundles and minifies the code into one HTML file.
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const root = new URL('..', import.meta.url).pathname, art = {};
+const add = (dir, pre) => { for (const f of readdirSync(root + dir).filter(f => f.endsWith('.png')).sort()) art[pre + f.slice(0, -4)] = readFileSync(root + dir + '/' + f).toString('base64'); };
+add('art/out/monsters', 'm_'); add('art/out/backdrops', 'b_'); add('art/out/world', '');
+writeFileSync(root + 'src/art.gen.js', 'export const ART = ' + JSON.stringify(art) + ';\n');
+mkdirSync(root + 'dist', { recursive: true });
+const dev = process.argv.includes('--dev');
+const js = execFileSync('bun', ['build', root + 'src/main.js', '--target=browser', '--format=iife', ...(dev ? [] : ['--minify'])], { maxBuffer: 1 << 26 }).toString().trim().replace(/<\/script/g, '<\\/script');
+const html = readFileSync(root + 'src/index.html', 'utf8').replace('/*JS*/', () => js);
+writeFileSync(root + 'dist/index.html', html);
+const n = Buffer.byteLength(html), a = Object.values(art).reduce((s, v) => s + v.length, 0);
+console.log(`dist/index.html ${n} bytes (${(n / 10485.76).toFixed(1)}% of 1 MiB): art ${a}, code ${n - a}`);
+if (n > 1048576) { console.error('OVER BUDGET'); process.exit(1); }
+if (/https?:\/\/(?!www\.w3\.org)/.test(html)) console.warn('warning: a URL is present in the output');

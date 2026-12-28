@@ -1,0 +1,4 @@
+node_modules/
+__pycache__/
+src/art.gen.js
+art/out/audio/

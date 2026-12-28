@@ -1,0 +1,149 @@
+// Menus: party, items, magic, equipment, status, map, journal, options, shops.
+import { g, IMG, VW, VH, win, text, tw, gauge, cell, wrapText, cursor, fill, mk, GOLD, DIM, RED, GREEN, BLUE, WHITE } from './gfx.js';
+import { push, pop, frame, wait, choose, say, yesNo, toast, hit, takeTap, tick, opt, flush, fadeTo, setModal } from './ui.js';
+import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, spellPrice, isWhite, expFor, MAXLV } from './data.js';
+import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive } from './core.js';
+import { drawIcon, HCOL } from './battle.js';
+import { Audio } from './audio.js';
+import { objective } from './story.js';
+import { encode, decode, saveTo, setOpt } from './save.js';
+import { SITES, W, T, idx } from './world.js';
+
+export const portrait = i => (x, y) => { g.fillStyle = '#c9a052'; g.fillRect(x - 1, y - 1, 50, 50); g.fillStyle = '#2a2d5e'; g.fillRect(x, y, 48, 48); g.drawImage(IMG.portraits, i * 48, 0, 48, 48, x, y, 48, 48); };
+const bg = () => { fill('#0b0c22'); g.globalAlpha = .12; g.strokeStyle = GOLD; const t = tick / 600; for (const [x, y, r] of [[300, 30, 90], [20, 220, 70]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + t; g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8)); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); } } g.globalAlpha = 1; };
+const timeStr = G => { const m = Math.floor(G.time / 3600); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+function partyPanel(G, x, y, w, sel = -1, info) {
+  win(x, y, w, 212);
+  G.party.forEach((c, i) => {
+    const Y = y + 6 + i * 51, X = x + 8; if (i == sel) { g.fillStyle = 'rgba(255,214,116,.16)'; g.fillRect(x + 4, Y - 1, w - 8, 50); }
+    g.save(); g.beginPath(); g.rect(X, Y, 48, 48); g.clip(); if (!alive(c)) g.globalAlpha = .45; portrait(base(c))(X, Y); g.restore();
+    const m = maxHp(c), mm = maxMp(c); text(c.name, X + 55, Y + 1, i == sel ? GOLD : WHITE); text('Lv ' + c.lv, x + w - 10, Y + 1, GOLD, 1); text(CLASSES[c.cls].n, X + 55, Y + 12, DIM);
+    text('HP', X + 55, Y + 25, DIM); text(c.hp + '/' + m, x + w - 10, Y + 25, c.hp < m * .3 ? '#ffc26e' : WHITE, 1); gauge(X + 74, Y + 34, w - 92, c.hp, m, '#6fdc7a');
+    if (mm) { text('MP', X + 55, Y + 37, DIM); text(c.mp + '/' + mm, x + w - 10, Y + 37, WHITE, 1); gauge(X + 74, Y + 46, w - 92, c.mp, mm, '#5c9cff'); }
+    const st = !alive(c) ? 'fallen' : c.st.poison ? 'poison' : ''; if (st) text(st, x + w - 10, Y + 12, RED, 1);
+    if (info) { const s = info(c); if (s) text(s[0], x + w - 10, Y + 12, s[1], 1); }
+  });
+}
+export async function pickMember(G, { x = 116, title, all = false, info, ok = () => true, sel = 0, keep } = {}) {
+  const l = push({ draw() { partyPanel(G, x, 4, VW - x - 4, all ? (tick % 20 < 10 ? 0 : -1) : sel, info); if (all) for (let i = 0; i < 4; i++) cursor(x - 4, 26 + i * 51); else cursor(x - 4, 26 + sel * 51); if (title) { win(x, 217, VW - x - 4, 20); text(title, x + 8, 223); } } });
+  flush(); try { for (;;) { await frame(); if (hit('up')) { sel = (sel + 3) % 4; Audio.sfx('cursor'); } if (hit('down')) { sel = (sel + 1) % 4; Audio.sfx('cursor'); } const t = takeTap(); let go = hit('a'); if (t) { if (t[0] < x) { Audio.sfx('cancel'); return -1; } sel = Math.max(0, Math.min(3, Math.floor((t[1] - 10) / 51))); go = true; } if (go) { if (ok(G.party[sel])) { Audio.sfx('confirm'); return sel; } Audio.sfx('error'); } if (hit('b') || hit('menu')) { Audio.sfx('cancel'); return -1; } } } finally { pop(l); }
+}
+const effectText = ev => ev.filter(e => ['heal', 'mp', 'cure', 'rev'].includes(e.e)).map(e => e.e == 'heal' ? `${e.t.name} +${e.v} HP` : e.e == 'mp' ? `${e.t.name} +${e.v} MP` : e.e == 'cure' ? `${e.t.name} is well.` : `${e.t.name} wakes!`).join('\n');
+async function useOnParty(G, u, s, again) {
+  let sel = 0;
+  for (;;) { const i = await pickMember(G, { x: 130, title: s.n || 'Use on whom?', all: s.t == 'A', sel }); if (i < 0) return; sel = i; const ts = s.t == 'A' ? G.party.filter(alive) : [G.party[i]]; const c = ts[0], rev = s.k == 'revive';
+    if (!rev && !alive(c) || rev && alive(c) || s.k == 'heal' && ts.every(t => t.hp >= maxHp(t)) || s.k == 'mp' && c.mp >= maxMp(c) || s.k == 'cure' && ts.every(t => !Object.keys(t.st).length)) { Audio.sfx('error'); continue; }
+    const ev = []; ts.forEach(t => t.d = derive(t)); if (u) u.d = derive(u); applyEffect(null, ev, u || ts[0], s, ts, 0); G.party.forEach(t => delete t.d); again.pay(); Audio.sfx(s.a || 'heal'); const m = effectText(ev); if (m) await toast(m, 60); if (!again.can()) return; }
+}
+export async function itemMenu(G, F) {
+  let sel = 0;
+  for (;;) {
+    const ids = Object.keys(G.inv).map(Number).sort((a, b) => a - b); if (!ids.length) { await toast('The bag is empty.'); return; }
+    const k = await choose(ids.map(i => ({ t: ITEMS[i].n, r: ITEMS[i].key ? '' : G.inv[i], d: itemDesc(i), c: ITEMS[i].key ? GOLD : undefined, icon: (x, y) => drawIcon(ITEMS[i].i, x, y) })), { x: 4, y: 6, w: 312, cols: 2, max: 14, rowH: 14, title: 'Items', sel }); if (k < 0) return; sel = k;
+    const id = ids[k], it = ITEMS[id], u = it.u, pay = () => { if (!--G.inv[id]) delete G.inv[id]; }; if (!u || u.k == 'dmg' || u.k == 'smoke') { Audio.sfx('error'); if (it.s != null) await toast('Use the Equip menu for this.'); continue; }
+    if (u.k == 'exit') { if (!F.canExit()) { await toast('There is nothing to leave.'); continue; } pay(); return 'exit'; }
+    if (u.k == 'repel') { pay(); G.repel = 260; await toast('Foes lose your trail for a while.'); continue; }
+    if (u.k == 'tent') { if (!F.canCamp()) { await toast('You can only camp on the open road.'); continue; } pay(); return 'tent'; }
+    await useOnParty(G, null, { ...u, n: it.n }, { pay, can: () => G.inv[id] });
+  }
+}
+export const itemDesc = i => { const o = ITEMS[i]; if (o.d && o.s == null) return o.d; const e = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }, p = []; if (o.a) p.push('Atk ' + o.a); if (o.f) p.push('Def ' + o.f); if (o.g) p.push('Mag +' + o.g); if (o.r) p.push('MDef +' + o.r); if (o.g2) p.push('Agi +' + o.g2); if (o.c) p.push('Crit +' + o.c); if (o.el) p.push(e[o.el]); if (o.rs) p.push('resists ' + [...o.rs].map(k => e[k]).join(', ')); if (o.d && p.length < 3) p.push(o.d); return p.join('  '); };
+async function magicMenu(G, F) {
+  const i = await pickMember(G, { title: 'Whose magic?', ok: c => c.sp.length }); if (i < 0) return; const c = G.party[i]; let sel = 0;
+  for (;;) { const sp = [...c.sp].sort((a, b) => a - b); const k = await choose(sp.map(s => { const o = SPELLS[s], f = ['heal', 'cure', 'revive', 'exit'].includes(o.k); return { t: o.n, r: o.mp, rc: BLUE, off: !f || c.mp < o.mp || !alive(c), d: o.d, icon: (x, y) => drawIcon(isWhite(s) ? 15 : 16, x, y) }; }), { x: 4, y: 30, w: 312, cols: 2, max: 12, title: 'Magic', sel, extra: () => { bg(); win(4, 4, 312, 20); text(`${c.name}   ${CLASSES[c.cls].n}`, 12, 10); text(`MP ${c.mp}/${maxMp(c)}`, 306, 10, BLUE, 1); } }); if (k < 0) return; sel = k; const s = SPELLS[sp[k]];
+    if (s.k == 'exit') { if (!F.canExit()) { await toast('There is nothing to leave.'); continue; } c.mp -= s.mp; return 'exit'; }
+    await useOnParty(G, c, s, { pay: () => c.mp -= s.mp, can: () => c.mp >= s.mp }); }
+}
+const score = (i) => { const o = ITEMS[i]; return o ? (o.a || 0) * 2 + (o.f || 0) * 2 + (o.g || 0) * 1.5 + (o.r || 0) * .6 + (o.g2 || 0) * .5 + (o.c || 0) * .4 : 0; };
+const swap = (G, c, s, id) => { const old = c.eq[s]; if (id) { if (!--G.inv[id]) delete G.inv[id]; } c.eq[s] = id; if (old) G.inv[old] = (G.inv[old] || 0) + 1; c.hp = Math.min(c.hp, maxHp(c)); };
+function best(G, c) { for (let s = 0; s < 5; s++) { let b = c.eq[s]; const mage = [3, 4].includes(base(c)) && s == 0, v = i => score(i) + (mage ? (ITEMS[i]?.g || 0) * 3 : 0); for (const k of Object.keys(G.inv).map(Number)) if (ITEMS[k].s == s && canEquip(c, k) && v(k) > v(b)) b = k; if (b != c.eq[s]) { if (base(c) == 2 && s == 0 && derive({ ...c, eq: [b, ...c.eq.slice(1)] }).atk < derive(c).atk) continue; swap(G, c, s, b); } } }
+const STATL = [['atk', 'Attack'], ['def', 'Defence'], ['mag', 'Magic'], ['mdef', 'Mag. Def'], ['agi', 'Agility'], ['crit', 'Critical']];
+function statBlock(c, x, y, alt) { const d = derive(c), e = alt && derive(alt); STATL.forEach(([k, n], i) => { text(n, x, y + i * 13, DIM); text(d[k], x + 78, y + i * 13, WHITE, 1); if (e) { text('>', x + 84, y + i * 13, DIM); text(e[k], x + 112, y + i * 13, e[k] > d[k] ? GREEN : e[k] < d[k] ? RED : WHITE, 1); } }); }
+async function equipMenu(G) {
+  let who = 0;
+  for (;;) {
+    const i = await pickMember(G, { title: 'Equip whom?', sel: who }); if (i < 0) return; who = i; const c = G.party[i]; let sel = 0;
+    for (;;) {
+      let alt = null; const head = () => { bg(); win(4, 4, 312, 60); portrait(base(c))(12, 10); text(c.name, 68, 12); text(CLASSES[c.cls].n + '  Lv ' + c.lv, 68, 24, DIM); win(184, 66, 132, 92); statBlock(c, 192, 74, alt); };
+      const rows = SLOTS.map((s, k) => ({ t: c.eq[k] ? ITEMS[c.eq[k]].n : '-', d: c.eq[k] ? itemDesc(c.eq[k]) : 'Nothing in the ' + s.toLowerCase() + ' slot.', icon: c.eq[k] ? (x, y) => drawIcon(ITEMS[c.eq[k]].i, x, y) : () => { } })); rows.push({ t: 'Best equipment', c: GOLD, d: 'Let the party choose.' }, { t: 'Take all off', c: DIM });
+      const k = await choose(rows, { x: 4, y: 66, w: 178, sel, extra: head }); if (k < 0) break; sel = k;
+      if (k == 5) { best(G, c); Audio.sfx('buy'); continue; } if (k == 6) { for (let s = 0; s < 5; s++) if (c.eq[s]) swap(G, c, s, 0); continue; }
+      const ids = Object.keys(G.inv).map(Number).filter(q => ITEMS[q].s == k && canEquip(c, q)).sort((a, b) => score(b) - score(a)); const opts = [...ids, 0];
+      const with_ = q => ({ ...c, eq: c.eq.map((e, s) => s == k ? q : e) });
+      const r = await choose(opts.map(q => q ? { t: ITEMS[q].n, r: 'x' + G.inv[q], d: itemDesc(q), icon: (x, y) => drawIcon(ITEMS[q].i, x, y) } : { t: 'Nothing', c: DIM, icon: () => { } }), { x: 4, y: 66, w: 178, max: 10, title: SLOTS[k], extra: s => { alt = with_(opts[s]); head(); } }); if (r >= 0 && opts[r] != c.eq[k]) { swap(G, c, k, opts[r]); Audio.sfx('buy'); }
+    }
+  }
+}
+async function statusMenu(G) {
+  let i = await pickMember(G, { title: 'Whose status?' }); if (i < 0) return;
+  const l = push({ draw() { const c = G.party[i]; bg(); win(4, 4, 312, 64); portrait(base(c))(12, 12); text(c.name, 70, 14); text(CLASSES[c.cls].n, 70, 27, GOLD); text('Lv ' + c.lv, 306, 14, GOLD, 1); text(`HP ${c.hp}/${maxHp(c)}`, 70, 44); text(`MP ${c.mp}/${maxMp(c)}`, 170, 44, BLUE); const nx = c.lv < MAXLV ? expFor(c.lv + 1) - c.xp : 0; text(nx ? `Next ${nx}` : 'Max', 306, 27, DIM, 1); win(4, 70, 150, 92, 'Power'); statBlock(c, 14, 80); win(156, 70, 160, 92, 'Equipment'); c.eq.forEach((e, k) => { if (e) { drawIcon(ITEMS[e].i, 164, 80 + k * 15); text(ITEMS[e].n, 176, 80 + k * 15); } else text('-', 176, 80 + k * 15, DIM); }); win(4, 164, 312, 50, 'Body'); [['str', 'Strength'], ['agi', 'Agility'], ['mag', 'Magic'], ['vit', 'Vitality']].forEach(([k, n], q) => { text(n, 14 + (q % 2) * 150, 176 + (q >> 1) * 15, DIM); text(stat(c, k), 130 + (q % 2) * 150, 176 + (q >> 1) * 15, WHITE, 1); }); text(CLASSES[base(c)].d, VW / 2, 222, DIM, .5); } });
+  flush(); for (;;) { await frame(); if (hit('left') || hit('up')) { i = (i + 3) % 4; Audio.sfx('cursor'); } const t = takeTap(); if (hit('right') || hit('down')) { i = (i + 1) % 4; Audio.sfx('cursor'); } if (hit('a') || hit('b') || hit('menu') || t) break; } pop(l); Audio.sfx('cancel');
+}
+export async function mapView(G, world) {
+  const c = mk(W, W), x = c.getContext('2d'), P = ['#4c9a50', '#4c9a50', '#2f6e3c', '#8a8798', '#6d9a50', '#d8b070', '#5c7a50', '#dfe8f0', '#9cc0c0', '#24427a', '#24427a', '#4a90c0', '#4a90c0', '#b08a5c', '#b08a5c', '#b08a5c', '#6a5860', '#584a58', '#b8c4d8', '#7a3a40', '#8a8798'];
+  for (let i = 0; i < W * W; i++) { x.fillStyle = P[world[i]] || '#24427a'; x.fillRect(i % W, i / W | 0, 1, 1); }
+  const known = Object.entries(SITES).filter(([k]) => !['cloudrest', 'trial', 'tower', 'ruin'].includes(k) || G.flags.airship || k == 'ruin' && G.flags.skystone);
+  const l = push({ draw() { bg(); win(46, 2, 228, 228); g.drawImage(c, 50, 6, 220, 220); const s = 220 / W; for (const [, v] of known) { g.fillStyle = '#07081a'; g.fillRect(50 + v.x * s - 1, 6 + v.y * s - 1, 5, 5); g.fillStyle = GOLD; g.fillRect(50 + v.x * s, 6 + v.y * s, 3, 3); } const m = (p, q) => { if (p) { g.fillStyle = q; g.fillRect(49 + p.x * s, 5 + p.y * s, 4, 4); } }; m(G.ship, '#9fd8ff'); m(G.air, '#ffb0d0'); const p = G.map == 'world' ? G : SITES[G.map == 'void' ? 'observatory' : G.map]; if (tick % 30 < 20) m(p, '#ff4040'); let best = null; for (const [, v] of known) { const d = Math.abs(v.x - p.x) + Math.abs(v.y - p.y); if (!best || d < best[0]) best = [d, v]; } text('Near: ' + best[1].n, VW / 2, 231, WHITE, .5); } });
+  flush(); for (;;) { await frame(); if (hit('a') || hit('b') || hit('menu') || takeTap()) break; } pop(l);
+}
+export function codeBox(title, help, value) {
+  return new Promise(res => {
+    const d = document.getElementById('box'); d.hidden = false; d.querySelector('b').textContent = title; d.querySelector('p').textContent = help; const t = d.querySelector('textarea'), [a, c] = d.querySelectorAll('button'), er = d.querySelector('i'); t.value = value || ''; t.readOnly = value != null; er.textContent = ''; a.textContent = value != null ? 'Copy' : 'Read it'; c.textContent = value != null ? 'Done' : 'Cancel'; setTimeout(() => { t.focus(); if (value != null) t.select(); }, 30);
+    const end = v => { d.hidden = true; setModal(false); a.onclick = c.onclick = d.onkeydown = null; t.blur(); flush(); res(v); };
+    setModal(() => end(null));
+    a.onclick = () => { if (value != null) { t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } navigator.clipboard?.writeText(value).then(() => er.textContent = 'Copied.', () => { if (!ok) er.textContent = 'Select the text and copy it by hand.'; }); if (ok) er.textContent = 'Copied.'; } else { try { decode(t.value); end(t.value); } catch { er.textContent = 'The rat shakes its head. Check the letters.'; } } };
+    c.onclick = () => end(null); d.onkeydown = e => { e.stopPropagation(); if (e.key == 'Escape') end(null); };
+  });
+}
+export async function journal(G, F) {
+  const ok = saveTo('save', G); Audio.sfx('save');
+  await say(ok ? 'The journal is saved in this browser. A courier rat can also carry a copy for you.' : 'A courier rat takes your journal. This browser keeps nothing after you close it, so take the letter with you!', {});
+  if (await yesNo('Show the letter? (It is written in ratspeak: a code that you can copy, and enter later at the title.)', ok)) await codeBox('A letter in ratspeak', 'Keep this text. At the title, choose "Letter" and paste it to continue.', encode(G));
+}
+export async function options() {
+  let sel = 0; for (;;) { const bar = v => '|'.repeat(v) + (v ? '' : 'off'); const k = await choose([{ t: 'Music', r: bar(opt.music) }, { t: 'Sound', r: bar(opt.sfx) }, { t: 'Battle speed', r: ['Slow', 'Normal', 'Fast'][opt.speed - 1] }, { t: 'Text speed', r: ['Slow', 'Normal', 'Instant'][opt.text] }], { x: 60, y: 70, w: 200, title: 'Options', sel, desc: 'Confirm changes the marked line.' }); if (k < 0) break; sel = k; if (k == 0) opt.music = (opt.music + 1) % 11; if (k == 1) opt.sfx = (opt.sfx + 1) % 11; if (k == 2) opt.speed = opt.speed % 3 + 1; if (k == 3) opt.text = (opt.text + 1) % 3; applyOpt(); }
+  setOpt(opt);
+}
+export const applyOpt = () => Audio.setVolume(opt.music / 10, opt.sfx / 10);
+export async function mainMenu(G, F) {
+  Audio.sfx('confirm'); let sel = 0; const l = push({ full: 1, draw() { bg(); partyPanel(G, 116, 4, 200); win(4, 136, 110, 46); text('Gold', 12, 144, DIM); text(G.gold, 106, 144, GOLD, 1); text('Time', 12, 156, DIM); text(timeStr(G), 106, 156, WHITE, 1); G.hours.forEach((h, i) => { g.fillStyle = HCOL[h]; g.fillRect(14 + i * 14, 169, 9, 5); }); win(4, 184, 110, 32); text(F.place().replace(/^(Castle|The) |Citadel of /, ''), 59, 196, WHITE, .5); win(4, 217, 312, 20); const o = objective(G), w = tw(o); g.save(); g.beginPath(); g.rect(10, 218, 300, 18); g.clip(); text(o, w > 296 ? 12 - Math.max(0, Math.min(w - 292, (tick % (w + 120)) - 60)) : 12, 223, GOLD); g.restore(); } });
+  let out = null;
+  try {
+    while (!out) {
+      const rows = ['Items', 'Magic', 'Equip', 'Status', 'Order', 'Map', { t: 'Journal', off: !F.canSave() }, 'Options'];
+      const k = await choose(rows, { x: 4, y: 4, w: 110, rowH: 15, sel }); if (k < 0) break; sel = k;
+      if (k == 0) out = await itemMenu(G, F); if (k == 1) out = await magicMenu(G, F); if (k == 2) await equipMenu(G); if (k == 3) await statusMenu(G);
+      if (k == 4) { const a = await pickMember(G, { title: 'Move whom?' }); if (a >= 0) { const b = await pickMember(G, { title: 'Swap ' + G.party[a].name + ' with?', sel: a }); if (b >= 0) [G.party[a], G.party[b]] = [G.party[b], G.party[a]]; } }
+      if (k == 5) await mapView(G, F.world); if (k == 6) await journal(G, F); if (k == 7) await options();
+    }
+  } finally { pop(l); } return out;
+}
+// ---- Shops ----
+const KEEP = { weapon: ['Smith', 'Steel for the road?'], armour: ['Armourer', 'Dents are my trade.'], item: ['Trader', 'One of everything, I hope.'], white: ['White Mage', 'Words that mend.'], black: ['Black Mage', 'Words that burn.'], inn: ['Innkeeper', 'You look tired.'], church: ['Bell Keeper', 'Let the bell call them back.'] };
+export async function shop(G, F, kind, town) {
+  const S = SHOPS[town] || {}, [who, hello] = KEEP[kind]; Audio.sfx('door'); await wait(6);
+  if (kind == 'inn') { const p = S.inn; const l = push({ draw() { win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } }); if (await yesNo(`Innkeeper: ${hello} A bed for four is ${p} gold. Will you stay?`)) { if (G.gold < p) await say('Innkeeper: Come back when your purse is heavier.'); else { G.gold -= p; pop(l); await F.rest(); await say(G.flags.dawn ? 'Innkeeper: Good morning! I do love to say that.' : 'Innkeeper: Rested? Good. It is still evening, of course.'); if (F.canSave()) { F.autosave(true); } } } pop(l); return; }
+  if (kind == 'church') { const dead = G.party.filter(c => !alive(c)), cost = c => c.lv * 12; if (!dead.length) return say('Bell Keeper: All four of you still draw breath. May the bell stay quiet.'); const k = await choose(dead.map(c => ({ t: c.name, r: cost(c) + ' g', off: G.gold < cost(c) })), { x: 60, y: 60, w: 160, title: 'Call back whom?' }); if (k >= 0) { G.gold -= cost(dead[k]); dead[k].hp = Math.floor(maxHp(dead[k]) / 2); Audio.sfx('bell'); await wait(30); Audio.sfx('revive'); await say(`The bell rings once. ${dead[k].name} opens one eye.`); } return; }
+  Audio.music('shop'); const spell = kind == 'white' || kind == 'black', list = S[kind] || [];
+  const l = push({ full: 1, draw() { bg(); win(4, 4, 224, 20); text(who + ': ' + hello, 12, 10); win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } });
+  const compat = id => i => { const Y = 28; win(200, Y, 116, 184); G.party.forEach((c, q) => { const y = Y + 8 + q * 43, can = spell ? canLearn(c, id) : ITEMS[id].s != null && canEquip(c, id), has = spell && c.sp.includes(id); g.globalAlpha = can || !spell && ITEMS[id].s == null ? 1 : .3; cell(IMG.battlers, can && !has && tick % 40 < 20 ? 4 : 0, c.cls, 24, 32, 206, y); g.globalAlpha = 1; text(c.name, 234, y + 2, can ? WHITE : DIM); if (spell) text(has ? 'knows it' : can ? 'can learn' : '-', 234, y + 14, has ? DIM : can ? GREEN : DIM); else if (can) { const s = ITEMS[id].s, a = derive(c), b = derive({ ...c, eq: c.eq.map((e, k) => k == s ? id : e) }); if (c.eq[s] == id) text('worn', 234, y + 14, DIM); else { const ks = [['atk', 'Atk'], ['def', 'Def'], ['mag', 'Mag'], ['mdef', 'MDf'], ['agi', 'Agi']].filter(([k]) => a[k] != b[k]).slice(0, 2); ks.forEach(([k, n], r) => { const d = b[k] - a[k]; text(`${n} ${d > 0 ? '+' : ''}${d}`, 234, y + 14 + r * 11, d > 0 ? GREEN : RED); }); } } }); };
+  let mode = 0;
+  try {
+    for (;;) {
+      const m = spell ? 0 : await choose(['Buy', 'Sell', 'Leave'], { x: 4, y: 28, w: 80, sel: mode }); if (m < 0 || m == 2) break; mode = m; let sel = 0;
+      if (m == 0) for (;;) {
+        const price = i => spell ? spellPrice(i) : ITEMS[i].p; let cur = 0;
+        const k = await choose(list.map(i => spell ? { t: SPELLS[i].n, r: price(i), off: G.gold < price(i), d: `Lv ${SPELLS[i].lv}, ${SPELLS[i].mp} MP. ${SPELLS[i].d}`, icon: (x, y) => drawIcon(isWhite(i) ? 15 : 16, x, y) } : { t: ITEMS[i].n, r: price(i), off: G.gold < price(i), d: itemDesc(i) + (ITEMS[i].s == null ? `  (have ${G.inv[i] || 0})` : ''), icon: (x, y) => drawIcon(ITEMS[i].i, x, y) }), { x: 4, y: 28, w: 194, max: 13, sel, extra: s => compat(list[s])() }); if (k < 0) break; sel = k; const id = list[k];
+        if (spell) { const q = await pickMember(G, { x: 130, title: 'Who learns ' + SPELLS[id].n + '?', ok: c => canLearn(c, id) && !c.sp.includes(id), info: c => c.sp.includes(id) ? ['knows it', DIM] : canLearn(c, id) ? ['can learn', GREEN] : ['cannot', RED] }); if (q >= 0) { G.gold -= price(id); G.party[q].sp.push(id); Audio.sfx('buy'); await toast(`${G.party[q].name} learned ${SPELLS[id].n}!`, 50); } continue; }
+        let n = 1; if (ITEMS[id].s == null) { const mx = Math.min(99 - (G.inv[id] || 0), Math.floor(G.gold / price(id))); if (mx < 1) { Audio.sfx('error'); continue; } const c = [1, 5, 10].filter(q => q <= mx); if (c.length > 1) { const r = await choose(c.map(q => ({ t: 'Buy ' + q, r: q * price(id) })), { x: 60, y: 80, w: 120 }); if (r < 0) continue; n = c[r]; } }
+        if ((G.inv[id] || 0) + n > 99) { Audio.sfx('error'); continue; }
+        G.gold -= price(id) * n; G.inv[id] = (G.inv[id] || 0) + n; Audio.sfx('buy');
+        if (ITEMS[id].s != null) { const w = G.party.map((c, i) => [c, i]).filter(([c]) => canEquip(c, id) && c.eq[ITEMS[id].s] != id); if (w.length) { const r = await choose([...w.map(([c]) => ({ t: 'Equip ' + c.name })), { t: 'Keep in bag', c: DIM }], { x: 40, y: 70, title: ITEMS[id].n }); if (r >= 0 && r < w.length) { swap(G, w[r][0], ITEMS[id].s, id); Audio.sfx('confirm'); } } }
+      } else for (;;) {
+        const ids = Object.keys(G.inv).map(Number).filter(i => !ITEMS[i].key); if (!ids.length) { await toast('You have nothing to sell.'); break; } const val = i => Math.max(1, Math.floor((ITEMS[i].p || 9000) / 2));
+        const k = await choose(ids.map(i => ({ t: `${ITEMS[i].n} x${G.inv[i]}`, r: val(i), d: itemDesc(i), icon: (x, y) => drawIcon(ITEMS[i].i, x, y) })), { x: 4, y: 28, w: 194, max: 13, sel }); if (k < 0) break; sel = k; const id = ids[k]; if (!ITEMS[id].p && !(await yesNo(`${ITEMS[id].n} is one of a kind. Sell it?`, true))) continue; G.gold += val(id); if (!--G.inv[id]) delete G.inv[id]; Audio.sfx('buy');
+      }
+      if (spell) break;
+    }
+  } finally { pop(l); }
+}

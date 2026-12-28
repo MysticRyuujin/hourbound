@@ -1,0 +1,52 @@
+# Hourbound
+
+A complete old-school role-playing game in one HTML file under 1 MiB.
+It is an entry for the [1 MB Game](https://www.1mbgame.com/) contest.
+
+The sun has stopped. Choose four travellers from six classes and win back the
+four lost Hours. Each Hour that you restore joins a dial that changes every
+battle round, for your party and for your foes. Once per battle, the Stopped
+Watch takes back a whole round.
+
+## Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Move | Arrow keys or WASD, Shift to run | Pad, or tap a place |
+| Confirm, talk | Z, Enter or Space | A |
+| Cancel | X or Esc | B |
+| Menu | M, C or Tab | MENU |
+
+Gamepads also work. The game page blocks browser storage, so the journal
+gives you a short letter in ratspeak. Paste it at the title to continue.
+
+## Build
+
+You need Node.js, Bun and `zip`.
+
+```sh
+node tools/pack.mjs
+```
+
+This command writes `dist/index.html` and `dist/hourbound.zip`. It stops if
+the game is over 1 MiB or contains an external URL.
+
+## How it fits
+
+- The world and dungeons come from a small map and a seeded generator.
+- One sprite makes many monsters, towns and dungeons through palette swaps.
+- All music and sound come from note data and a synthesiser in the code.
+- Images are indexed PNGs with small palettes.
+
+## Tests
+
+`node test/world.mjs` and `node test/maps.mjs` check the maps.
+`node test/rules.mjs` checks battle rules and save letters.
+`PW=<folder with playwright-core> test/run.sh <output folder> 0,1,3,4` plays
+the whole game with the given classes. `test/input.mjs` checks gamepad and focus
+behaviour. `test/ui.mjs` captures the menus and
+the touch layouts.
+
+## Licence
+
+MIT. See `LICENSE`.

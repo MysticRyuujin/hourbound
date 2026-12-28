@@ -48,7 +48,7 @@ export const HOUR_TIP = ['Dark and ailments +', 'Weapons and fire +', 'Healing a
 export function newBattle(party, ids, { hours = [], rewind = false, boss = false, back = 0, hard = 0 } = {}) {
   const n = {}, tot = {};
   ids.forEach(i => tot[i] = (tot[i] || 0) + 1);
-  const foes = ids.map(i => { const s = monStats(i); s.st = {}; s.foe = 1; s.ref = MON[i]; if (hard) { s.hp = s.mhp = Math.round(s.hp * 1.2); s.atk *= 1.12; s.mag *= 1.12; } if (tot[i] > 1) s.n += ' ' + 'ABCDEFGHI'[n[i] = (n[i] ?? -1) + 1]; return s; });
+  const foes = ids.map(i => { const s = monStats(i); s.st = {}; s.foe = 1; s.ref = MON[i]; if (hard) { s.hp = s.mhp = Math.round(s.hp * 1.15); s.atk *= 1.06; s.mag *= 1.06; } if (tot[i] > 1) s.n += ' ' + 'ABCDEFGHI'[n[i] = (n[i] ?? -1) + 1]; return s; });
   party.forEach(c => { c.d = derive(c); c.guard = c.cover = 0; });
   // Casters and flyers stand in the back row, and so does the overflow of a large group.
   let front = foes.filter(f => !f.ref.rear); if (!front.length) front = [...foes];

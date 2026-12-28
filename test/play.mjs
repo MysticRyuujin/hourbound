@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 const out = process.argv[2], party = (process.argv[3] || '0,1,3,4').split(',').map(Number); const T = await boot(); const { page, f, errors } = T;
 await page.mouse.click(480, 300);
 const src = execFileSync('bun', ['build', new URL('./bot.mjs', import.meta.url).pathname, '--target=browser', '--format=iife'], { maxBuffer: 1e9 }).toString();
-await f.evaluate(p => { window.__party = p; }, party); await f.evaluate(src);
+await f.evaluate(([p, h]) => { window.__party = p; window.__hard = h; }, [party, process.argv[4] == 'hard']); await f.evaluate(src);
 let last = 0; const t0 = Date.now(); let nshot = 0;
 for (;;) {
   await page.waitForTimeout(300); const r = await f.evaluate(() => { const b = window.__bot; const l = b.log.slice(b.sent || 0); b.sent = b.log.length; return { l, done: b.done, shot: b.shot }; });

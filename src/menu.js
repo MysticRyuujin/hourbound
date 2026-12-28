@@ -40,10 +40,10 @@ export async function itemMenu(G, F) {
   for (;;) {
     const ids = Object.keys(G.inv).map(Number).sort((a, b) => a - b); if (!ids.length) { await toast('The bag is empty.'); return; }
     const k = await choose(ids.map(i => ({ t: ITEMS[i].n, r: ITEMS[i].key ? '' : G.inv[i], d: itemDesc(i), c: ITEMS[i].key ? GOLD : undefined, icon: (x, y) => drawIcon(ITEMS[i].i, x, y) })), { x: 4, y: 6, w: 312, cols: 2, max: 14, rowH: 14, title: 'Items', sel }); if (k < 0) return; sel = k;
-    const id = ids[k], it = ITEMS[id], u = it.u, pay = () => { if (!--G.inv[id]) delete G.inv[id]; }; if (!u || u.k == 'dmg' || u.k == 'smoke') { Audio.sfx('error'); if (it.s != null) await toast('Use the Equip menu for this.'); continue; }
-    if (u.k == 'exit') { if (!F.canExit()) { await toast('There is nothing to leave.'); continue; } pay(); return 'exit'; }
-    if (u.k == 'repel') { pay(); G.repel = 260; await toast('Foes lose your trail for a while.'); continue; }
-    if (u.k == 'tent') { if (!F.canCamp()) { await toast('You can only camp on the open road.'); continue; } pay(); return 'tent'; }
+    const id = ids[k], it = ITEMS[id], u = it.u, pay = () => { if (!--G.inv[id]) delete G.inv[id]; }; if (!u || u.k == 'dmg' || u.k == 'scan' || u.k == 'smoke') { Audio.sfx('error'); if (it.s != null) await toast('Use Equip.'); continue; }
+    if (u.k == 'exit') { if (!F.canExit()) { await toast("You can't leave from here."); continue; } pay(); return 'exit'; }
+    if (u.k == 'repel') { pay(); G.repel = 260; await toast('Fewer foes for a while.'); continue; }
+    if (u.k == 'tent') { if (!F.canCamp()) { await toast("You can't camp here."); continue; } pay(); return 'tent'; }
     await useOnParty(G, null, { ...u, n: it.n }, { pay, can: () => G.inv[id] });
   }
 }
@@ -51,7 +51,7 @@ export const itemDesc = i => { const o = ITEMS[i]; if (o.d && o.s == null) retur
 async function magicMenu(G, F) {
   const i = await pickMember(G, { title: 'Whose magic?', ok: c => c.sp.length }); if (i < 0) return; const c = G.party[i]; let sel = 0;
   for (;;) { const sp = [...c.sp].sort((a, b) => a - b); const k = await choose(sp.map(s => { const o = SPELLS[s], f = ['heal', 'cure', 'revive', 'exit'].includes(o.k); return { t: o.n, r: o.mp, rc: BLUE, off: !f || c.mp < o.mp || !alive(c), d: o.d, icon: (x, y) => drawIcon(isWhite(s) ? 15 : 16, x, y) }; }), { x: 4, y: 30, w: 312, cols: 2, max: 12, title: 'Magic', sel, extra: () => { bg(); win(4, 4, 312, 20); text(`${c.name}   ${CLASSES[c.cls].n}`, 12, 10); text(`MP ${c.mp}/${maxMp(c)}`, 306, 10, BLUE, 1); } }); if (k < 0) return; sel = k; const s = SPELLS[sp[k]];
-    if (s.k == 'exit') { if (!F.canExit()) { await toast('There is nothing to leave.'); continue; } c.mp -= s.mp; return 'exit'; }
+    if (s.k == 'exit') { if (!F.canExit()) { await toast("You can't leave from here."); continue; } c.mp -= s.mp; return 'exit'; }
     await useOnParty(G, c, s, { pay: () => c.mp -= s.mp, can: () => c.mp >= s.mp }); }
 }
 const score = (i) => { const o = ITEMS[i]; return o ? (o.a || 0) * 2 + (o.f || 0) * 2 + (o.g || 0) * 1.5 + (o.r || 0) * .6 + (o.g2 || 0) * .5 + (o.c || 0) * .4 : 0; };
@@ -97,8 +97,8 @@ export function codeBox(title, help, value) {
 }
 export async function journal(G, F) {
   const ok = saveTo('save', G); Audio.sfx('save');
-  await say(ok ? 'Your journey is saved in this browser. A courier rat can also carry a copy.' : 'This browser keeps nothing after you close it. A courier rat can carry your journey as a letter.', {});
-  if (await yesNo('Show the letter? (It is written in ratspeak: a code that you can copy, and enter later at the title.)', ok)) await codeBox('A letter in ratspeak', 'Keep this text. At the title, choose "Letter" and paste it to continue.', encode(G));
+  await say(ok ? 'Saved.' : 'This browser blocks saves. Copy the letter instead.', {});
+  if (await yesNo('Show the ratspeak letter? You can enter it at the title.', ok)) await codeBox('A letter in ratspeak', 'Copy this. Choose "Letter" at the title to load it.', encode(G));
 }
 export async function options() {
   let sel = 0; for (;;) { const bar = v => '|'.repeat(v) + (v ? '' : 'off'); const k = await choose([{ t: 'Music', r: bar(opt.music) }, { t: 'Sound', r: bar(opt.sfx) }, { t: 'Battle speed', r: ['Slow', 'Normal', 'Fast'][opt.speed - 1] }, { t: 'Text speed', r: ['Slow', 'Normal', 'Instant'][opt.text] }], { x: 60, y: 70, w: 200, title: 'Options', sel, desc: 'Confirm changes the marked line.' }); if (k < 0) break; sel = k; if (k == 0) opt.music = (opt.music + 1) % 11; if (k == 1) opt.sfx = (opt.sfx + 1) % 11; if (k == 2) opt.speed = opt.speed % 3 + 1; if (k == 3) opt.text = (opt.text + 1) % 3; applyOpt(); }

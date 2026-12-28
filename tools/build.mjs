@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const root = new URL('..', import.meta.url).pathname, art = {};
 const add = (dir, pre) => { for (const f of readdirSync(root + dir).filter(f => f.endsWith('.png')).sort()) art[pre + f.slice(0, -4)] = readFileSync(root + dir + '/' + f).toString('base64'); };
-add('art/out/monsters', 'm_'); add('art/out/backdrops', 'b_'); add('art/out/world', '');
+add('art/out/monsters', 'm_'); add('art/out/backdrops', 'b_'); add('art/out/world', ''); add('art/out/scenes', 's_');
 writeFileSync(root + 'src/art.gen.js', 'export const ART = ' + JSON.stringify(art) + ';\n');
 mkdirSync(root + 'dist', { recursive: true });
 const dev = process.argv.includes('--dev');

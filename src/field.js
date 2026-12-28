@@ -6,7 +6,7 @@ import { getMap, DUNGEONS } from './maps.js';
 import { ZONES, ITEMS, CLASSES } from './data.js';
 import { battle, HCOL } from './battle.js';
 import { mainMenu, shop, portrait, journal } from './menu.js';
-import { EVENTS, cond, EPILOGUE, EPILOGUE2, objective } from './story.js';
+import { EVENTS, cond, EPILOGUE, EPILOGUE2, EPILOGUE_K, EPILOGUE2_K, objective } from './story.js';
 import { maxHp, maxMp, alive, base, rnd } from './core.js';
 import { saveTo, encode, decode } from './save.js';
 import { Audio } from './audio.js';
@@ -42,12 +42,12 @@ export async function playField(G) {
   }
   const tintAt = () => { // The light of the Hours the party has restored.
     const h = G.hours; if (!h.length || G.flags.betrayed && !G.flags.ended) return ['#c6c2ee', .8, .3]; const C = { 0: ['#ffa27c', .55, 0], 1: ['#fffbe8', .25, 0], 2: ['#ffc4d8', .5, 0], 3: ['#6f7fd8', .72, .1] }, k = G.steps / 140, a = C[h[Math.floor(k) % h.length]]; return a; };
-  function sheetOf(m) { const s = IMG[m.sheet]; return m.hue ? cached('sh' + m.id, () => recolor(s, m.hue)) : s; }
+  function sheetOf(m) { const s = IMG[m.sheet + '_' + m.id] || IMG[m.sheet]; return m.hue ? cached('sh' + m.id, () => recolor(s, m.hue)) : s; }
   // Each town flower bed gets its own petal colours. Leaves and soil keep the colours of the sheet.
   const bed = v => cached('bed' + map.id + v, () => {
     const c = mk(16, 16), x = c.getContext('2d'); x.drawImage(sheetOf(map), 32, 0, 16, 16, 0, 0, 16, 16);
-    const a = x.getImageData(0, 0, 16, 16), d = a.data, petal = [[255, 96, 112], [255, 212, 84], [190, 140, 255], [255, 240, 220], [112, 176, 255]][v];
-    for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; if (Math.max(d[i], d[i + 1], d[i + 2]) > 170) petal.forEach((q, k) => { d[i + k] = q * l / 620; }); }
+    const a = x.getImageData(0, 0, 16, 16), d = a.data; x.drawImage(sheetOf(map), 0, 0, 16, 16, 0, 0, 16, 16); const q = x.getImageData(0, 0, 16, 16).data, petal = [[255, 96, 112], [255, 212, 84], [190, 140, 255], [255, 240, 220], [112, 176, 255]][v];
+    for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; if (Math.max(d[i], d[i + 1], d[i + 2]) > 170 && Math.abs(d[i] - q[i]) + Math.abs(d[i + 2] - q[i + 2]) > 24) petal.forEach((c, k) => { d[i + k] = c * l / 620; }); }
     x.putImageData(a, 0, 0); return c;
   });
   const offs = () => { const [a, b] = mv ? DIRS[mv] : [0, 0]; return [a * p * 16, b * p * 16]; };
@@ -108,11 +108,14 @@ export async function playField(G) {
   async function gameOver() { await fadeTo(1, 1); const l = push({ full: 1, draw() { fill('#05050f'); text('The clock runs down.', VW / 2, 90, GOLD, .5); } }); await fadeTo(0, 30); await wait(60); const k = await choose(['Turn back the clock', 'Return to the title'], { x: 90, y: 120, cancel: false, desc: 'Turn back: return to where you last entered a place.' }); await fadeTo(1, 20); pop(l); if (k == 0 && lastGood) { const N = decode(lastGood); for (const q in G) delete G[q]; Object.assign(G, N); F.heal(); place(G.map, G.floor, [G.x, G.y, 'down']); G.mode = isW() && G.ship && G.ship.x == G.x && G.ship.y == G.y ? 'ship' : 'walk'; music(); await fadeTo(0, 20); dead = true; } else quit = true; }
   let quit = false, dead = false;
   F.promote = async () => { await fadeTo(1, 30, '#fff'); G.party.forEach(c => { if (c.cls < 6) c.cls += 6; }); F.heal(); Audio.jingle('levelup'); await fadeTo(0, 40, '#fff'); for (const c of G.party) await toast(`${c.name} is now ${/^[AEIOU]/.test(CLASSES[c.cls].n) ? 'an' : 'a'} ${CLASSES[c.cls].n}!`, 20); };
+  // A story picture behind the text. No name takes it away.
+  let scene = null;
+  F.scene = async (k, cut) => { const old = scene; if (old && !k && !cut) await fadeTo(1, 16); if (old) { pop(old); scene = null; } if (!k) { if (old && !cut) await fadeTo(0, 16); return; } let a = 0; const im = IMG['s_' + k]; scene = push({ full: 1, draw() { fill('#05050f'); g.globalAlpha = a = Math.min(1, a + .04); g.drawImage(im, 0, 10); g.globalAlpha = 1; } }); flush(); await fadeTo(0, 20); await wait(40); };
   F.ending = async () => {
     Audio.music('ending'); const im = push({ full: 1, draw() { fill('#05050f'); g.globalAlpha = Math.min(1, im.a); g.drawImage(IMG[im.k], 0, im.k == 'title' ? 0 : 0); g.globalAlpha = 1; im.a += .01; } }); im.k = 'title'; im.a = 0; await fadeTo(0, 40);
-    for (const s of EPILOGUE) { const w = s.startsWith('Wren') ? 9 : s.startsWith('Odile:') ? 6 : null; if (s.startsWith('Midnight')) { for (let i = 0; i < 12; i++) { Audio.sfx('bell'); shake.v = 2; await wait(34); } } await say(s, { port: w == null ? null : portrait(w) }); }
-    await fadeTo(1, 50, '#fff'); im.k = 'ending'; im.a = .5; await fadeTo(0, 80, '#fff'); await wait(60);
-    for (const s of EPILOGUE2) await caption(s, 172);
+    for (const s of G.flags.kept ? EPILOGUE_K : EPILOGUE) { const w = s.startsWith('Wren') ? 9 : s.startsWith('Odile:') ? 6 : null; if (s.startsWith('Midnight')) { for (let i = 0; i < 12; i++) { Audio.sfx('bell'); shake.v = 2; await wait(34); } } await say(s, { port: w == null ? null : portrait(w) }); }
+    await fadeTo(1, 50, '#fff'); im.k = G.flags.kept ? 's_letgo' : 'ending'; im.a = .5; await fadeTo(0, 80, '#fff'); await wait(60);
+    for (const s of G.flags.kept ? EPILOGUE2_K : EPILOGUE2) await caption(s, 172);
     await caption('HOURBOUND', 172, 150); for (const s of ['Story, design and code: Claude', 'Pixel art: Codex      Music: Muse', 'Directed by a human who had the time', 'With thanks to Ratspeak. Squeak freely.', `Your time: ${Math.floor(G.time / 216000)} h ${Math.floor(G.time / 3600) % 60} min`]) await caption(s, 172, 130);
     let t = 1; const e = push({ draw() { text('THE END', VW / 2, 184, GOLD, .5); if (tick % 60 < 40) text('Press a button', VW / 2, 206, WHITE, .5); } }); flush(); for (let i = 0; ; i++) { await frame(); if (i > 60 && (hit('a') || hit('b') || takeTap())) break; } await fadeTo(1, 60); pop(e); pop(im); G.flags.betrayed = 1; place('castle', 0, [15, 12, 'up']); F.heal(); saveTo('save', G); quit = true;
   };

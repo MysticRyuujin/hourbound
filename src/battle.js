@@ -9,10 +9,10 @@ const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff',
 export const drawIcon = (i, x, y) => IMG.icons && g.drawImage(IMG.icons, i * 8, 0, 8, 8, x, y, 8, 8);
 
 export async function battle(G, ids, { bg = 'plains', boss = false, music, back = 0, keepRewind } = {}) {
-  const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back, hard: G.flags.hard }); b.inv = G.inv;
+  const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back, hard: G.flags.hard }); b.inv = G.inv; if (G.flags.kept) b.foeRewound = 1; // Without Midnight, Odile cannot turn back.
   const parts = [], pops = [], seen = {}; let msg = '', msgT = 0, showDial = 1, menuFor = -1, targetSel = null, flash = 0, flashCol = '#fff', victory = false, dialA = 0;
   // Place the foes: big ones at the back, in columns from right to left.
-  const F = b.foes.map(u => ({ u, img: monImg(u.id), a: 1, dx: 0, white: 0, dead: 0, hp: u.hp, step: 0 }));
+  const F = b.foes.map(u => ({ u, img: monImg(u.id), hitImg: IMG['m_' + u.ref.s + '_a'], a: 1, dx: 0, white: 0, dead: 0, hp: u.hp, step: 0 }));
   { const o = [...F].sort((p, q) => !!p.u.rear - !!q.u.rear || p.img.height - q.img.height), cols = []; let c = null;
     for (const f of o) { const h = f.img.height, cap = h > 90 ? 1 : h > 66 ? 1 : h > 50 ? 2 : F.length > 6 ? 4 : 3; if (!c || c.length >= c.cap || !!f.u.rear != !!c[0].u.rear || h > 66 != c[0].img.height > 66) cols.push(c = Object.assign([], { cap })); c.push(f); }
     const ws = cols.map(c => Math.max(...c.map(f => f.img.width)) + (c.length > 1 ? 14 : 4)), tot = ws.reduce((a, c) => a + c, 0), sq = Math.min(1, 212 / tot); let x = Math.min(214, 107 + tot * sq / 2);
@@ -35,10 +35,10 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       for (const v of all) {
         g.fillStyle = 'rgba(4,4,16,.4)';
         if (v.u.foe) {
-          if (v.a <= 0) continue; const { width: w, height: hh } = v.img, X = Math.round(v.x + v.dx - w / 2), bob = v.u.st.stop || v.dead ? 0 : Math.round(Math.sin(tick / 26 + v.x) * (hh > 66 ? 1.4 : .9)), Y = Math.round(v.y - hh);
+          if (v.a <= 0) continue; const { width: w, height: hh } = v.img, X = Math.round(v.x + v.dx - w / 2), bob = v.u.st.stop || v.dead ? 0 : Math.round(Math.sin(tick / 26 + v.x) * (hh > 66 ? 1.4 : .9)), Y = Math.round(v.y - hh), hi = v.pose && v.hitImg;
           g.beginPath(); g.ellipse(v.x + v.dx, v.y - 2, w * .4, 4, 0, 0, 7); g.fill();
           if (v.dead) { const k = v.dead; g.globalAlpha = 1 - k; for (let r = 0; r < hh; r += 2) g.drawImage(v.wh ||= whiten(v.img, '#c9a0ff'), 0, r, w, 1, X + Math.sin(r + k * 9) * k * 14, Y + r - k * 8, w, 1); g.drawImage(v.img, 0, 0, w, hh * (1 - k), X, Y, w, hh * (1 - k)); g.globalAlpha = 1; continue; }
-          g.drawImage(v.white > 0 && Math.floor(v.white) % 4 < 2 ? v.wh2 ||= whiten(v.img) : v.img, X, Y + bob, w, hh - bob);
+          if (hi && !v.u.st.stop) g.drawImage(hi, Math.round(v.x + v.dx - hi.width / 2), Math.round(v.y - hi.height)); else g.drawImage(v.white > 0 && Math.floor(v.white) % 4 < 2 ? v.wh2 ||= whiten(v.img) : v.img, X, Y + bob, w, hh - bob);
           if (v.u.st.stop) { g.globalAlpha = .5; g.drawImage(v.wh3 ||= whiten(v.img, '#7088c0'), X, Y); g.globalAlpha = 1; }
           stIcons(v.u, v.x + v.dx, Y - 6);
         } else {
@@ -63,7 +63,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       up.forEach((f, i) => { const Y = 143 + i * rh; if (sel(f.u)) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(4, Y - 2, 108, rh); } text(f.u.n, 9, Y, sel(f.u) ? GOLD : covered(b, f.u) ? '#a9b2ea' : WHITE); gauge(9, Y + 10, 98, f.hp, f.u.mhp, hpCol(f.hp, f.u.mhp)); });
       b.party.forEach((c, i) => { const Y = 146 + i * 23, m = maxHp(c), v = P[i], hp = Math.round(v.hp), low = hp < m * .3; const on = targetSel ? sel(c) : menuFor == i; if (on) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(118, Y - 3, 198, 21); } text(c.name, 122, Y, on ? GOLD : !c.hp ? RED : WHITE); text(hp, 224, Y, !hp ? RED : low ? '#ffc26e' : WHITE, 1); text('/' + m, 225, Y, DIM); gauge(186, Y + 11, 66, v.hp, m, hpCol(v.hp, m)); const mm = maxMp(c); if (mm) { text(c.mp, 311, Y, BLUE, 1); text('MP', 262, Y, DIM); gauge(262, Y + 11, 49, c.mp, mm, '#5c9cff'); } const st = Object.keys(c.st)[0]; if (c.hp && st) text(st, 122, Y + 10, ['ward', 'haste', 'focus'].includes(st) ? GREEN : '#d8a0ff'); if (!c.hp) text('fallen', 122, Y + 10, RED); });
       if (showDial) dial();
-      if (msg && msgT > 0) { const w = Math.max(90, tw(msg) + 24); win((VW - w) / 2, 3, w, 19); text(msg, VW / 2, 9, undefined, .5); }
+      if (msg && msgT > 0) { const ls = msg.split('\n'), w = Math.max(90, ...ls.map(l => tw(l) + 24)); win((VW - w) / 2, 3, w, 7 + ls.length * 12); ls.forEach((l, i) => text(l, VW / 2, 9 + i * 12, undefined, .5)); }
     },
     update() {
       const s = spd();
@@ -116,32 +116,34 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     Audio.sfx(a == 'star' ? 'boom' : a == 'rewind' ? 'bell' : a);
   }
   const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
-  const STN = { poison: 'Poisoned!', blind: 'Blinded!', mute: 'Silenced!', sleep: 'Asleep!', slow: 'Slowed!', stop: 'Stopped!', ward: 'Shielded!', haste: 'Hastened!', focus: 'Focused!' };
+  const STN = { poison: 'Poison', blind: 'Blind', mute: 'Silence', sleep: 'Sleep', slow: 'Slow', stop: 'Stop', ward: 'Ward', haste: 'Haste', focus: 'Focus' };
+  const EL = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }, els = s => [...s].map(c => EL[c]).join(', ');
+  const scanned = u => `${u.n}  ${u.hp}/${u.mhp}\n` + ([u.ref.w && 'Weak: ' + els(u.ref.w), u.ref.r && 'Resists: ' + els(u.ref.r)].filter(Boolean).join('   ') || 'No weakness');
   async function play(ev) {
     let actor = null, first = true;
     for (const e of ev) {
       const v = e.t && V(e.t);
       if (e.e == 'act') {
         actor = V(e.u); msg = e.m || ''; msgT = e.m ? 70 : 0;
-        if (e.u.foe) { actor.white = 8; await pause(9); if (!e.still) for (let i = 0; i < 5; i++) { actor.dx += 2; await pause(1); } }
+        if (e.u.foe) { actor.white = 8; await pause(9); if (!e.still) { actor.pose = 1; for (let i = 0; i < 5; i++) { actor.dx += 2; await pause(1); } } }
         else { actor.pose = 1; for (let i = 0; i < 6; i++) { actor.dx -= 3; await pause(1); } if (e.atk) { const w = ITEMS[e.u.eq[0]]; const wi = w ? [0, 2, 3, 4, 5, 6, 7, 8][[0, 1, 2, 3, 4, 5, 6, 7].indexOf(w.i)] ?? 0 : 3; actor.w = w && w.i == 0 && w.a > 30 ? 1 : wi; actor.pose = 2; await pause(7); actor.pose = 3; await pause(3); } else if (e.cast) { actor.pose = 4; await pause(14); } else await pause(12); }
       } else if (e.e == 'fx') { const vs = e.ts.map(V); if (e.a == 'rewind') { flash = .7; flashCol = '#ffd674'; } fx(e.a, vs); await pause(26); }
       else if (e.e == 'dmg') {
-        const hitS = e.a == 'hit'; if (hitS) { const [x, y] = center(v); parts.push({ k: 'slash', x: x + 4, y, s: e.crit ? 26 : 16, c: e.crit ? '#ffef70' : '#fff', t: 0, life: 12 }); Audio.sfx(e.crit ? 'crit' : v.u.foe ? 'hit' : 'hurt'); if (e.crit) { flash = .35; flashCol = '#fff'; msg = 'Critical hit!'; msgT = 40; } } else if (e.a == 'poison') { fx('poison', [v]); }
+        const hitS = e.a == 'hit'; if (hitS) { const [x, y] = center(v); parts.push({ k: 'slash', x: x + 4, y, s: e.crit ? 26 : 16, c: e.crit ? '#ffef70' : '#fff', t: 0, life: 12 }); Audio.sfx(e.crit ? 'crit' : v.u.foe ? 'hit' : 'hurt'); if (e.crit) { flash = .35; flashCol = '#fff'; msg = 'Critical'; msgT = 40; } } else if (e.a == 'poison') { fx('poison', [v]); }
         if (v.u.foe) v.white = 10; else { v.blink = 14; v.pose = 5; shake.v = Math.min(7, 1 + 14 * e.v / maxHp(v.u)); }
-        if (v.u.foe && e.aff) { msg = e.aff > 0 ? 'A weak point!' : v.u.ref.n + ' resists!'; msgT = 40; }
-        popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
+        popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); if (v.u.foe && e.aff) pops.push({ v, s: e.aff > 0 ? 'Weak' : 'Resisted', x: center(v)[0], y: center(v)[1] + 13, t: 12, c: e.aff > 0 ? GOLD : DIM }); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
       } else if (e.e == 'heal') { if (e.v) popn(v, e.v, GREEN); await pause(6); }
       else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }
       else if (e.e == 'miss') { popn(v, 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
       else if (e.e == 'st') { if (!e.off) { popn(v, STN[e.st], ['ward', 'haste', 'focus'].includes(e.st) ? '#9fd8ff' : '#e0b0ff'); await pause(9); } }
-      else if (e.e == 'cover') { popn(v, e.m || 'Cover!', '#9fd8ff'); await pause(8); }
+      else if (e.e == 'cover') { popn(v, e.m || 'Cover', '#9fd8ff'); await pause(8); }
       else if (e.e == 'steal') { Audio.sfx('buy'); msg = e.m; msgT = 60; await pause(30); }
       else if (e.e == 'cure') { popn(v, 'Cured', GREEN); await pause(8); }
-      else if (e.e == 'rev') { popn(v, 'Awake!', GOLD); await pause(12); }
+      else if (e.e == 'rev') { popn(v, 'Revived', GOLD); await pause(12); }
       else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
       else if (e.e == 'skip') { msg = e.u.foe || e.st == 'stop' ? `${e.u.name || e.u.n} cannot move.` : `${e.u.name} is asleep.`; msgT = 50; await pause(30); }
       else if (e.e == 'msg') { msg = e.m; msgT = 60; await pause(36); }
+      else if (e.e == 'scan') { msg = scanned(v.u); msgT = 170; await pause(150); }
       else if (e.e == 'fled') { Audio.sfx('flee'); for (const p of P) if (alive(p.u)) p.pose = 1; for (let i = 0; i < 18; i++) { P.forEach(p => { if (alive(p.u)) p.dx += 5; }); await frame(); } }
       first = false;
     }
@@ -156,7 +158,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     try {
       for (;;) {
         const u = list[i].u; targetSel = all ? list.filter(v => alive(v.u)) : [list[i]];
-        msg = (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : undead.length && !foes ? '   < undead' : ''); msgT = 9; await frame();
+        msg = !all && u.seen ? scanned(u) : (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : undead.length && !foes ? '   < undead' : ''); msgT = 9; await frame();
         const t = takeTap(); if (t) {
           if (t[1] > 138) { const k = Math.floor((t[1] - 143) / 23); if ((heals || !foes) && t[0] > 114 && P[k]) return P[k].u; return null; }
           const q = [...list, ...foes ? heals ? P : [] : undead].map(v => { const [x, y] = center(v); return [Math.hypot(x - t[0], (y - t[1]) * .8), v]; }).sort((a, c) => a[0] - c[0])[0]; if (q[0] < 70) { Audio.sfx('confirm'); return q[1].u; }
@@ -191,7 +193,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       } else return { k: r };
     }
   }
-  async function rewindFx() { msg = 'The watches turn back!'; msgT = 90; flash = .8; flashCol = '#ffd674'; Audio.sfx('bell'); for (let i = 0; i < 8; i++) parts.push({ k: 'hand', x: 160, y: 70, s: 110 - i * 12, o: i * .8, c: i % 2 ? '#ffd674' : '#fff', t: 0, life: 46 }); await pause(24); doRewind(b); F.forEach(f => { if (alive(f.u)) { f.dead = 0; f.a = 1; } }); P.forEach(p => { p.pose = 0; p.dx = 0; }); await pause(26); }
+  async function rewindFx() { msg = 'Rewind'; msgT = 90; flash = .8; flashCol = '#ffd674'; Audio.sfx('bell'); for (let i = 0; i < 8; i++) parts.push({ k: 'hand', x: 160, y: 70, s: 110 - i * 12, o: i * .8, c: i % 2 ? '#ffd674' : '#fff', t: 0, life: 46 }); await pause(24); doRewind(b); F.forEach(f => { if (alive(f.u)) { f.dead = 0; f.a = 1; } }); P.forEach(p => { p.pose = 0; p.dx = 0; }); await pause(26); }
 
   Audio.music(music || (boss ? 'boss' : 'battle'));
   P.forEach(p => p.dx = 70); await Promise.all([fadeTo(0, 14), (async () => { for (let i = 0; i < 14; i++) { P.forEach(p => { p.dx -= 5; p.pose = i % 6 < 3 ? 1 : 0; }); await frame(); } P.forEach(p => p.pose = 0); })()]);
@@ -212,7 +214,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     else if (b.party.some(alive)) { if (!b.foes.some(alive)) result = 'win'; }
     else {
       await pause(30);
-      if (b.rewind && b.snap) { menuFor = -1; msg = 'The Stopped Watch trembles...'; msgT = 200; await wait(50); const k = await choose(['Rewind the round', 'Accept the end'], { x: 85, y: 60, title: 'All have fallen', cancel: false }); if (k == 0) { await rewindFx(); continue; } }
+      if (b.rewind && b.snap) { menuFor = -1; await wait(50); const k = await choose(['Rewind the round', 'Accept the end'], { x: 85, y: 60, title: 'All have fallen', cancel: false }); if (k == 0) { await rewindFx(); continue; } }
       result = 'lose';
     }
   }

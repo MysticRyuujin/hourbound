@@ -48,7 +48,7 @@ export const HOUR_TIP = ['Dark and ailments +', 'Weapons and fire +', 'Healing a
 export function newBattle(party, ids, { hours = [], rewind = false, boss = false, back = 0, hard = 0 } = {}) {
   const n = {}, tot = {};
   ids.forEach(i => tot[i] = (tot[i] || 0) + 1);
-  const foes = ids.map(i => { const s = monStats(i); s.st = {}; s.foe = 1; s.ref = MON[i]; if (hard) { const [h, a, acts] = s.ref.hd || [1.15, 1.06]; if (acts) s.ref = { ...s.ref, acts }; s.hp = s.mhp = Math.round(s.hp * h); s.atk *= a; s.mag *= a; } if (tot[i] > 1) s.n += ' ' + 'ABCDEFGHI'[n[i] = (n[i] ?? -1) + 1]; return s; });
+  const foes = ids.map(i => { const s = monStats(i); s.st = {}; s.foe = 1; s.ref = MON[i]; const x = hard ? s.ref.hd || [1.15, 1.06] : s.ref.nd; if (x) { const [h, a] = x; s.hp = s.mhp = Math.round(s.hp * h); s.atk *= a; s.mag *= a; } if (tot[i] > 1) s.n += ' ' + 'ABCDEFGHI'[n[i] = (n[i] ?? -1) + 1]; return s; });
   party.forEach(c => { c.d = derive(c); c.guard = c.cover = 0; });
   // Casters and flyers stand in the back row, and so does the overflow of a large group.
   let front = foes.filter(f => !f.ref.rear); if (!front.length) front = [...foes];
@@ -128,7 +128,8 @@ export function applyEffect(b, ev, u, s, targets, foe) {
       else if (t.ref.boss) ev.push({ e: 'miss', t }); else { t.hp = 0; ev.push({ e: 'die', t, doom: 1 }); }
       continue;
     }
-    if (s.k == 'dmg') { if (alive(t)) spellHit(b, ev, u, t, s, foe); }
+    if (s.k == 'scan') { t.seen = 1; ev.push({ e: 'scan', t }); }
+    else if (s.k == 'dmg') { if (alive(t)) spellHit(b, ev, u, t, s, foe); }
     else if (s.k == 'drain') { const h = t.hp; spellHit(b, ev, u, t, s, foe); heal(ev, u, (h - t.hp) * .6); }
     else if (s.k == 'heal') { if (alive(t)) heal(ev, t, (s.n && s.lv ? s.p * (18 + D(u).mag) / 28 : s.p) * vary() * (b && hourOf(b) == 2 ? 1.5 : 1)); }
     else if (s.k == 'full') { heal(ev, t, 9999); t.mp = maxMp(t); }
@@ -147,28 +148,28 @@ function shielded(b, ev, t) {
 }
 function steal(b, ev, u, t) {
   const say = m => ev.push({ e: 'msg', m });
-  if (t.robbed) return say('Nothing is left to steal.');
-  if (Math.random() > Math.max(.4, Math.min(.95, .7 + (D(u).agi - t.agi) * .01))) return say(`${t.n} holds on tight!`);
+  if (t.robbed) return say('Nothing left.');
+  if (Math.random() > Math.max(.4, Math.min(.95, .7 + (D(u).agi - t.agi) * .01))) return say('Failed.');
   t.robbed = 1; const l = STEALS.find(s => t.ref.lv < s[0])[1], id = t.ref.boss ? STEAL[t.id] : Math.random() < .5 ? pick(l) : 0;
-  if (id) { b.inv[id] = Math.min(99, (b.inv[id] || 0) + 1); ev.push({ e: 'steal', t, m: `Stole: ${ITEMS[id].n}!` }); }
-  else if (t.ref.boss) say('There is nothing to steal.');
-  else { const g = t.g; b.stolen += g; ev.push({ e: 'steal', t, m: `Stole ${g} gold!` }); }
+  if (id) { b.inv[id] = Math.min(99, (b.inv[id] || 0) + 1); ev.push({ e: 'steal', t, m: `Stole ${ITEMS[id].n}.` }); }
+  else if (t.ref.boss) say('Nothing to steal.');
+  else { const g = t.g; b.stolen += g; ev.push({ e: 'steal', t, m: `Stole ${g} gold.` }); }
 }
 // A weapon blow of a foe. A Knight who covers strikes back.
 function blow(b, ev, u, p, x) {
   const t = shielded(b, ev, pickParty(live(b.party))); strike(b, ev, u, t, p, x);
-  if (t.cover && alive(t) && alive(u)) { ev.push({ e: 'cover', t, m: 'Counter!' }); strike(b, ev, t, u, .8); }
+  if (t.cover && alive(t) && alive(u)) { ev.push({ e: 'cover', t, m: 'Counter' }); strike(b, ev, t, u, .8); }
 }
 // Strong bosses make a last stand when their HP is low: every other round they act once more.
 const lastStand = u => u.ref.boss && u.ref.lv > 8 && u.hp < u.mhp / 3;
 function foeAct(b, ev, u) {
   const targets = live(b.party); if (!targets.length) return;
-  if (lastStand(u) && !u.rage) { u.rage = 1; ev.push({ e: 'msg', m: `${u.n} makes a last stand!` }); }
+  if (lastStand(u) && !u.rage) { u.rage = 1; ev.push({ e: 'msg', m: `${u.n} is enraged.` }); }
   let r = Math.random(), act = null;
   for (const [c, a] of u.ref.ab) if ((r -= c) < 0) { act = a; break; }
   if (act && u.st.mute && !act.k.startsWith('phys')) act = null;
   if (u.ref.rewind && !b.foeRewound && u.hp < u.mhp * .35 && b.foeSnap) {
-    b.foeRewound = 1; const s = Math.max(0, b.foeSnap[0] - u.hp); u.hp += s; ev.push({ e: 'msg', m: 'Odile turns back the hands!' }, { e: 'fx', a: 'rewind', ts: [u], u }, { e: 'heal', t: u, v: s }); return;
+    b.foeRewound = 1; const s = Math.max(0, b.foeSnap[0] - u.hp); u.hp += s; ev.push({ e: 'msg', m: 'Odile rewinds time.' }, { e: 'fx', a: 'rewind', ts: [u], u }, { e: 'heal', t: u, v: s }); return;
   }
   if (!act) { ev.push({ e: 'act', u, m: '' }); return blow(b, ev, u); }
   ev.push({ e: 'act', u, m: act.n });
@@ -203,16 +204,16 @@ export function* playRound(b, cmds) {
       else if (c.k == 'flee') {
         ev.push({ e: 'act', u, m: 'Flee', still: 1 });
         const f = live(b.foes), avg = f.reduce((s, x) => s + x.agi, 0) / f.length;
-        if (!b.boss && Math.random() < .45 + (D(u).agi - avg) * .015 + (base(u) == 1 ? .25 : 0)) { b.fled = true; ev.push({ e: 'fled' }); } else ev.push({ e: 'msg', m: "Can't get away!" });
+        if (!b.boss && Math.random() < .45 + (D(u).agi - avg) * .015 + (base(u) == 1 ? .25 : 0)) { b.fled = true; ev.push({ e: 'fled' }); } else ev.push({ e: 'msg', m: "Can't escape." });
       } else {
         const s = c.k == 'magic' ? SPELLS[c.id] : ITEMS[c.id].u;
         if (c.k == 'magic') {
-          if (u.st.mute) { ev.push({ e: 'act', u, m: SPELLS[c.id].n, cast: 1 }, { e: 'msg', m: 'No voice, no spell!' }); yield ev; continue; }
-          const cost = mpCost(b, s); if (u.mp < cost) { ev.push({ e: 'act', u, m: s.n, cast: 1 }, { e: 'msg', m: 'Not enough MP!' }); yield ev; continue; }
+          if (u.st.mute) { ev.push({ e: 'act', u, m: SPELLS[c.id].n, cast: 1 }, { e: 'msg', m: 'Silenced.' }); yield ev; continue; }
+          const cost = mpCost(b, s); if (u.mp < cost) { ev.push({ e: 'act', u, m: s.n, cast: 1 }, { e: 'msg', m: 'Not enough MP.' }); yield ev; continue; }
           u.mp -= cost;
-        } else { if (!b.inv[c.id]) { ev.push({ e: 'act', u, m: ITEMS[c.id].n, cast: 1 }, { e: 'msg', m: 'None left!' }); yield ev; continue; } if (!--b.inv[c.id]) delete b.inv[c.id]; }
+        } else { if (!b.inv[c.id]) { ev.push({ e: 'act', u, m: ITEMS[c.id].n, cast: 1 }, { e: 'msg', m: 'None left.' }); yield ev; continue; } if (!--b.inv[c.id]) delete b.inv[c.id]; }
         ev.push({ e: 'act', u, m: c.k == 'magic' ? s.n : ITEMS[c.id].n, cast: 1 });
-        if (s.k == 'smoke') { if (b.boss) ev.push({ e: 'msg', m: 'The smoke clears at once.' }); else { b.fled = true; ev.push({ e: 'fled' }); } }
+        if (s.k == 'smoke') { if (b.boss) ev.push({ e: 'msg', m: 'No effect.' }); else { b.fled = true; ev.push({ e: 'fled' }); } }
         else {
           const undead = c.t?.foe && HEALS.includes(s.k) && live(b.foes).filter(f => f.ref.un);
           const ts = undead ? s.t == 'A' ? undead : undead.length ? [undead.includes(c.t) ? c.t : pick(undead)] : [] : s.t == 'E' ? live(b.foes) : s.t == 'e' ? [pickT(true)] : s.t == 'A' ? live(b.party) : [s.k == 'revive' ? c.t : pickT(false)];

@@ -168,10 +168,15 @@ export const EVENTS = {
     const G = F.G; if (G.flags.corvane) G.flags.met = 1; if (!G.flags.midnight) return;
     Audio.music('odile');
     await say(G.flags.journal ? "You tell Odile that you have read the Captain's journal.|Odile: Then you know. It makes no difference. The Hours know my hand. They come when I call." : "Odile: Put them here, on the bench. Dusk. Noon. Dawn. Midnight. Oh, they are lovely.");
-    shake.v = 8; Audio.sfx('bell'); await wait(50);
-    await say("Odile: They took her future and called it \"time\". So I shall build an hour which nobody can take.|Odile: Thank you, my dears. I could not have fought the Wardens alone. " + (G.flags.journal ? "Corvane tried to stop me. You brought them home." : "Corvane guessed. You did not.") + "|Odile: Wren, my darling. Not one more minute. Not ever.");
-    Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
-    await say("She is gone. The bed is empty. Outside, all four lights fade from the sky together.|Your watches have begun to run, backwards. They pull towards the Observatory."); Audio.music('castle');
+    if (!(await yesNo('Give Odile the Hours?'))) {
+      await say("Odile: ...So you know.|Odile: Please. She is seven.");
+      if (!(await yesNo('Give Odile the Hours?', true))) G.flags.kept = 1;
+    }
+    shake.v = 8; Audio.sfx('bell'); await wait(50); await F.scene('betrayal');
+    if (G.flags.kept) await say("She calls, and the Hours fly to her. Then Midnight turns back to you.|Odile: No. Give it to me!|Odile: Then I will stop the clock myself. Wren, my darling. Not one more minute.");
+    else     await say("Odile: They took her future and called it \"time\". So I shall build an hour which nobody can take.|Odile: Thank you, my dears. I could not have fought the Wardens alone. " + (G.flags.journal ? "Corvane tried to stop me. You brought them home." : "Corvane guessed. You did not.") + "|Odile: Wren, my darling. Not one more minute. Not ever.");
+    Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); F.scene('', 1); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
+    await say((G.flags.kept ? "She is gone. The bed is empty. Outside, three lights go out.|" : "She is gone. The bed is empty. Outside, all four lights go out.|") + "Your watches have begun to run, backwards. They pull towards the Observatory."); Audio.music('castle');
   },
   async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say("You open the journal at the last page.|Corvane's Journal: \"She has moved the pendulum again. I asked her what time it was. She said: one minute to. It is ALWAYS one minute to.\"|Corvane's Journal: \"The Fiends did not steal the Hours. She gave the Hours away. When she calls them back, no one will ever wake.\"|Corvane's Journal: \"I will take her far from here. They will hate me for it. So be it.\""); } },
   async brinejaw(F) {
@@ -211,19 +216,20 @@ export const EVENTS = {
     if (await F.battle([id], { boss: 1, music: id == 'odile' ? 'odile' : fiend ? 'fiend' : 'boss' }) != 'win') return true;
     if (id == 'odile') {
       await say(d.post); await say(BOSS.thirteenth.pre); Audio.sfx('bell'); shake.v = 14; await wait(60);
-      F.halfHeal(); await toast('Your watches tick. The party recovers some strength.');
+      F.halfHeal(); await toast('The party recovers.');
       if (await F.battle(['thirteenth'], { boss: 1, music: 'final', keepRewind: 1 }) != 'win') return true;
       G.flags.ended = 1; await F.ending(); return true;
     }
-    G.flags[id] = 1; await say(d.post);
-    if (id == 'corvane') { await fadeTo(1, 30); await F.warp('castle', 0, [15, 6, 'up']); await fadeTo(0, 30); await say("King Aldous: Odile! Safe! And Corvane...? We shall speak of him another day.|Odile: Majesty, four Fiends have taken the Hours: Dusk, Noon, Dawn and Midnight. If these four bring them to me, I can start the clock again.|King Aldous: Then open the eastern pass!"); F.heal(); await toast('HP and MP restored.'); }
+    G.flags[id] = 1; if (id == 'corvane') await F.scene('corvane'); await say(d.post);
+    if (id == 'corvane') { await fadeTo(1, 30); F.scene('', 1); await F.warp('castle', 0, [15, 6, 'up']); await fadeTo(0, 30); await say("King Aldous: Odile! Safe! And Corvane...? We shall speak of him another day.|Odile: Majesty, four Fiends have taken the Hours: Dusk, Noon, Dawn and Midnight. If these four bring them to me, I can start the clock again.|King Aldous: Then open the eastern pass!"); F.heal(); await toast('HP and MP restored.'); }
     if (id == 'bogmaw') { G.flags.mainspring = 1; await F.give(51); await F.leave(); }
     if (id == 'rimewarden') { G.flags.skystone = 1; await F.give(53); await F.leave(); }
     if (id == 'hourwyrm') { G.flags.promoted = 1; await F.promote(); await F.leave(); }
     if (fiend) {
-      const [fl, it, name] = hourNames[id]; await fadeTo(1, 40, '#fff'); G.flags[fl] = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
-      await F.give(it, true); await say(`The Hour of ${name} is free! Its light returns to the sky, and to the dial of battle.`);
-      if (fl == 'midnight') await say('Four Hours. The sky turns for the first time in a hundred days.');
+      const [fl, it, name] = hourNames[id]; await fadeTo(1, 40, '#fff'); await F.scene(fl); G.flags[fl] = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
+      await F.give(it, true); await say(`The Hour of ${name} is free.`);
+      if (fl == 'midnight') await say('The sky turns, for the first time in a hundred days.');
+      await F.scene();
     }
     F.autosave(); return true;
   },
@@ -240,3 +246,10 @@ export const EPILOGUE = [
   "Midnight strikes. Twelve times. And not once more.",
 ];
 export const EPILOGUE2 = ["The doctors had said that Wren would not live past midnight.", "But that midnight was a hundred days late, and the fever had not waited for it.", "She woke at dawn, and asked for bread.", "Odile never built another clock. She kept a garden, where time is slower, and quite honest.", "In Saltmere the tide came in. In Fennick the washing dried. In Harrowgate they rang the evening bell.", "A sword hangs in the hall of Vesperhold now, above a name: CORVANE, WHO KNEW THE HOUR.", "And four travellers walked on, with four old watches.", "They keep perfect time."];
+export const EPILOGUE_K = [
+  "Odile: ...What time is it?", "You put the Hour of Midnight in her hand.",
+  "Wren: Mama? You look tired. Have you been working all night?", "Odile: Yes, little bird. Go back to sleep. I will be right here.",
+  "Odile: He tried to tell me. So did you.", "She stops the great clock, and starts the small one beside the bed.",
+  "Midnight strikes. Twelve times. And not once more.",
+];
+export const EPILOGUE2_K = ["One minute past midnight. Odile counted it twice.", "Wren was still breathing. The fever had left her, somewhere in those hundred days.", "Nobody had noticed.", "Odile told the King everything. She hung Corvane's sword in the hall herself.", "In Saltmere the tide came in. In Harrowgate they rang the evening bell.", "And four travellers walked on, with four old watches.", "They keep perfect time."];

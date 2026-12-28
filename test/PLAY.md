@@ -15,7 +15,7 @@ Stop the server with `touch stop`. A restart continues the journey from the last
 | `roam` | Walks about until one random battle ends |
 | `"habit fight fight heal:0 cast:20:2/fight"` | One habit for each member: `fight`, `steal`, `cover`, `focus`, `heal:<spell>`, `cast:<spell>:<least number of foes>`. Choices with `/` |
 | `"slip 5"` | Percentage of careless orders in your habits, to play an imperfect person |
-| `"/fight:0 steal:1 magic:0:p2 guard"` | One battle round with exactly four orders, and `-` for a fallen member. Also `cover`, `focus`, `flee`, `item:<id>:<target>`. A target is a foe number or `p0` to `p3`. A wrong order costs nothing |
+| `"/fight:0 steal:1 magic:0:p2 guard"` | One battle round with exactly four orders, and `-` for a fallen member. Also `cover`, `focus`, `flee`, `item:<id>:<target>`. A target is a foe number or `p0` to `p3`. A wrong order costs nothing. A scanned foe shows its HP, and its weakness and resistance: f fire, i ice, b bolt, h holy, d dark, e earth |
 | `/rewind` | Uses the Stopped Watch |
 | `stock` `bag` `inn` | Shop lists of this town, your things, a night at the inn |
 | `"buy <id> <member or count>"` `"buy spell <id> <member>"` `"sell <id> <count>"` | Shop prices and limits. The numbers in `[ ]` show who can use a thing |

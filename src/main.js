@@ -23,20 +23,20 @@ async function title() {
     if (s) add('Continue', () => s, 'Continue from your last save.'); if (a) add('Last footprint', () => a, 'Return to the last place that you entered.'); add('New journey', 'new', 'Begin on the hundredth evening.'); add('Letter', 'code', 'Continue from a letter in ratspeak.'); add('How to play', 'help'); add('Options', 'opt');
     const k = await choose(rows, { x: 18, y: 214 - 13 * rows.length - 11, w: 116, cancel: false }); const f = acts[k];
     if (f == 'help') { for (const h of HELP) await say(h); continue; } if (f == 'opt') { await options(); continue; } if (f == 'code') { const c = await codeBox('A letter in ratspeak', 'Paste or type the letter that the courier rat gave you.'); if (!c) continue; return decode(c); }
-    if (f == 'new') { const G = await create(); if (G) return G; continue; } return f();
+    if (f == 'new') { const G = await create(); if (G) return G; await fadeTo(0, 12); continue; } return f();
   } } finally { await fadeTo(1, 20); pop(L); }
 }
 async function create() {
-  const pick = [0, 1, 3, 4], names = []; const pool = [...NAMES].sort(() => Math.random() - .5); for (let i = 0; i < 4; i++) names[i] = pool[i];
+  let hard = 0; const pick = [0, 1, 3, 4], names = []; const pool = [...NAMES].sort(() => Math.random() - .5); for (let i = 0; i < 4; i++) names[i] = pool[i];
   let i = 0; const sel = [0, 1, 3, 4]; let cur = 0;
   const L = push({ full: 1, draw() { fill('#0b0c22'); win(4, 4, 312, 20); text('Choose four travellers', VW / 2, 10, GOLD, .5); for (let k = 0; k < 4; k++) { const x = 4 + k * 78; win(x, 26, 76, 108); const c = pick[k]; portrait(c)(x + 14, 33); text(names[k], x + 38, 86, k == i ? GOLD : WHITE, .5); text(CLASSES[c].n, x + 38, 98, DIM, .5); if (k == i) cell(IMG.battlers, tick % 40 < 20 ? 0 : 4, c, 24, 32, x + 26, 104); } } });
   await fadeTo(0, 12);
   try { while (i < 5) {
     if (i < 0) return null;
-    if (i == 4) { const r = await choose(['Begin the journey', 'Choose again', 'New names'], { x: 80, y: 150, w: 160 }); if (r == 0) break; if (r == 2) { pool.sort(() => Math.random() - .5); for (let k = 0; k < 4; k++) names[k] = pool[k]; continue; } i = r == 1 ? 0 : 3; continue; }
+    if (i == 4) { const r = await choose([{ t: 'Begin the journey', d: 'The tale as it was told.' }, { t: 'Begin a hard journey', d: 'Foes last longer and strike harder.' }, 'Choose again', 'New names'], { x: 80, y: 145, w: 160 }); if (r == 0 || r == 1) { hard = r; break; } if (r == 3) { pool.sort(() => Math.random() - .5); for (let k = 0; k < 4; k++) names[k] = pool[k]; continue; } i = r == 2 ? 0 : 3; continue; }
     const now = i; const r = await choose(CLASSES.slice(0, 6).map(c => ({ t: c.n, d: c.d })), { x: 60, y: 140, w: 200, cols: 2, sel: pick[i], onSel: s => { pick[now] = s; } }); if (r < 0) { i--; continue; } pick[i] = r; i++;
   } } finally { await fadeTo(1, 12); pop(L); }
-  const G = freshState(); G.party = pick.map((c, k) => newChar(c, names[k])); G.inv = { 1: 4 }; G.gold = 100; G.x = 53; G.y = 45;
+  const G = freshState(); G.party = pick.map((c, k) => newChar(c, names[k])); G.inv = { 1: 4 }; G.gold = 100; if (hard) G.flags.hard = 1; G.x = 53; G.y = 45;
   Audio.music('prologue'); const P = push({ full: 1, draw() { g.drawImage(IMG.title, 0, 0); fill('#07081a', .62); } }); await fadeTo(0, 30); let skip = false;
   for (const s of PROLOGUE) { const ls = wrapText(s, 250); let a = 0; const l = push({ draw() { g.globalAlpha = Math.min(1, a); ls.forEach((t, k) => text(t, VW / 2, 105 + k * 14, WHITE, .5)); g.globalAlpha = 1; if (tick % 60 < 40) text('Esc: skip', 312, 228, DIM, 1); } }); flush(); for (let t = 0; t < 250 && !skip; t++) { a = t < 40 ? t / 40 : t > 220 ? (250 - t) / 30 : 1; await frame(); if (hit('b')) skip = true; if (t > 20 && t < 220 && (hit('a') || takeTap())) t = 220; } pop(l); }
   await fadeTo(1, 20); pop(P); G.map = 'castle'; G.x = 15; G.y = 8; return G;

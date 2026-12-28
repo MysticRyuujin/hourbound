@@ -63,7 +63,8 @@ export const NPCS = {
     n(14, 13, 'marsh', [['mainspring', 'Reeve: Bogmaw is dead? Then the water may clear. Bless you.'], [0, 'Reeve: Bogmaw lives in Mire Cave, a short walk west of here. It eats anything that shines.|Reeve: It swallowed a cart of brass from the delvers, wheels and all.']], mv),
     n(9, 10, 'marsh', 'Fennick man: The marsh rots because nothing dries. Nothing dries because there is no noon.', mv),
     n(17, 9, 'granny', "Granny: Toads and lizards hate the cold. Bogmaw burns well, too. Don't ask how I know.", mv),
-    n(16, 14, 'kid', 'Child: I named a slime. His name is Gerald. Please do not fight Gerald.', mv),
+    n(16, 14, 'kid', [['gerald', 'Child: You FOUGHT Gerald? He says that he let you win.'], [0, 'Child: I named a slime. His name is Gerald. Please do not fight Gerald.']], mv),
+    n(23, 13, 'cat', [['gerald', 'Gerald: Blorp. (He has forgiven you.)'], [0, 'Gerald: Blorp.']], { f: 'gerald', mon: 'slime' }),
     n(10, 20, 'marsh', [['canal', 'Fisher: I heard the boom from here! Is the canal open?'], [0, 'Fisher: A wider sea lies to the south. We used to sail it, before the rocks came down.']], mv),
   ],
   mire: [],
@@ -191,6 +192,11 @@ export const EVENTS = {
     if (!G.flags[k]) { G.flags[k] = 1; const c = all.filter(t => G.flags['r_' + t]).length; Audio.sfx('confirm'); await toast(`Whisker Relay: ${c} of 8 holes joined.`); }
     else await say('The letter reads: "' + objective(G) + '"');
     if (!G.flags.relay && all.every(t => G.flags['r_' + t])) { G.flags.relay = 1; await say('The rat stands very straight. From inside the wall you hear eight small voices, one after another.|Every hole is joined! The relay would like you to have this. It is the best thing that we own.'); await F.give(408); }
+  },
+  async gerald(F) {
+    const G = F.G; if (G.flags.gerald || !G.flags.promoted || !(await yesNo('Gerald looks at you with great calm. The child asked you not to fight him. Fight Gerald?', true))) return;
+    if (await F.battle(['gerald'], { boss: 1, music: 'boss', bg: 'marsh' }) != 'win') return;
+    G.flags.gerald = 1; await say('Gerald: Blorp!|Gerald takes off his crown. You had not noticed the crown. He wants you to have it.'); await F.give(409); F.autosave();
   },
   async oath(F) { const G = F.G; if (!G.flags.oath) { G.flags.oath = 1; await F.give(136); } },
   // The first altar wakes the watch that rewinds battles, before the first boss.

@@ -1,8 +1,8 @@
 // Classes: base stats at level 1 and growth per level.
 export const STATS = ['str', 'agi', 'mag', 'vit'];
 export const CLASSES = [
-  { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, sk: 'cover', d: 'Heavy arms. Covers allies from weapons.', eq: [100, 200, 0] },
-  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.3], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast and sharp. Steals, and shoots bows.', eq: [101, 201, 0] },
+  { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, sk: 'cover', d: 'Heavy arms. Covers allies and strikes back.', eq: [100, 200, 0] },
+  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.45], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast and sharp. Steals, and shoots bows.', eq: [101, 201, 0] },
   { n: 'Monk', hp: [36, 14], mp: [0, 0], str: [9, 1.5], agi: [9, 1], mag: [3, .4], vit: [9, 1.2], w: 0, b: 0, sk: 'focus', d: 'Strikes twice. Focus powers up the next Fight.', eq: [0, 201, 0] },
   { n: 'Cleric', hp: [30, 10], mp: [12, 3.4], str: [6, .9], agi: [6, .8], mag: [9, 1.2], vit: [7, .9], w: 6, b: 0, d: 'White magic: heals, wards, and holy light.', eq: [102, 201, 0], sp: [0] },
   { n: 'Mage', hp: [24, 8], mp: [14, 3.8], str: [4, .5], agi: [7, .9], mag: [11, 1.5], vit: [5, .7], w: 0, b: 6, d: 'Black magic: fire, ice, storm, and sleep.', eq: [103, 202, 0], sp: [20] },
@@ -12,7 +12,7 @@ export const CLASSES = [
 ];
 // Free commands of the classes without early magic.
 export const SKILLS = {
-  cover: { n: 'Cover', d: 'Take weapon blows meant for allies' },
+  cover: { n: 'Cover', d: 'Take weapon blows for allies, and strike back' },
   steal: { n: 'Steal', d: 'Take gold or an item, once per foe' },
   focus: { n: 'Focus', d: 'The next Fight cannot miss, and hits hard' },
 };
@@ -25,14 +25,14 @@ export const MAXLV = 50;
 const S = (n, lv, mp, k, t, p, x, d) => ({ n, lv, mp, k, t, p, ...x, d });
 export const SPELLS = {
   0: S('Mend', 1, 3, 'heal', '1', 26, { a: 'heal' }, 'Restores some HP to one ally.'),
-  1: S('Ward', 1, 3, 'buff', '1', .5, { st: 'ward', a: 'buff' }, 'Raises the defence of one ally.'),
+  1: S('Ward', 1, 3, 'buff', '1', .5, { st: 'ward', a: 'buff' }, 'Shields one ally from blows and spells.'),
   2: S('Purify', 2, 4, 'cure', '1', 0, { c: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], a: 'heal' }, 'Cures all ailments of one ally.'),
   3: S('Halo', 2, 5, 'dmg', 'e', 24, { el: 'h', a: 'holy' }, 'Holy light strikes one foe.'),
   4: S('Mend II', 3, 8, 'heal', '1', 75, { a: 'heal' }, 'Restores much HP to one ally.'),
   5: S('Hush', 3, 6, 'status', 'E', .65, { st: 'mute', a: 'debuff' }, 'Silences all foes.'),
   6: S('Mend All', 4, 13, 'heal', 'A', 42, { a: 'heal' }, 'Restores HP to the whole party.'),
   7: S('Rouse', 4, 14, 'revive', '1', .3, { a: 'revive' }, 'Wakes a fallen ally.'),
-  8: S('Haven', 5, 12, 'buff', 'A', .5, { st: 'ward', a: 'buff' }, 'Raises the defence of the party.'),
+  8: S('Haven', 5, 12, 'buff', 'A', .5, { st: 'ward', a: 'buff' }, 'Shields the party from blows and spells.'),
   9: S('Radiance', 5, 16, 'dmg', 'E', 44, { el: 'h', a: 'holy' }, 'Holy light strikes all foes.'),
   10: S('Mend III', 6, 20, 'heal', '1', 210, { a: 'heal' }, 'Restores massive HP to one ally.'),
   11: S('Renewal', 6, 14, 'cure', 'A', 0, { c: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], a: 'heal' }, 'Cures all ailments of the party.'),
@@ -108,7 +108,7 @@ ar(215, 'Dragon Mail', 48, 9000, K | B, 9, 2, { rs: 'fi' }); ar(216, 'Master Gi'
 ar(218, 'Aeon Plate', 62, 0, K | B, 9, 2, { rs: 'fibd', d: 'Forged between two ticks.' }); ar(219, 'Midnight Garb', 54, 0, R | M, 9, 2, { g2: 12, rs: 'd', d: 'Woven from the last minute.' }); ar(220, 'Dawn Vestment', 50, 0, W | C | B, 9, 2, { r: 38, rs: 'hd', d: 'Warm to the touch.' });
 ar(300, 'Buckler', 3, 60, K | B | R | C, 8, 1); ar(301, 'Iron Shield', 6, 300, K | B | C, 8, 1); ar(302, 'Kite Shield', 10, 1100, K | B | C, 8, 1); ar(303, 'Ice Shield', 14, 3200, K | B, 8, 1, { rs: 'f' }); ar(304, 'Aegis Dial', 20, 9000, K | B, 8, 1, { rs: 'b', r: 10 });
 ar(350, 'Cap', 2, 40, ALL, 10, 3); ar(351, 'Iron Helm', 5, 260, K | B | C, 10, 3); ar(352, 'Wizard Hood', 4, 300, W | C | B, 10, 3, { r: 4 }); ar(353, 'Headband', 5, 420, R | M, 10, 3, { g2: 2 }); ar(354, 'Great Helm', 11, 1800, K, 10, 3); ar(355, 'Silver Circlet', 9, 2200, ALL, 10, 3, { r: 9 }); ar(356, 'Dragon Helm', 17, 6000, K | B, 10, 3, { rs: 'f' }); ar(357, 'Star Crown', 14, 6400, ALL, 10, 3, { r: 16 });
-ar(400, 'Power Ring', 0, 900, ALL, 12, 4, { a: 5, d: 'Attack +5.' }); ar(401, 'Guard Ring', 5, 900, ALL, 12, 4, { d: 'Defence +5.' }); ar(402, 'Swift Boots', 1, 1200, ALL, 12, 4, { g2: 8, d: 'Agility +8.' }); ar(403, 'Clear Charm', 1, 1500, ALL, 12, 4, { im: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], d: 'Blocks all ailments.' }); ar(404, 'Mystic Loop', 0, 2500, ALL, 12, 4, { g: 8, r: 6, d: 'Magic +8.' }); ar(405, 'Titan Ring', 0, 5000, ALL, 12, 4, { a: 14, d: 'Attack +14.' }); ar(406, 'Life Clasp', 6, 0, ALL, 12, 4, { rg: 6, d: 'Restores HP each round.' }); ar(407, 'Star Pin', 4, 0, ALL, 12, 4, { rs: 'fibde', d: 'Halves every element but holy.' }); ar(408, 'Whisker Pin', 6, 0, ALL, 12, 4, { g2: 10, rg: 4, im: ['blind', 'mute'], d: 'A gift of the relay.' });
+ar(400, 'Power Ring', 0, 900, ALL, 12, 4, { a: 5, d: 'Attack +5.' }); ar(401, 'Guard Ring', 5, 900, ALL, 12, 4, { d: 'Defence +5.' }); ar(402, 'Swift Boots', 1, 1200, ALL, 12, 4, { g2: 8, d: 'Agility +8.' }); ar(403, 'Clear Charm', 1, 1500, ALL, 12, 4, { im: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], d: 'Blocks all ailments.' }); ar(404, 'Mystic Loop', 0, 2500, ALL, 12, 4, { g: 8, r: 6, d: 'Magic +8.' }); ar(405, 'Titan Ring', 0, 5000, ALL, 12, 4, { a: 14, d: 'Attack +14.' }); ar(406, 'Life Clasp', 6, 0, ALL, 12, 4, { rg: 6, d: 'Restores HP each round.' }); ar(407, 'Star Pin', 4, 0, ALL, 12, 4, { rs: 'fibde', d: 'Halves every element but holy.' }); ar(408, 'Whisker Pin', 6, 0, ALL, 12, 4, { g2: 10, rg: 4, im: ['blind', 'mute'], d: 'A gift of the relay.' }); ar(409, "Gerald's Crown", 8, 0, ALL, 12, 4, { a: 12, g: 12, r: 12, g2: 12, rg: 3, d: 'Slightly damp.' });
 export const SLOTS = ['Weapon', 'Shield', 'Body', 'Head', 'Ring'];
 
 // Monsters: stats come from the level, with multipliers. h: hue shift [deg, sat, light]
@@ -163,8 +163,8 @@ b('corvane', 'Corvane', 6, 6.5, 1.15, 1, 1, { w: '', ab: ab([.25, 'crush'], [.15
 b('brinejaw', 'Capt. Brinejaw', 8, 5.5, 1.15, 1, 1, { w: 'b', ab: ab([.25, 'bite'], [.2, 'sweep']) });
 b('bogmaw', 'Bogmaw', 12, 7.5, 1.15, .9, .6, { w: 'fi', r: 'e', ab: ab([.25, 'bite'], [.2, 'sleepgas'], [.2, 'quake']) });
 b('mourne', 'Mourne', 17, 9, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
-b('solgarr', 'Solgarr', 21, 9, 1.12, 1, 1, { w: 'i', r: 'f', ab: ab([.25, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
-b('rimewarden', 'Rimewarden', 23, 10.5, 1.25, 1.3, .6, { w: 'f', r: 'i', ab: ab([.3, 'frost'], [.2, 'crush'], [.15, 'slow']) });
+b('solgarr', 'Solgarr', 20, 9.5, 1.05, 1, 1, { w: 'i', r: 'f', ab: ab([.2, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
+b('rimewarden', 'Rimewarden', 23, 10.5, 1.12, 1.3, .6, { w: 'f', r: 'i', ab: ab([.3, 'frost'], [.2, 'crush'], [.15, 'slow']) });
 b('hourwyrm', 'Hourwyrm', 25, 11, 1.2, 1.1, 1.2, { w: '', r: 'fib', ab: ab([.25, 'gust'], [.2, 'stone'], [.2, 'bolt']) });
 b('thalassa', 'Thalassa', 28, 12, 1.15, 1.1, 1.1, { w: 'b', r: 'i', ab: ab([.25, 'tide'], [.15, 'sleepgas'], [.2, 'sweep'], [.15, 'ink']) });
 b('nyxathor', 'Nyxathor', 32, 12.5, 1.25, 1.2, 1.2, { w: 'h', r: 'db', ab: ab([.25, 'stars'], [.2, 'bolt'], [.15, 'stone'], [.15, 'sweep']) });
@@ -173,12 +173,13 @@ b('solgarr2', 'Echo of Noon', 34, 9, 1.25, 1.1, 1.1, { s: 'solgarr', w: 'i', r: 
 b('thalassa2', 'Echo of Dawn', 35, 9, 1.2, 1.1, 1.2, { s: 'thalassa', w: 'b', r: 'i', ab: ab([.35, 'tide'], [.2, 'ink'], [.2, 'sweep']) });
 b('nyxathor2', 'Echo of Midnight', 35, 9, 1.25, 1.1, 1.2, { s: 'nyxathor', w: 'h', r: 'db', ab: ab([.35, 'stars'], [.2, 'bolt']) });
 b('odile', 'Odile', 36, 7, 1.1, 1.1, 1.4, { r: 'fib', rewind: 1, ab: ab([.2, 'stars'], [.2, 'slow'], [.2, 'bolt'], [.15, 'stone'], [.1, 'haste']) });
+b('gerald', 'Gerald', 48, 20, 1.5, 1, 1, { s: 'slime', big: 1, h: [265, 1.7, 1.15], acts: 2, r: 'id', ab: ab([.2, 'quake'], [.15, 'sleepgas'], [.2, 'stars'], [.1, 'crush'], [.05, 'stone']) });
 b('thirteenth', 'Thirteenth Hour', 38, 10, 1.2, 1.05, 1.3, { r: 'd', acts: 2, ab: ab([.2, 'toll'], [.15, 'dark'], [.15, 'sweep'], [.15, 'leech'], [.1, 'slow']) });
 
 export function monStats(id) {
   const o = MON[id], L = o.lv, late = Math.max(0, L - 18);
-  const hp = Math.round((7 + L * 5.2 + L * L * .3 - late * late * .22) * o.hp);
-  return { id, n: o.n, hp, mhp: hp, atk: (6 + L * 2.6 - late * .95) * o.a, def: (2 + L * 1.35) * o.d, mag: (6 + L * 2.5 - late * .9), mdef: 2 + L * 1.1, agi: (4 + L * .9) * o.g,
+  const hp = Math.round((7 + L * 5.2 + L * L * .3 - late * late * .22) * o.hp), k = L < 9 ? 1 : !o.boss ? 1.1 : L < 36 ? 1.35 : 1.15; // Bosses hit harder than common foes of their level.
+  return { id, n: o.n, hp, mhp: hp, atk: (6 + L * 2.6 - late * .95) * o.a * k, def: (2 + L * 1.35) * o.d, mag: (6 + L * 2.5 - late * .9) * k, mdef: 2 + L * 1.1, agi: (4 + L * .9) * o.g,
     xp: Math.round((3 + L * 1.7 + L * L * .42) * (o.boss ? o.hp * 1.1 : (.5 + o.hp / 2)) * (1 - Math.min(.55, Math.max(0, L - 12) / 36))), g: Math.round((9 + L * 6 + L * L * .13) * (o.boss ? o.hp : (.6 + o.hp * .4)) * (L > 32 ? .5 : 1)) };
 }
 // Encounter zones: [weight, monsters...]

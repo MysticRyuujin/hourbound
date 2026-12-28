@@ -1,7 +1,7 @@
 // Rules and save-letter regressions.
 import './stub.mjs';
 import assert from 'node:assert/strict';
-const { newBattle, playRound, doRewind, newChar, covered } = await import('../src/core.js');
+const { newBattle, playRound, doRewind, newChar, covered, maxHp } = await import('../src/core.js');
 const { encode, decode, freshState } = await import('../src/save.js');
 const { objective } = await import('../src/story.js');
 const party = () => [0, 1, 3, 4].map((c, i) => newChar(c, 'P' + i));
@@ -22,8 +22,14 @@ assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 
   for (const cmd of [{ k: 'magic', id: 0 }, { k: 'magic', id: 6 }, { k: 'item', id: 1 }]) { const { b, ev } = cast(['skeleton', 'imp'], cmd); assert.ok(ev.some(e => e.e == 'dmg' && e.t == b.foes[0])); assert.ok(!ev.some(e => e.t == b.foes[1] && e.e == 'dmg')); }
   assert.equal(cast(['skeleton', 'imp'], { k: 'item', id: 6 }).b.foes[0].hp, 0); assert.ok(cast(['mourne'], { k: 'item', id: 6 }).b.foes[0].hp > 0); }
 { const solo = (cls, cmd, ids = ['imp']) => { const p = party(); p[0] = newChar(cls, 'Z'); const b = newBattle(p, ids, { rewind: true, boss: ids[0] == 'corvane' }); b.inv = {}; b.party.forEach(c => c.hp = 9999); b.foes.forEach(f => f.hp = f.mhp = 9999); const go = c => { const ev = []; for (const e of playRound(b, [c, null, null, null])) ev.push(...e); return ev; }; return { b, go, ev: cmd && go(cmd) }; };
-  { const { b, ev } = solo(0, { k: 'cover' }, ['wolf', 'wolf', 'wolf']); assert.ok(ev.filter(e => e.e == 'dmg').every(e => e.t == b.party[0])); }
+  { const { b, ev } = solo(0, { k: 'cover' }, ['wolf', 'wolf', 'wolf']); assert.ok(ev.filter(e => e.e == 'dmg' && !e.t.foe).every(e => e.t == b.party[0])); }
   { const { b, go } = solo(1, null, ['corvane']); for (let i = 0; i < 40 && !b.foes[0].robbed; i++) go({ k: 'steal', t: b.foes[0] }); assert.equal(b.inv[4], 1); assert.ok(doRewind(b)); assert.ok(!b.inv[4] && !b.foes[0].robbed); for (let i = 0; i < 40; i++) go({ k: 'steal', t: b.foes[0] }); assert.equal(b.inv[4], 1); }
   { const { b, go } = solo(1); let g = 0; for (let i = 0; i < 60; i++) { b.foes[0].robbed = 0; go({ k: 'steal', t: b.foes[0] }); } assert.ok(b.stolen > 0 && Object.keys(b.inv).length); }
   { const avg = f => { let s = 0; for (let i = 0; i < 400; i++) { const { b, go } = solo(2, f ? { k: 'focus' } : null); s += go({ k: 'fight', t: b.foes[0] }).filter(e => e.e == 'dmg' && e.t == b.foes[0]).reduce((a, e) => a + e.v, 0); assert.ok(!b.party[0].st.focus); } return s / 400; }; const q = avg(1) / avg(0); assert.ok(q > 2.2 && q < 3.1, 'focus ' + q); } }
+// Common foes act, and a covering Knight strikes back.
+{ const p = [0, 1, 3, 4].map(c => { const x = newChar(c, 'x'); x.lv = 5; x.hp = maxHp(x); return x; }), b = newBattle(p, ['wolf', 'wolf']); let hits = 0, back = 0;
+  for (let i = 0; i < 40; i++) { b.foes.forEach(f => f.hp = f.mhp); p.forEach(c => c.hp = maxHp(c)); for (const ev of playRound(b, [{ k: 'cover' }, { k: 'guard' }, { k: 'guard' }, { k: 'guard' }])) { hits += ev.filter(e => e.e == 'dmg' && !e.t.foe).length; back += ev.filter(e => e.m == 'Counter!').length; } }
+  assert.ok(hits > 20 && back > 20); }
+// Letters from the first version still load.
+{ const g = decode('r6wH8*iB$$iATcAABG5JECHxsvGLEFzWi2eiAbV+=GeAAHkZwEAAAAAAAAACZBUDFaABVVq4JnWAiiA5iBnAAAAAAAPeFJNRruEe!oKqAAB6ADVAAAppAAAABXzWi2Ej5cSbwQVQAH9APJAbQAAAFAAKQGirgEizJFAzNDAzJiaKArLBSNCSLBiaJSJJEAASNGiaKBAiSCBiaEAAiTAt5iKBUEnjKLUnouAWArFSUkFEtLaAzFiVA7ENKaW2BkJSAijCCGETrDSYjPJcU5stDWYsQAeC9K2DkZFA'); assert.equal(g.flags.relay, 1); assert.equal(g.inv[408], 1); assert.equal(g.inv[409], undefined); assert.ok(!g.flags.hard); assert.deepEqual(decode(encode(g)), g); }
 console.log('rules ok');

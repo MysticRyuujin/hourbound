@@ -26,7 +26,7 @@ export function recolor(src, [deg, sat, li]) {
 }
 const cache = {};
 export const cached = (k, f) => cache[k] ||= f();
-export function monImg(id) { const o = MON[id], s = IMG['m_' + o.s]; return o.h ? cached('mon' + id, () => recolor(s, o.h)) : s; }
+export function monImg(id) { const o = MON[id]; let s = IMG['m_' + o.s]; if (o.big) s = cached('big' + o.s, () => { const c = mk(s.width * 2, s.height * 2), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, c.width, c.height); return c; }); return o.h ? cached('mon' + id, () => recolor(s, o.h)) : s; }
 export const whiten = (src, col = '#fff') => { const c = mk(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; };
 export const tile = (img, i, x, y, s = 16) => g.drawImage(img, i * s, 0, s, s, x, y, s, s);
 export function cell(img, cx, cy, w, h, x, y, flip) {

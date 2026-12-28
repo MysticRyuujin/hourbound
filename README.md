@@ -7,7 +7,8 @@ The sun has stopped. Choose four travellers from six classes and win back the
 four lost Hours. Each Hour that you restore joins a dial that changes every
 battle round, for your party and for your foes. Once per battle, the Stopped
 Watch takes back a whole round. The Knight can cover allies, the Rogue can
-steal, and the Monk can focus for a stronger blow.
+steal, and the Monk can focus for a stronger blow. A hard journey is available
+at the start.
 
 ## Controls
 

@@ -34,10 +34,7 @@ async function relay(t) { const r = dbg().npcs.find(n => n.s == 30); if (r) awai
 async function main() {
   const go1 = async (k, n) => { await press(k); await step(n); };
   await step(200); await press('a'); await step(60); await press('a'); await step(60); // title, new
-  const menuRow = async n => { for (let i = 0; i < n; i++) await press('down'); }; await step(40);
-  for (const c of window.__party) { // class grid: two columns
-    for (let i = 0; i < 6; i++) await press('left'); /* wrap back to a known cell */ await step(2); const cur = await U.layers.length; await (async () => { for (let i = 0; i < 6; i++) await press('up'); })(); await press('a'); await step(4); }
-  await press('a'); await step(30); for (let i = 0; i < 20 && !window.__F; i++) { await press('b'); await step(40); }
+  for (let i = 0; i < 9 && !window.__F; i++) { await press('a'); await step(25); } for (let i = 0; i < 20 && !window.__F; i++) { await press('b'); await step(40); }
   while (!window.__F) await step(10); G().party.forEach((c, i) => { const cls = window.__party[i]; const cl = c; cl.cls = cls; cl.eq = [[100, 0, 200, 0, 0], [101, 0, 201, 0, 0], [0, 0, 201, 0, 0], [102, 0, 201, 0, 0], [103, 0, 202, 0, 0], [100, 0, 201, 0, 0]][cls]; cl.sp = [[], [], [], [0], [20], [0]][cls]; cl.hp = D.maxHp(cl); cl.mp = D.maxMp(cl); }); await settle(); log('start ' + G().map + ' ' + G().x + ',' + G().y); await shot('castle');
   await talk(12); log('after king: ' + JSON.stringify(G().flags) + G().x + ',' + G().y + G().dir + JSON.stringify(dbg().npcs[0].x + ',' + dbg().npcs[0].y)); await leave(); await settle(); await shot('world0'); await travel('vesper'); await shot('vesper'); await relay(); buy('vesper'); await walkFights(9, 'vesper'); await travel('vesper'); buy('vesper'); await walkFights(5, 'vesper'); await travel('vesper'); buy('vesper');
   await dungeon('observatory'); if (G().map != 'castle') throw Error('not in castle'); await talk(14); await leave(); await travel('vesper'); buy('vesper');

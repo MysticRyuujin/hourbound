@@ -9,7 +9,7 @@ const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff',
 export const drawIcon = (i, x, y) => IMG.icons && g.drawImage(IMG.icons, i * 8, 0, 8, 8, x, y, 8, 8);
 
 export async function battle(G, ids, { bg = 'plains', boss = false, music, back = 0, keepRewind } = {}) {
-  const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back }); b.inv = G.inv;
+  const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back, hard: G.flags.hard }); b.inv = G.inv;
   const parts = [], pops = [], seen = {}; let msg = '', msgT = 0, showDial = 1, menuFor = -1, targetSel = null, flash = 0, flashCol = '#fff', victory = false, dialA = 0;
   // Place the foes: big ones at the back, in columns from right to left.
   const F = b.foes.map(u => ({ u, img: monImg(u.id), a: 1, dx: 0, white: 0, dead: 0, hp: u.hp, step: 0 }));
@@ -116,7 +116,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     Audio.sfx(a == 'star' ? 'boom' : a == 'rewind' ? 'bell' : a);
   }
   const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
-  const STN = { poison: 'Poisoned!', blind: 'Blinded!', mute: 'Silenced!', sleep: 'Asleep!', slow: 'Slowed!', stop: 'Stopped!', ward: 'Defence up!', haste: 'Hastened!', focus: 'Focused!' };
+  const STN = { poison: 'Poisoned!', blind: 'Blinded!', mute: 'Silenced!', sleep: 'Asleep!', slow: 'Slowed!', stop: 'Stopped!', ward: 'Shielded!', haste: 'Hastened!', focus: 'Focused!' };
   async function play(ev) {
     let actor = null, first = true;
     for (const e of ev) {
@@ -134,7 +134,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }
       else if (e.e == 'miss') { popn(v, 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
       else if (e.e == 'st') { if (!e.off) { popn(v, STN[e.st], ['ward', 'haste', 'focus'].includes(e.st) ? '#9fd8ff' : '#e0b0ff'); await pause(9); } }
-      else if (e.e == 'cover') { popn(v, 'Cover!', '#9fd8ff'); await pause(8); }
+      else if (e.e == 'cover') { popn(v, e.m || 'Cover!', '#9fd8ff'); await pause(8); }
       else if (e.e == 'steal') { Audio.sfx('buy'); msg = e.m; msgT = 60; await pause(30); }
       else if (e.e == 'cure') { popn(v, 'Cured', GREEN); await pause(8); }
       else if (e.e == 'rev') { popn(v, 'Awake!', GOLD); await pause(12); }

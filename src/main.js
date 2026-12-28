@@ -9,7 +9,13 @@ import { options, applyOpt, codeBox, portrait } from './menu.js';
 import { Audio } from './audio.js';
 
 const NAMES = ['Rowan', 'Tamsin', 'Bram', 'Isolde', 'Piers', 'Wilhel', 'Edda', 'Corin', 'Maren', 'Oswin', 'Linnet', 'Hale'];
-const HELP = ['Moving: Arrow keys or WASD. Hold Shift to run. You can also click or tap where you want to go. Gamepads work, too.|Z, Enter or Space: talk, open, confirm. X or Esc: cancel. M, C or Tab: the menu.', 'Towns: Walk into a door with a sign to enter a shop. Buy arms and magic early, and sleep at the inn.|The menu always shows your next goal. Courier rats in the towns will repeat it.', 'Battle: Give an order to each traveller, then watch the round. Hold confirm to speed it up.|Foes have weaknesses. Fire for rot and ice, lightning for metal and water, holy light for the dead.|Foes in the back row are covered while others stand before them. Weapons do half damage, but bows and magic reach them.|Healing burns the undead. When you choose who to heal, press left to aim at them.|Knights, Rogues and Monks have a free command of their own. A Monk who focuses before Noon strikes hardest.', 'The Stopped Watch: Once per battle, REWIND takes back the whole last round. Use it when luck turns on you.|The dial: Each Hour that you win back shines over battle in turn, for you AND for your foes. Plan around it.', 'Saving: Choose Save in the menu, in towns and on the open road, or at a clock altar. Keep the letter in ratspeak if your browser cannot store saves.'];
+const HELP = [
+  'Arrow keys or WASD to move, Shift to run. You can also tap where you want to go. Gamepads work too.|Z, Enter or Space to talk and confirm. X or Esc to cancel. M, C or Tab for the menu.',
+  'Doors with signs are shops. The menu shows your next goal.',
+  "In battle, give everyone an order and the round plays out. Hold confirm to speed it up.|Fire hurts rot and ice. Lightning hurts metal and things that swim. Holy light hurts the dead.|Weapons do half damage to the back row while the front row stands. Bows and magic do full damage.|Healing hurts the undead. Press left while picking a target to aim at them.",
+  'Once per battle the Stopped Watch can REWIND the last round.|The Hours you win take turns on the dial. They help the foes too.',
+  "Save from the menu in towns and on the open road, or at a clock altar. If the browser can't save, copy the letter.",
+];
 async function title() {
   Audio.music('title'); const L = push({ full: 1, draw() {
     g.drawImage(IMG.title, 0, 0);
@@ -20,9 +26,9 @@ async function title() {
   await fadeTo(0, 40);
   try { for (;;) {
     const s = loadFrom('save'), a = loadFrom('auto'), rows = [], acts = []; const add = (t, f, d) => { rows.push({ t, d }); acts.push(f); };
-    if (s) add('Continue', () => s, 'Continue from your last save.'); if (a) add('Last footprint', () => a, 'Return to the last place that you entered.'); add('New journey', 'new', 'Begin on the hundredth evening.'); add('Letter', 'code', 'Continue from a letter in ratspeak.'); add('How to play', 'help'); add('Options', 'opt');
+    if (s) add('Continue', () => s, 'Continue from your last save.'); if (a) add('Last footprint', () => a, 'Go back to the last place you entered.'); add('New journey', 'new', 'Start a new game.'); add('Letter', 'code', 'Load a ratspeak letter.'); add('How to play', 'help'); add('Options', 'opt');
     const k = await choose(rows, { x: 18, y: 214 - 13 * rows.length - 11, w: 116, cancel: false }); const f = acts[k];
-    if (f == 'help') { for (const h of HELP) await say(h); continue; } if (f == 'opt') { await options(); continue; } if (f == 'code') { const c = await codeBox('A letter in ratspeak', 'Paste or type the letter that the courier rat gave you.'); if (!c) continue; return decode(c); }
+    if (f == 'help') { for (const h of HELP) await say(h); continue; } if (f == 'opt') { await options(); continue; } if (f == 'code') { const c = await codeBox('A letter in ratspeak', 'Paste your letter here.'); if (!c) continue; return decode(c); }
     if (f == 'new') { const G = await create(); if (G) return G; await fadeTo(0, 12); continue; } return f();
   } } finally { await fadeTo(1, 20); pop(L); }
 }
@@ -33,7 +39,7 @@ async function create() {
   await fadeTo(0, 12);
   try { while (i < 5) {
     if (i < 0) return null;
-    if (i == 4) { const r = await choose([{ t: 'Begin the journey', d: 'The tale as it was told.' }, { t: 'Begin a hard journey', d: 'Foes last longer and strike harder.' }, 'Choose again', 'New names'], { x: 80, y: 145, w: 160 }); if (r == 0 || r == 1) { hard = r; break; } if (r == 3) { pool.sort(() => Math.random() - .5); for (let k = 0; k < 4; k++) names[k] = pool[k]; continue; } i = r == 2 ? 0 : 3; continue; }
+    if (i == 4) { const r = await choose([{ t: 'Begin the journey', d: 'Normal difficulty.' }, { t: 'Begin a hard journey', d: 'Tougher foes.' }, 'Choose again', 'New names'], { x: 80, y: 145, w: 160 }); if (r == 0 || r == 1) { hard = r; break; } if (r == 3) { pool.sort(() => Math.random() - .5); for (let k = 0; k < 4; k++) names[k] = pool[k]; continue; } i = r == 2 ? 0 : 3; continue; }
     const now = i; const r = await choose(CLASSES.slice(0, 6).map(c => ({ t: c.n, d: c.d })), { x: 60, y: 140, w: 200, cols: 2, sel: pick[i], onSel: s => { pick[now] = s; } }); if (r < 0) { i--; continue; } pick[i] = r; i++;
   } } finally { await fadeTo(1, 12); pop(L); }
   const G = freshState(); G.party = pick.map((c, k) => newChar(c, names[k])); G.inv = { 1: 4 }; G.gold = 100; if (hard) G.flags.hard = 1; G.x = 53; G.y = 45;

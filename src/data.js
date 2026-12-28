@@ -2,11 +2,11 @@
 export const STATS = ['str', 'agi', 'mag', 'vit'];
 export const CLASSES = [
   { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, sk: 'cover', d: 'Heavy arms. Covers allies and strikes back.', eq: [100, 200, 0] },
-  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.45], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast and sharp. Steals, and shoots bows.', eq: [101, 201, 0] },
+  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.45], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast. Steals, and uses bows.', eq: [101, 201, 0] },
   { n: 'Monk', hp: [36, 14], mp: [0, 0], str: [9, 1.5], agi: [9, 1], mag: [3, .4], vit: [9, 1.2], w: 0, b: 0, sk: 'focus', d: 'Strikes twice. Focus powers up the next Fight.', eq: [0, 201, 0] },
   { n: 'Cleric', hp: [30, 10], mp: [12, 3.4], str: [6, .9], agi: [6, .8], mag: [9, 1.2], vit: [7, .9], w: 6, b: 0, d: 'White magic: heals, wards, and holy light.', eq: [102, 201, 0], sp: [0] },
   { n: 'Mage', hp: [24, 8], mp: [14, 3.8], str: [4, .5], agi: [7, .9], mag: [11, 1.5], vit: [5, .7], w: 0, b: 6, d: 'Black magic: fire, ice, storm, and sleep.', eq: [103, 202, 0], sp: [20] },
-  { n: 'Spellblade', hp: [32, 11], mp: [8, 2.3], str: [8, 1.2], agi: [8, 1], mag: [7, 1], vit: [7, 1], w: 4, b: 4, d: 'Sword plus both magics, but master of none.', eq: [100, 201, 0], sp: [0] },
+  { n: 'Spellblade', hp: [32, 11], mp: [8, 2.3], str: [8, 1.2], agi: [8, 1], mag: [7, 1], vit: [7, 1], w: 4, b: 4, d: 'Sword and some of both magics.', eq: [100, 201, 0], sp: [0] },
   { n: 'Vanguard', w: 3, b: 0 }, { n: 'Nightblade', w: 0, b: 3 }, { n: 'Ascetic', w: 0, b: 0 },
   { n: 'Hierophant', w: 8, b: 0 }, { n: 'Archmage', w: 0, b: 8 }, { n: 'Runeblade', w: 6, b: 6 },
 ];
@@ -14,7 +14,7 @@ export const CLASSES = [
 export const SKILLS = {
   cover: { n: 'Cover', d: 'Guard allies and counter' },
   steal: { n: 'Steal', d: 'Take gold or an item, once per foe' },
-  focus: { n: 'Focus', d: 'The next Fight cannot miss, and hits hard' },
+  focus: { n: 'Focus', d: 'Next Fight hits hard and never misses' },
 };
 // Total experience needed to reach level l.
 export const expFor = l => l < 2 ? 0 : Math.floor(14 * Math.pow(l - 1, 2.35) + 12 * (l - 1));
@@ -73,22 +73,22 @@ export const ITEMS = {
   5: { n: 'Remedy', p: 40, i: 13, u: { k: 'cure', t: '1', c: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], a: 'heal' }, d: 'Cures all ailments.' },
   6: { n: 'Phoenix Ash', p: 200, i: 13, u: { k: 'revive', t: '1', p: .5, a: 'revive' }, d: 'Wakes a fallen ally.' },
   7: { n: 'Tent', p: 90, i: 17, u: { k: 'tent', t: 'x' }, d: 'Rest and save on the open road.' },
-  8: { n: 'Smoke Bomb', p: 80, i: 13, u: { k: 'smoke', t: 'x', a: 'dark' }, d: 'A sure escape from common foes.' },
+  8: { n: 'Smoke Bomb', p: 80, i: 13, u: { k: 'smoke', t: 'x', a: 'dark' }, d: 'Always escape. Not from bosses.' },
   9: { n: 'Fire Flask', p: 90, i: 13, u: { k: 'dmg', t: 'E', p: 34, el: 'f', a: 'fire', flat: 1 }, d: 'Burns all foes.' },
   10: { n: 'Storm Flask', p: 260, i: 13, u: { k: 'dmg', t: 'E', p: 95, el: 'b', a: 'bolt', flat: 1 }, d: 'Shocks all foes.' },
   11: { n: 'Exit Bell', p: 150, i: 14, u: { k: 'exit', t: 'x', a: 'buff' }, d: 'Leaves a dungeon at once.' },
   14: { n: 'Lens', p: 40, i: 13, u: { k: 'scan', t: 'e', a: 'buff' }, d: 'Shows HP, weakness and resistance of a foe.' },
   12: { n: 'Hush Oil', p: 60, i: 13, u: { k: 'repel', t: 'x' }, d: 'Fewer foes find you for a while.' },
   50: { n: 'Stopped Watch', i: 14, d: 'Once per battle, REWIND undoes a round.', key: 1 },
-  51: { n: 'Mainspring', i: 14, d: 'The heart of the great delver drill.', key: 1 },
+  51: { n: 'Mainspring', i: 14, d: 'Goes in the delver drill. Smells of toad.', key: 1 },
   52: { n: 'Reed Boat', i: 14, d: 'Walk onto a river to use it.', key: 1 },
-  53: { n: 'Skystone', i: 14, d: 'It wants to fall upwards.', key: 1 },
+  53: { n: 'Skystone', i: 14, d: 'Falls upwards. Hold the string.', key: 1 },
   54: { n: 'Air Bell', i: 14, d: 'Lets you breathe under the sea.', key: 1 },
-  55: { n: 'Hour of Dusk', i: 14, d: 'Violet and gold. It hums like bees.', key: 1 },
-  56: { n: 'Hour of Noon', i: 14, d: 'Too bright to look at for long.', key: 1 },
+  55: { n: 'Hour of Dusk', i: 14, d: 'Hums like a beehive.', key: 1 },
+  56: { n: 'Hour of Noon', i: 14, d: 'Hurts to look at.', key: 1 },
   57: { n: 'Hour of Dawn', i: 14, d: 'Smells of rain and bread.', key: 1 },
-  58: { n: 'Hour of Midnight', i: 14, d: 'Cold, quiet, and not unkind.', key: 1 },
-  59: { n: "Corvane's Journal", i: 14, d: '"She has moved the pendulum again..."', key: 1 },
+  58: { n: 'Hour of Midnight', i: 14, d: 'Heavier than the others.', key: 1 },
+  59: { n: "Corvane's Journal", i: 14, d: 'The last page is the worst.', key: 1 },
   60: { n: 'Winding Key', i: 14, d: 'Opens doors with a clock lock.', key: 1 },
 };
 const wp = (id, n, a, p, m, i, x) => ITEMS[id] = { n, a, p, m, i, s: 0, ...x };
@@ -100,17 +100,17 @@ wp(115, 'Longsword', 26, 1400, K | B, 0); wp(116, 'Stiletto', 24, 1300, R | B, 1
 wp(120, 'Greatsword', 36, 3600, K, 0); wp(121, 'Storm Rapier', 34, 3500, B | R, 5, { el: 'b' }); wp(122, 'Silver Bow', 34, 3300, R, 7, { c: 12, el: 'h' }); wp(123, 'War Hammer', 33, 3200, C | K, 4); wp(124, 'Sage Staff', 27, 3300, W | C, 3, { g: 14 }); wp(125, 'Viper Claws', 26, 3000, M, 2, { st: 'poison' });
 wp(126, 'Flametongue', 46, 7000, K | B, 0, { el: 'f' }); wp(127, 'Nightfang', 45, 7000, R, 1, { c: 16 }); wp(128, 'Judge Hammer', 43, 6500, C | K, 4, { el: 'h' }); wp(129, 'Star Rod', 36, 7000, W | B, 3, { g: 19 }); wp(130, 'Dragon Claws', 36, 6500, M, 2, { c: 8 });
 wp(131, 'Runed Blade', 58, 14000, K | B, 0, { g: 8 }); wp(132, 'Eclipse Bow', 56, 13500, R, 7, { c: 18, el: 'd' }); wp(133, 'Dawn Mace', 54, 13000, C, 4, { el: 'h', g: 10 }); wp(134, 'Moon Staff', 46, 13500, W, 3, { g: 25 }); wp(135, 'Clockwork Fists', 47, 13000, M, 2, { c: 12 });
-wp(136, "Corvane's Oath", 82, 0, K | B, 0, { el: 'h', d: 'He kept it to the last.' }); wp(137, 'Second Hand', 74, 0, R | B, 1, { c: 28, d: 'Faster than a heartbeat.' }); wp(138, 'Noonbreaker', 72, 0, C | K, 4, { el: 'h', g: 14, d: 'Heavy as the midday sun.' }); wp(139, 'Pendulum', 60, 0, W, 3, { g: 34, d: 'It has swung since the first day.' }); wp(140, 'Hourless Fists', 64, 0, M, 2, { c: 18, d: 'Bound in thread from no loom.' });
+wp(136, "Corvane's Oath", 82, 0, K | B, 0, { el: 'h', d: 'His name is on the hilt.' }); wp(137, 'Second Hand', 74, 0, R | B, 1, { c: 28, d: 'The hand of a very big clock.' }); wp(138, 'Noonbreaker', 72, 0, C | K, 4, { el: 'h', g: 14, d: 'Still warm.' }); wp(139, 'Pendulum', 60, 0, W, 3, { g: 34, d: 'It won\'t stop swinging.' }); wp(140, 'Hourless Fists', 64, 0, M, 2, { c: 18, d: 'They fit everyone.' });
 ar(200, 'Leather', 5, 50, ALL ^ W ^ M, 9, 2); ar(201, 'Cloth Coat', 3, 20, ALL, 9, 2); ar(202, 'Novice Robe', 3, 30, W | C, 9, 2, { r: 2 });
 ar(203, 'Chain Mail', 11, 260, K | B | C, 9, 2); ar(204, 'Studded Vest', 9, 200, ALL ^ W, 9, 2); ar(205, 'Woven Robe', 7, 180, W | C, 9, 2, { r: 5 });
 ar(206, 'Iron Plate', 18, 700, K, 9, 2); ar(207, 'Scout Leathers', 14, 560, R | M | B | C, 9, 2, { g2: 3 }); ar(208, 'Silk Robe', 12, 540, W | C, 9, 2, { r: 9 });
 ar(209, 'Steel Plate', 27, 1900, K, 9, 2); ar(210, 'Brigandine', 22, 1700, R | M | B | C, 9, 2); ar(211, 'Ember Robe', 18, 1700, W | C | B, 9, 2, { r: 14, rs: 'f' });
 ar(212, 'Frost Mail', 37, 4400, K | B, 9, 2, { rs: 'i' }); ar(213, 'Shadow Suit', 31, 4000, R | M, 9, 2, { g2: 6 }); ar(214, 'Sage Robe', 26, 4200, W | C, 9, 2, { r: 20 });
 ar(215, 'Dragon Mail', 48, 9000, K | B, 9, 2, { rs: 'fi' }); ar(216, 'Master Gi', 41, 8000, R | M, 9, 2, { g2: 8 }); ar(217, 'Star Robe', 36, 8800, W | C | B, 9, 2, { r: 28, rs: 'b' });
-ar(218, 'Aeon Plate', 62, 0, K | B, 9, 2, { rs: 'fibd', d: 'Forged between two ticks.' }); ar(219, 'Midnight Garb', 54, 0, R | M, 9, 2, { g2: 12, rs: 'd', d: 'Woven from the last minute.' }); ar(220, 'Dawn Vestment', 50, 0, W | C | B, 9, 2, { r: 38, rs: 'hd', d: 'Warm to the touch.' });
+ar(218, 'Aeon Plate', 62, 0, K | B, 9, 2, { rs: 'fibd', d: 'Resists all but holy and earth.' }); ar(219, 'Midnight Garb', 54, 0, R | M, 9, 2, { g2: 12, rs: 'd', d: 'Hard to see in the dark.' }); ar(220, 'Dawn Vestment', 50, 0, W | C | B, 9, 2, { r: 38, rs: 'hd', d: 'Smells of toast.' });
 ar(300, 'Buckler', 3, 60, K | B | R | C, 8, 1); ar(301, 'Iron Shield', 6, 300, K | B | C, 8, 1); ar(302, 'Kite Shield', 10, 1100, K | B | C, 8, 1); ar(303, 'Ice Shield', 14, 3200, K | B, 8, 1, { rs: 'f' }); ar(304, 'Aegis Dial', 20, 9000, K | B, 8, 1, { rs: 'b', r: 10 });
 ar(350, 'Cap', 2, 40, ALL, 10, 3); ar(351, 'Iron Helm', 5, 260, K | B | C, 10, 3); ar(352, 'Wizard Hood', 4, 300, W | C | B, 10, 3, { r: 4 }); ar(353, 'Headband', 5, 420, R | M, 10, 3, { g2: 2 }); ar(354, 'Great Helm', 11, 1800, K, 10, 3); ar(355, 'Silver Circlet', 9, 2200, ALL, 10, 3, { r: 9 }); ar(356, 'Dragon Helm', 17, 6000, K | B, 10, 3, { rs: 'f' }); ar(357, 'Star Crown', 14, 6400, ALL, 10, 3, { r: 16 });
-ar(400, 'Power Ring', 0, 900, ALL, 12, 4, { a: 5, d: 'Attack +5.' }); ar(401, 'Guard Ring', 5, 900, ALL, 12, 4, { d: 'Defence +5.' }); ar(402, 'Swift Boots', 1, 1200, ALL, 12, 4, { g2: 8, d: 'Agility +8.' }); ar(403, 'Clear Charm', 1, 1500, ALL, 12, 4, { im: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], d: 'Blocks all ailments.' }); ar(404, 'Mystic Loop', 0, 2500, ALL, 12, 4, { g: 8, r: 6, d: 'Magic +8.' }); ar(405, 'Titan Ring', 0, 5000, ALL, 12, 4, { a: 14, d: 'Attack +14.' }); ar(406, 'Life Clasp', 6, 0, ALL, 12, 4, { rg: 6, d: 'Restores HP each round.' }); ar(407, 'Star Pin', 4, 0, ALL, 12, 4, { rs: 'fibde', d: 'Halves every element but holy.' }); ar(408, 'Whisker Pin', 6, 0, ALL, 12, 4, { g2: 10, rg: 4, im: ['blind', 'mute'], d: 'A gift of the relay.' }); ar(409, "Gerald's Crown", 8, 0, ALL, 12, 4, { a: 12, g: 12, r: 12, g2: 12, rg: 3, d: 'Slightly damp.' });
+ar(400, 'Power Ring', 0, 900, ALL, 12, 4, { a: 5, d: 'Attack +5.' }); ar(401, 'Guard Ring', 5, 900, ALL, 12, 4, { d: 'Defence +5.' }); ar(402, 'Swift Boots', 1, 1200, ALL, 12, 4, { g2: 8, d: 'Agility +8.' }); ar(403, 'Clear Charm', 1, 1500, ALL, 12, 4, { im: ['poison', 'blind', 'mute', 'sleep', 'slow', 'stop'], d: 'Blocks all ailments.' }); ar(404, 'Mystic Loop', 0, 2500, ALL, 12, 4, { g: 8, r: 6, d: 'Magic +8.' }); ar(405, 'Titan Ring', 0, 5000, ALL, 12, 4, { a: 14, d: 'Attack +14.' }); ar(406, 'Life Clasp', 6, 0, ALL, 12, 4, { rg: 6, d: 'Restores HP each round.' }); ar(407, 'Star Pin', 4, 0, ALL, 12, 4, { rs: 'fibde', d: 'Halves every element but holy.' }); ar(408, 'Whisker Pin', 6, 0, ALL, 12, 4, { g2: 10, rg: 4, im: ['blind', 'mute'], d: 'From all eight holes.' }); ar(409, "Gerald's Crown", 8, 0, ALL, 12, 4, { a: 12, g: 12, r: 12, g2: 12, rg: 3, d: 'Slightly damp.' });
 export const SLOTS = ['Weapon', 'Shield', 'Body', 'Head', 'Ring'];
 
 // Monsters: stats come from the level, with multipliers. h: hue shift [deg, sat, light]

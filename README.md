@@ -50,7 +50,7 @@ the whole game with the given classes. `test/input.mjs` checks gamepad and focus
 behaviour. `test/ui.mjs` captures the menus and
 the touch layouts. `test/feedback.mjs` and `test/scenes.mjs` check targeting,
 popups and story scenes. `test/serve.mjs` and `test/play.sh` let you play the
-game as text.
+game as text: see `test/PLAY.md`.
 
 ## Licence
 

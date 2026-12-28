@@ -48,7 +48,7 @@ export const HOUR_TIP = ['Dark and ailments +', 'Weapons and fire +', 'Healing a
 export function newBattle(party, ids, { hours = [], rewind = false, boss = false, back = 0, hard = 0 } = {}) {
   const n = {}, tot = {};
   ids.forEach(i => tot[i] = (tot[i] || 0) + 1);
-  const foes = ids.map(i => { const s = monStats(i); s.st = {}; s.foe = 1; s.ref = MON[i]; if (hard) { s.hp = s.mhp = Math.round(s.hp * 1.15); s.atk *= 1.06; s.mag *= 1.06; } if (tot[i] > 1) s.n += ' ' + 'ABCDEFGHI'[n[i] = (n[i] ?? -1) + 1]; return s; });
+  const foes = ids.map(i => { const s = monStats(i); s.st = {}; s.foe = 1; s.ref = MON[i]; if (hard) { const [h, a, acts] = s.ref.hd || [1.15, 1.06]; if (acts) s.ref = { ...s.ref, acts }; s.hp = s.mhp = Math.round(s.hp * h); s.atk *= a; s.mag *= a; } if (tot[i] > 1) s.n += ' ' + 'ABCDEFGHI'[n[i] = (n[i] ?? -1) + 1]; return s; });
   party.forEach(c => { c.d = derive(c); c.guard = c.cover = 0; });
   // Casters and flyers stand in the back row, and so does the overflow of a large group.
   let front = foes.filter(f => !f.ref.rear); if (!front.length) front = [...foes];
@@ -72,6 +72,7 @@ function restore(b, s) {
 }
 export function doRewind(b) { if (!b.rewind || !b.snap) return false; b.rewind = false; restore(b, b.snap); b.snap = null; return true; }
 
+const affinity = (t, el) => !el ? 0 : D(t).r.includes(el) ? -1 : t.foe && (t.ref.w || '').includes(el) ? 1 : 0;
 function elemMult(b, target, el) {
   if (!el) return 1;
   let m = 1; const d = D(target), h = hourOf(b);
@@ -103,7 +104,7 @@ function strike(b, ev, u, t, p = 1, x = {}) {
     let dmg = a.atk * a.atk / (a.atk + def) * p * vary() * elemMult(b, t, a.el);
     if (a.hits > 1) dmg *= .6;
     if (crit) dmg *= 1.9; if (hr == 1) dmg *= 1.25; if (t.guard) dmg *= .5; if (t.cover) dmg *= .6; if (!a.bow && (covered(b, t) || covered(b, u))) dmg *= .5; if (u.st.slow) dmg *= .5;
-    hurt(b, ev, t, dmg, { crit, a: 'hit' });
+    hurt(b, ev, t, dmg, { crit, a: 'hit', aff: affinity(t, a.el) });
     const st = x.st || a.wst; if (st && alive(t)) inflict(b, ev, t, st, x.sc || .25);
   }
 }
@@ -112,7 +113,7 @@ function spellHit(b, ev, u, t, s, foe, n) {
   const d = D(t), pow = s.flat ? s.p * 1.4 : magic(u, s.p, foe);
   let dmg = pow * (60 / (60 + d.mdef)) * vary() * elemMult(b, t, s.el);
   if (t.guard) dmg *= .7; if (t.st.ward) dmg *= .75;
-  hurt(b, ev, t, dmg, { a: s.a, el: s.el });
+  hurt(b, ev, t, dmg, { a: s.a, el: s.el, aff: affinity(t, s.el) });
 }
 const live = l => l.filter(alive);
 const pick = l => l[rnd(l.length)];

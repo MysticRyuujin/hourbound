@@ -129,6 +129,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       else if (e.e == 'dmg') {
         const hitS = e.a == 'hit'; if (hitS) { const [x, y] = center(v); parts.push({ k: 'slash', x: x + 4, y, s: e.crit ? 26 : 16, c: e.crit ? '#ffef70' : '#fff', t: 0, life: 12 }); Audio.sfx(e.crit ? 'crit' : v.u.foe ? 'hit' : 'hurt'); if (e.crit) { flash = .35; flashCol = '#fff'; msg = 'Critical hit!'; msgT = 40; } } else if (e.a == 'poison') { fx('poison', [v]); }
         if (v.u.foe) v.white = 10; else { v.blink = 14; v.pose = 5; shake.v = Math.min(7, 1 + 14 * e.v / maxHp(v.u)); }
+        if (v.u.foe && e.aff) { msg = e.aff > 0 ? 'A weak point!' : v.u.ref.n + ' resists!'; msgT = 40; }
         popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
       } else if (e.e == 'heal') { if (e.v) popn(v, e.v, GREEN); await pause(6); }
       else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }

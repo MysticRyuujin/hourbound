@@ -121,7 +121,7 @@ export const NPCS = {
       [0, 'Abbess Sael: Visitors! We have had none since the sky stopped. You hold Dusk and Noon, and you look for Dawn.|Abbess Sael: Then you must walk under the sea. Take this Air Bell. It holds one long breath, for four.'],
     ], { f: 'sael' }),
     n(11, 12, 'man', [['promoted', 'Pilgrim: You have the look. The Hourwyrm changed you.'], [0, 'Pilgrim: The Citadel of Trials stands in the north-east, in a ring of mountains. An old dragon tests those who are ready. They come back... more.']], mv),
-    n(19, 13, 'woman', "Woman: Our smiths sell the best steel in the world. We are at the top of it, after all.", mv),
+    n(19, 13, 'woman', "Woman: Our smiths sell steel to anyone. Our scribes keep the greatest spells for those who passed the Trials.", mv),
     n(12, 18, 'granny', [['journal', 'Nun: A mother stood here, on the day before the sun stopped. She asked us how one bargains with midnight. We told her that one does not.'], [0, 'Nun: A mother stood here once, and asked us how one bargains with midnight. I still see her face.']]),
     n(18, 20, 'cat', 'Cat: Prrrp. (It has seen the edge of the sky, and was not impressed.)', mv),
   ],
@@ -154,7 +154,7 @@ const ECHO = [['mourne2', 'dusk'], ['solgarr2', 'noon'], ['thalassa2', 'dawn'], 
 
 export const objective = G => {
   const f = G.flags;
-  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Follow Odile into the Old Observatory.' : f.midnight ? 'Odile waits for the four Hours.'
+  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Follow Odile, beneath the Old Observatory.' : f.midnight ? 'Take the four Hours to Odile, in the castle.'
     : f.dusk && f.noon && f.dawn ? 'Midnight: the Clock Tower, eastern desert.' : f.airbell && !f.dawn ? 'Dawn: the Sunken Temple, in the southern sea.'
       : f.airship && !f.airbell ? 'Fly to Cloudrest, south-western mountains.' : f.skystone && !f.airship ? 'Take the Skystone to the desert skyport.' : f.noon && !f.skystone ? 'Find the Skystone, in the far north-west.'
         : f.boat && !f.noon ? 'Noon: take the Reed Boat to Mount Cinder.' : f.dusk && !f.boat ? 'Speak with the sages of Lumen, south-east.' : f.canal ? 'Dusk: the Long Barrow, in the far west.'

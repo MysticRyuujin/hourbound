@@ -2,7 +2,7 @@
 export { getMap, DUNGEONS, allMapKeys } from './maps.js';
 export { SITES, walkable } from './world.js';
 export { SHOPS, ITEMS, SPELLS, spellPrice, expFor } from './data.js';
-export { maxHp, maxMp, canEquip, canLearn, alive, base, derive, mpCost, doRewind, hourOf, covered } from './core.js';
+export { maxHp, maxMp, canEquip, canLearn, alive, base, derive, mpCost, doRewind, hourOf, covered, skillOf, applyEffect, HEALS } from './core.js';
 export { encode, decode } from './save.js';
 export { objective } from './story.js';
 export { ai } from '../test/ai.mjs';

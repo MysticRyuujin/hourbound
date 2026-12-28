@@ -70,7 +70,7 @@ const CASTLE = `
 function castle() {
   const w = 32, h = CASTLE.length, m = blank(w, h, Z.stonef);
   const M = { '#': [Z.stonef, Z.stone], '=': [Z.stonef, Z.iwall], ',': [Z.wood], c: [Z.carpet], T: [Z.stonef, Z.throne], b: [Z.wood, Z.bed], s: [Z.wood, Z.shelf], t: [Z.wood, Z.table], B: [Z.stonef, Z.banner], P: [Z.stonef, Z.lamp], g: [Z.grass], f: [Z.flower], '~': [Z.water], R: [Z.grass, Z.tree] };
-  let k = 0; const loot = [3, 209, 124, 122, 2500, 402];
+  let k = 0; const loot = [3, 213, 124, 122, 2500, 402];
   CASTLE.forEach((r, y) => [...r].forEach((c, x) => {
     const i = y * w + x, q = M[c] || [Z.stonef]; m.base[i] = q[0]; m.over[i] = q[1] ?? -1;
     if (c == '#' && CASTLE[y + 1]?.[x] && !'#='.includes(CASTLE[y + 1][x]) && y < 18) m.over[i] = Z.iwall;

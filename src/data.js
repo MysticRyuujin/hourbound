@@ -157,7 +157,7 @@ m('worm', 'Sand Maw', 'worm', 21, 2.4, 1.25, .9, .7, { w: 'i', r: 'e', ab: ab([.
 m('drowned', 'Drowned One', 'ghoul', 25, 1.8, 1.15, 1, .7, { h: [100, 1, 1.1], w: 'bh', r: 'id', un: 1, ab: ab([.2, 'wail']) }); m('deepshark', 'Abyss Shark', 'shark', 26, 1.8, 1.25, 1.1, 1.2, { h: [320, 1.1, .8], w: 'b', r: 'i' }); m('hydra', 'Hydra', 'hydra', 27, 3.4, 1.2, 1.1, .9, { w: 'b', r: 'i', ab: ab([.3, 'tide'], [.2, 'sweep']) }); m('kingcrab', 'King Crab', 'crab', 25, 1.5, 1.2, 2, .7, { h: [170, 1, 1], w: 'b', r: 'i' }); m('siren', 'Siren', 'harpy', 26, 1.4, 1, 1, 1.5, { rear: 1, h: [140, 1, 1.1], w: 'b', r: 'i', ab: ab([.25, 'sleepgas'], [.35, 'icicle']) });
 m('sentry', 'Brass Sentry', 'sentry', 28, 1.8, 1.2, 1.5, .9, { w: 'b', ab: ab([.25, 'shock']) }); m('juggernaut', 'Juggernaut', 'juggernaut', 30, 3.6, 1.3, 1.5, .5, { w: 'b', ab: ab([.25, 'sweep'], [.2, 'bolt']) }); m('hourpriest', 'Hour Prelate', 'cultist', 29, 1.4, .9, 1, 1.1, { rear: 1, h: [160, 1, .9], ab: ab([.3, 'bolt'], [.3, 'curse'], [.2, 'mend']) }); m('nighteye', 'Star Eye', 'eye', 29, 1.6, 1, 1.1, 1.3, { rear: 1, h: [90, 1.2, .9], ab: ab([.25, 'dark'], [.25, 'stone']) }); m('dragon', 'Red Dragon', 'dragon', 31, 4, 1.3, 1.2, 1, { w: 'i', r: 'f', ab: ab([.35, 'flame']) }); m('frostdragon', 'White Dragon', 'dragon', 31, 4, 1.3, 1.2, 1, { h: [190, .5, 1.5], w: 'f', r: 'i', ab: ab([.35, 'frost']) });
 m('voidknight', 'Lost Second', 'armor', 33, 2.2, 1.3, 1.5, 1, { h: [260, 1.4, .8], w: 'h', r: 'd', un: 1, ab: ab([.2, 'crush']) }); m('voidwraith', 'Lost Minute', 'wraith', 33, 1.9, 1.15, 1.2, 1.4, { h: [60, 1.5, 1], w: 'h', r: 'di', un: 1, ab: ab([.3, 'dark'], [.25, 'leech']) }); m('voiddragon', 'Lost Year', 'dragon', 35, 4.6, 1.35, 1.2, 1.1, { h: [250, 1, .8], w: 'h', r: 'dfi', ab: ab([.3, 'dark'], [.2, 'sweep']) }); m('chronogolem', 'Lost Age', 'golem', 34, 3.2, 1.35, 1.7, .4, { h: [230, 1.5, 1], w: 'h', r: 'fbd', ab: ab([.25, 'quake']) });
-// Bosses
+// Bosses. hd: [HP, attack, actions] on a hard journey, where the usual rise is too soft.
 const b = (id, n, lv, hp, a, d, g, x) => m(id, n, x.s || id, lv, hp, a, d, g, { boss: 1, ...x });
 b('corvane', 'Corvane', 6, 6.5, 1.15, 1, 1, { w: '', ab: ab([.25, 'crush'], [.15, 'sweep']) });
 b('brinejaw', 'Capt. Brinejaw', 8, 5.5, 1.15, 1, 1, { w: 'b', ab: ab([.25, 'bite'], [.2, 'sweep']) });
@@ -165,16 +165,16 @@ b('bogmaw', 'Bogmaw', 12, 7.5, 1.15, .9, .6, { w: 'fi', r: 'e', ab: ab([.25, 'bi
 b('mourne', 'Mourne', 17, 9, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
 b('solgarr', 'Solgarr', 20, 9.5, 1.05, 1, 1, { w: 'i', r: 'f', ab: ab([.2, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
 b('rimewarden', 'Rimewarden', 23, 10.5, 1.12, 1.3, .6, { w: 'f', r: 'i', ab: ab([.3, 'frost'], [.2, 'crush'], [.15, 'slow']) });
-b('hourwyrm', 'Hourwyrm', 25, 11, 1.2, 1.1, 1.2, { w: '', r: 'fib', ab: ab([.25, 'gust'], [.2, 'stone'], [.2, 'bolt']) });
-b('thalassa', 'Thalassa', 28, 12, 1.15, 1.1, 1.1, { w: 'b', r: 'i', ab: ab([.25, 'tide'], [.15, 'sleepgas'], [.2, 'sweep'], [.15, 'ink']) });
-b('nyxathor', 'Nyxathor', 32, 12.5, 1.25, 1.2, 1.2, { w: 'h', r: 'db', ab: ab([.25, 'stars'], [.2, 'bolt'], [.15, 'stone'], [.15, 'sweep']) });
+b('hourwyrm', 'Hourwyrm', 25, 11, 1.2, 1.1, 1.2, { hd: [1, 1.5], w: '', r: 'fib', ab: ab([.25, 'gust'], [.2, 'stone'], [.2, 'bolt']) });
+b('thalassa', 'Thalassa', 28, 12, 1.15, 1.1, 1.1, { hd: [1.05, 1.55], w: 'b', r: 'i', ab: ab([.25, 'tide'], [.15, 'sleepgas'], [.2, 'sweep'], [.15, 'ink']) });
+b('nyxathor', 'Nyxathor', 32, 12.5, 1.25, 1.2, 1.2, { hd: [1.1, 1.55], w: 'h', r: 'db', ab: ab([.25, 'stars'], [.2, 'bolt'], [.15, 'stone'], [.15, 'sweep']) });
 b('mourne2', 'Echo of Dusk', 34, 9, 1.2, 1.1, 1.2, { s: 'mourne', w: 'fh', r: 'di', un: 1, ab: ab([.35, 'dirge'], [.25, 'leech']) });
 b('solgarr2', 'Echo of Noon', 34, 9, 1.25, 1.1, 1.1, { s: 'solgarr', w: 'i', r: 'f', ab: ab([.35, 'sun'], [.25, 'sweep']) });
 b('thalassa2', 'Echo of Dawn', 35, 9, 1.2, 1.1, 1.2, { s: 'thalassa', w: 'b', r: 'i', ab: ab([.35, 'tide'], [.2, 'ink'], [.2, 'sweep']) });
 b('nyxathor2', 'Echo of Midnight', 35, 9, 1.25, 1.1, 1.2, { s: 'nyxathor', w: 'h', r: 'db', ab: ab([.35, 'stars'], [.2, 'bolt']) });
-b('odile', 'Odile', 36, 7, 1.1, 1.1, 1.4, { r: 'fib', rewind: 1, ab: ab([.2, 'stars'], [.2, 'slow'], [.2, 'bolt'], [.15, 'stone'], [.1, 'haste']) });
+b('odile', 'Odile', 36, 7, 1.1, 1.1, 1.4, { hd: [1.1, 1.7, 2], r: 'fib', rewind: 1, ab: ab([.2, 'stars'], [.2, 'slow'], [.2, 'bolt'], [.15, 'stone'], [.1, 'haste']) });
 b('gerald', 'Gerald', 48, 20, 1.5, 1, 1, { s: 'slime', big: 1, h: [265, 1.7, 1.15], acts: 2, r: 'id', ab: ab([.2, 'quake'], [.15, 'sleepgas'], [.2, 'stars'], [.1, 'crush'], [.05, 'stone']) });
-b('thirteenth', 'Thirteenth Hour', 38, 10, 1.2, 1.05, 1.3, { r: 'd', acts: 2, ab: ab([.2, 'toll'], [.15, 'dark'], [.15, 'sweep'], [.15, 'leech'], [.1, 'slow']) });
+b('thirteenth', 'Thirteenth Hour', 38, 10, 1.2, 1.05, 1.3, { hd: [1, 1.06], r: 'd', acts: 2, ab: ab([.2, 'toll'], [.15, 'dark'], [.15, 'sweep'], [.15, 'leech'], [.1, 'slow']) });
 
 export function monStats(id) {
   const o = MON[id], L = o.lv, late = Math.max(0, L - 18);
@@ -224,7 +224,7 @@ export const SHOPS = {
   delver: { inn: 60, weapon: [110, 112, 114, 115], armour: [206, 301, 302, 400, 401], item: [1, 2, 5, 9, 11] },
   harrowgate: { inn: 120, weapon: [115, 116, 117, 118, 119], armour: [206, 207, 208, 209, 210, 211, 302, 400, 401, 402], item: [1, 2, 4, 5, 6, 7, 9, 11, 12], white: [6, 7], black: [28, 29] },
   lumen: { inn: 200, weapon: [118, 120, 121, 124, 125], armour: [209, 210, 211, 354, 355, 402, 403, 404], item: [2, 4, 5, 6, 7, 10, 11, 12], white: [6, 7, 8, 9], black: [28, 29, 30, 31, 32] },
-  frosthollow: { inn: 250, weapon: [120, 121, 122, 123, 124, 125], late: [['skystone', 'armour', [212]]], armour: [213, 214, 303, 354, 355], item: [2, 4, 5, 6, 7, 10, 11, 12], white: [10, 11], black: [33, 34] },
+  frosthollow: { inn: 250, weapon: [120, 121, 122, 123, 124, 125], late: [['skystone', 'armour', [212, 213]]], armour: [214, 303, 354, 355], item: [2, 4, 5, 6, 7, 10, 11, 12], white: [10, 11], black: [33, 34] },
   cloudrest: { inn: 400, late: [['promoted', 'armour', [405]], ['dawn', 'armour', [215, 216, 217]], ['midnight', 'weapon', [131, 135]], ['midnight', 'armour', [304]]], weapon: [126, 127, 128, 129, 130, 132, 133, 134], armour: [356, 357], item: [2, 3, 4, 5, 6, 7, 10, 11, 12], white: [10, 11, 12, 13, 14, 15], black: [33, 34, 35, 36, 37, 38] },
   void: { item: [2, 3, 4, 5, 6, 10] },
 };

@@ -13,22 +13,23 @@ export const NPCS = {
   castle: [
     n(15, 3, 'king', [
       ['ended', 'King Aldous: Listen to that! Nine bells, then ten. I have never been so happy to be late for supper.'],
-      ['betrayed', "King Aldous: Odile has taken the four Hours to the Old Observatory. My own clockwright...|King Aldous: You must stop her. The guard at the door will let you pass. Go well prepared."],
-      ['midnight', 'King Aldous: All four Hours! Take them to Odile at once. She waits in her workshop, to the east.'],
-      ['corvane', "King Aldous: The pass to the east is open. Win back the Hours from the four Fiends, and our sun will move again."],
-      [0, "King Aldous: You carry stopped watches, all four of you. Then the old verse is true.|King Aldous: One evening the sun halted, and it has not moved since. No dawn. No night. The crops have forgotten how to grow.|King Aldous: Only my clockwright, Odile, understands why. And now Captain Corvane, my own champion, has dragged her off to the Old Observatory.|King Aldous: Bring her back. The Observatory stands just north-east of here. Vesper, to the south-west, has what you need."],
+      ['betrayed', "King Aldous: Odile has taken the four Hours to the Old Observatory. My own clockwright... You must stop her. Go well prepared."],
+      ['midnight', 'King Aldous: All four Hours! Take them to Odile at once.'],
+      ['corvane', "King Aldous: The pass to the east is open. Win back the Hours, and our sun will move again."],
+      [0, "King Aldous: You carry stopped watches, all four of you. Then the old verse is true.|King Aldous: Only my clockwright, Odile, knows why the sun stands still. And Captain Corvane, my own champion, has dragged her off to the Old Observatory.|King Aldous: Bring her back. The Observatory is north-east of here. Vesper, to the south-west, has what you need."],
     ], { f: 'king' }),
-    n(12, 5, 'guard', [['betrayed', 'Guard: The Captain knew. He tried to tell us, and we called him a traitor.'], ['corvane', 'Guard: Captain Corvane is dead? He taught me how to hold a sword.'], [0, 'Guard: Captain Corvane was the best of us. Why would he do this?']]),
+    n(12, 5, 'guard', [['betrayed', 'Guard: We saw the Captain take her. We never asked him why.'], ['corvane', 'Guard: Captain Corvane is dead? He taught me how to hold a sword.'], [0, 'Guard: Captain Corvane was the best of us. Why would he do this?']]),
     n(19, 5, 'guard', [['midnight', 'Guard: Light, dark, light, dark. My eyes hurt. It is wonderful.'], ['dusk', 'Guard: The light outside has changed! Did you do that?'], [0, 'Guard: Equip what you buy. A sword in a bag has never won a fight.']]),
     n(27, 4, 'odile', [
       ['corvane&!met', "Odile: You came for me. Thank you, truly. This is my daughter, Wren.|Odile: She fell ill last autumn. The doctors gave her until midnight. And then... there was no midnight.|Odile: She has slept ever since. Bring me the four Hours, and I promise you: I will put everything right."],
       ['midnight', "Odile: You have them. All four. I can hear them ticking from here.|Odile: Do you know how long I have waited? No. Nobody does. That is rather the point."],
-      ['dawn', 'Odile: Midnight hides at the top of the Clock Tower, in a ring of mountains in the eastern desert. Bring it to me quickly.'],
-      ['noon', 'Odile: Dawn was carried under the sea, to a temple south of our land. You will need air. The people of Cloudrest once made bells for that.'],
+      ['dawn', 'Odile: Midnight hides at the top of the Clock Tower, in the eastern desert. Bring it to me quickly.'],
+      ['noon', 'Odile: Dawn was carried under the sea. You will need air. The people of Cloudrest once made bells for that.'],
       ['dusk', 'Odile: Noon burns in Mount Cinder, in the south-east. The sages of Lumen know the river that leads there.'],
-      [0, 'Odile: Dusk lies in the Long Barrow, on the western continent. You need a ship. Ask in Saltmere, past the eastern gate.'],
+      [0, 'Odile: Begin with Dusk. It lies in the Long Barrow, on the western continent. You need a ship.'],
     ], { if: 'corvane&!betrayed', f: 'odile', d: 'right' }),
-    n(28, 3, 'wren', [['ended', 'Wren: Mama says that I slept through a whole winter. I had such a long dream. Somebody was ticking.'], [0, 'The girl sleeps. Her lips are blue. She has not breathed in all the time that you watched. But she is not dead, either.']], { if: 'corvane', d: 'down' }),
+    n(28, 3, 'wren', [[0, 'The girl sleeps. Her lips are blue. She has not breathed in all the time that you watched. But she is not dead, either.']], { if: 'corvane&!betrayed', d: 'down' }),
+    n(28, 3, 'wren', 'Wren: Mama says that I slept through a whole winter. I had such a long dream. Somebody was ticking.', { if: 'ended', d: 'down' }),
     n(3, 4, 'sage', [['journal', 'Librarian: Read the Captain\'s journal. Read the last page twice.'], ['noon', 'Librarian: The guards found this behind a loose stone in the Captain\'s room. It is his journal. I think that you should have it.'], [0, 'Librarian: "When the clock stands still, four shall come with watches that do not turn." It never says what they do afterwards. Poor work, for a prophecy.']], { f: 'librarian' }),
     n(23, 16, 'woman', [['betrayed', "Maid: Captain Corvane's bed is still made. I never had the heart to strip it."], [0, "Maid: This was Captain Corvane's room. He used to write here every night, until the nights stopped."]], mv),
     n(6, 10, 'old', [['key', 'Steward: So that is where the Winding Key went! Do take what you need. The King will not count the chests.'], [0, 'Steward: The treasury has a clock lock. It opens to the Winding Key, and I have lost it. I last had it on a visit to Lumen.']]),
@@ -37,20 +38,20 @@ export const NPCS = {
     n(20, 21, 'kid', [['midnight', 'Child: I stayed up until MIDNIGHT!'], [0, 'Child: It has been bedtime for a hundred days, and nobody can prove it.']], mv),
   ],
   vesper: [
-    n(17, 16, 'rat', [['r_vesper', 'Pip: Fresh from the wall!'], [0, "Pip: Squeak! Do not stamp. I am the post.|Pip: The bells have stopped and the couriers are asleep, but we still talk. Wall to wall, rat to rat, hole to hole. No tower. No wire. No king in the middle.|Pip: Each of us passes a letter on, and only the one it is meant for can read it. That is ratspeak."]], { f: 'rat' }),
-    n(14, 15, 'old', [['corvane', 'Elder: The King opened the eastern pass. Past it lies Saltmere, the harbour town.'], [0, 'Elder: Welcome to Vesper. We were a town for evening walks. Now we are nothing else.|Elder: The Observatory is north-east of the castle. Follow the road past the gate and go up.']], mv),
-    n(9, 9, 'woman', 'Woman: You can write your journal from the menu when you are in a town or on the open road. In a dungeon, look for a clock altar.', mv),
+    n(17, 16, 'rat', [['r_vesper', 'Pip: Fresh from the wall!'], [0, "Pip: Squeak! Do not stamp. I am the post.|Pip: The bells have stopped, but we still talk. Wall to wall, rat to rat, hole to hole. No tower. No wire. No king in the middle.|Pip: Each of us passes a letter on, and only the one it is meant for can read it. That is ratspeak."]], { f: 'rat' }),
+    n(14, 15, 'old', [['corvane', 'Elder: The King opened the eastern pass. Past it lies Saltmere, the harbour town.'], [0, 'Elder: Welcome to Vesper. We were a town for evening walks. Now we are nothing else.']], mv),
+    n(9, 9, 'woman', 'Woman: You can save from the menu in a town, or on the open road. In a dungeon, look for a clock altar.', mv),
     n(18, 13, 'man', 'Man: Buy your magic in the shops. White for mending, black for burning. A Spellblade can read a little of both.', mv),
     n(10, 14, 'kid', [['noon', 'Boy: My shadow is back! I missed him.'], [0, 'Boy: My shadow never moves now. I think he is dead.']], mv),
     n(20, 21, 'granny', [['ended', 'Granny: The bread rose this morning. MORNING, dear! Do you hear me?'], [0, 'Granny: Bread will not rise and hens will not lay. How long is a day, when it is not?']]),
     n(8, 16, 'cat', 'Cat: Mrrow. (It is waiting for the same patch of sun as yesterday.)', mv),
-    n(17, 7, 'guard', 'Watchman: Fight close to town until you can beat five Imps. Sleep at the inn. Then try the Observatory.'),
+    n(17, 7, 'guard', 'Watchman: Buy one upgrade before you go. The clock altar inside the Observatory heals you.'),
   ],
   observatory: [],
   saltmere: [
     n(21, 20, 'rat', [['r_saltmere', 'Barnacle: Fresh from the wall!'], [0, "Barnacle: Squeak. This hole smells of rope. The signal is good, though.|Barnacle: When the harbour closed, the traders asked how we still had news. We said: we never needed the harbour."]], { f: 'rat' }),
     n(5, 12, 'pirate', [['ship', "Pirate: No hard feelings? The Captain's jaw will tick for a week."], [0, "Pirate: This harbour belongs to Captain Brinejaw. So does that ship. So do your boots, if he asks."]], { d: 'right' }),
-    n(6, 16, 'pirate', [['ship', "Capt. Brinejaw: She's called the Second Wind. Treat her well. She pulls to the left.|Capt. Brinejaw: Mind you, there is no way out of this sea. The canal is blocked with rock. Ask the delvers, south of here."], [0, "Capt. Brinejaw: Har! Land-folk, with little broken watches! Mine works. I swallowed it.|Capt. Brinejaw: You want the ship? Then come and take her!"]], { f: 'brinejaw', d: 'right' }),
+    n(6, 16, 'pirate', [['ship', "Capt. Brinejaw: She's called the Second Wind. Treat her well. She pulls to the left.|Capt. Brinejaw: Mind you, there is no way out of this sea. The canal is blocked with rock."], [0, "Capt. Brinejaw: Har! Land-folk, with little broken watches! Mine works. I swallowed it.|Capt. Brinejaw: You want the ship? Then come and take her!"]], { f: 'brinejaw', d: 'right' }),
     n(18, 13, 'woman', [['ship', 'Woman: You beat Brinejaw? Then my husband can fish again!'], [0, 'Woman: The pirates came when the tide stopped. No tide, no trade. No trade, no guards.']], mv),
     n(20, 7, 'old', 'Sailor: Walk onto the ship to board her. Sail to any shore and step off. Simple as falling.', mv),
     n(22, 14, 'man', "Man: The delvers live down the coast, at the end of the road. They dig. They do not chat.", mv),
@@ -74,7 +75,7 @@ export const NPCS = {
       [0, 'Foreman Grubb: See this drill? Biggest in the world. It could open the canal in one breath.|Foreman Grubb: But the mainspring went to Fennick for repair, and something in the marsh ate the cart. No spring, no drill. No drill, no canal.'],
     ], { near: 45, f: 'grubb' }),
     n(0, 0, 'delver', 'Delver: Watches stopped, lamps still burn. So we count lamps. It is forty lamps past Tuesday.', { near: 22, mv: 1 }),
-    n(0, 0, 'delver', 'Delver: We built the Clock Tower, you know. Our great-grandfathers. Ugly job. Too much sky.', { near: 70, mv: 1 }),
+    n(11, 8, 'delver', 'Delver: We built the Clock Tower, you know. Our great-grandfathers. Ugly job. Too much sky.', { mv: 1 }),
     n(0, 0, 'merchant', 'Delver Trader: Steel and rings, straight from the forge.', { near: 34, shop: 'weapon' }),
     n(0, 0, 'merchant', 'Delver Trader: Plate, shields, rings that work. No refunds.', { near: 38, shop: 'armour' }),
     n(0, 0, 'merchant', 'Delver Trader: Flasks! Handle with care. Or do not. It is your face.', { near: 58, shop: 'item' }),
@@ -96,7 +97,7 @@ export const NPCS = {
       ['skystone', 'Sage Ione: With an airship you can reach places that no road reaches: Cloudrest in the south-west, and the Citadel in the north-east.'],
       ['dusk&!boat', "Sage Ione: You carry the Hour of Dusk! Then take our Reed Boat. The river south-east of here leads into Mount Cinder.|Sage Ione: And here, a Winding Key. A forgetful steward left it at breakfast. It opens every clock lock."],
       ['boat', 'Sage Ione: Walk onto the river to use the boat. Mount Cinder is upstream. Ice will serve you better than courage.'],
-      [0, 'Sage Ione: You seek the Hours? Then start where the light ends. Win Dusk, in the western Barrow, and come back to us.'],
+      [0, 'Sage Ione: You seek the Hours? Win Dusk first, in the west, and come back to us.'],
     ], { f: 'ione' }),
     n(12, 12, 'sage', "Sage: There are twelve hours on a dial. And yet the oldest texts speak of a thirteenth. An hour that belongs to nobody.", mv),
     n(20, 12, 'sage', [['journal', "Sage: Corvane wrote to us, near the end. He asked if a clock could be stopped out of love. We did not know how to answer."], [0, 'Sage: A Fiend is only a Warden that has waited too long.']], mv),
@@ -127,8 +128,9 @@ export const NPCS = {
   void: [
     n(0, 0, 'shade', [
       ['oath', 'Shade of Corvane: Go. End it gently, if you can.'],
-      [0, "Shade of Corvane: You. I hoped that you would come, and I hoped that you would not.|Shade of Corvane: I found her work. I begged her to stop. Then I took her away by force, and I told nobody why. That was my mistake.|Shade of Corvane: She is not wicked. She counted one minute too many, that is all. Here. My oath, and my sword. They are the same thing."],
+      [0, "Shade of Corvane: You. I hoped that you would come, and I hoped that you would not.|Shade of Corvane: I found her work, and I took her away by force. I told nobody why. That was my mistake.|Shade of Corvane: She is not wicked. She counted one minute too many. Here. My oath, and my sword. They are the same thing."],
     ], { fl: 0, near: 14, f: 'oath' }),
+    n(0, 0, 'rat', 'Thirteen: Squeak. There is a hole even here. Letters I carry for nothing. The rest has a price.', { fl: 2, near: 5, shop: 'item' }),
     n(0, 0, 'wren', 'Wren: You are in my dream too? It is so loud here. Please tell Mama that she can stop now. I am not afraid of the dark.', { fl: 4, near: 12 }),
   ],
 };
@@ -136,7 +138,7 @@ export const NPCS = {
 const hourNames = { mourne: ['dusk', 55, 'Dusk'], solgarr: ['noon', 56, 'Noon'], thalassa: ['dawn', 57, 'Dawn'], nyxathor: ['midnight', 58, 'Midnight'] };
 const HOUR_IDX = { dusk: 0, noon: 1, dawn: 2, midnight: 3 };
 const BOSS = {
-  corvane: { pre: "Corvane: Stop there. You do not understand what she is.|Odile: Help me! He has lost his mind!|Corvane: If you give her what she wants, there will never be another morning. Turn back!|Corvane: ...No. Then forgive me.", post: "Corvane: Strong... Good. Then listen. Ask her... what time it is... for the child...|Corvane falls silent. The watch in his hand has stopped, too.|Odile: Is he...? He was a good man, once. Grief makes us do such foolish things.|Odile: Those watches that you carry! I can wind them, a little. Take this, and come. The King must hear of this." },
+  corvane: { pre: "Corvane: Stop there. You do not understand what she is.|Odile: Help me! He has lost his mind!|Corvane: If you give her what she wants, there will never be another morning. Turn back!|Corvane: ...No. Then forgive me.", post: "Corvane: Strong... Good. Then listen. Ask her... what time it is... for the child...|Corvane falls silent. The watch in his hand has stopped, too.|Odile: Is he...? He was a good man, once. Grief makes us do such foolish things.|Odile: And your watches... they are awake? Come. The King must hear of this." },
   bogmaw: { pre: 'The floor of the cave blinks.|Bogmaw: SHINY.', post: 'The Bogmaw bursts like a wet drum. Among the brass and bones you find a Mainspring, as tall as a child.' },
   mourne: { pre: 'Mourne: Hush. My people are sleeping. They have waited so long for the evening bell.|Mourne: We did not steal the Hours. She brought them to us. She said: "Hide this. Only for a little while."|Mourne: And I have grown so very fond of the dark.', post: 'Mourne: Ah... There it is. The last light. I had forgotten that it ends...' },
   solgarr: { pre: 'Solgarr: WHO CASTS A SHADOW IN MY HALL? NOTHING HERE HAS A SHADOW!|Solgarr: A woman came, weeping, and put the Noon into my mouth. IT BURNS. IT HAS NEVER STOPPED BURNING!', post: 'Solgarr: Cool... It is... cool. Thank you, little shadows.' },
@@ -144,18 +146,18 @@ const BOSS = {
   hourwyrm: { pre: 'Hourwyrm: I have slept around this dial since the first day. Many ask me for strength.|Hourwyrm: Strength is only time, well used. Show me how you have used yours.', post: 'Hourwyrm: Well used, indeed! Then be, today, what you would have become.' },
   thalassa: { pre: 'Thalassa: Sing with me. Everybody down here sings.|Thalassa: She gave me the Dawn, because it was too beautiful to look at. "My daughter will not see it," she said. "So nobody shall."', post: 'Thalassa: Oh... The water is turning pink. Is it morning? I should let them sleep... I should let them wake...' },
   nyxathor: { pre: 'Nyxathor: I AM THE KEEPER OF THE LAST STROKE. FOR ONE CHILD I HAVE HELD IT BACK.|Nyxathor: YOU THINK MIDNIGHT CRUEL. IT IS ONLY THE DOOR THROUGH WHICH TOMORROW COMES.|Nyxathor: SHE WILL NOT THANK YOU. COME, THEN.', post: 'Nyxathor: THE STROKE FALLS TO YOU NOW. DO NOT LET HER HAVE ALL FOUR... CHILDREN...|But the wind takes the last words away.' },
-  odile: { pre: "Odile: So you followed me. Look at it! The Thirteenth Hour. It never strikes. It never ends.|Odile: She was seven years old. They told me: \"She will not live past midnight.\" So I took midnight away. What would you have done?|Odile: The world can sleep for ever, if she sleeps too. It is not a cruel dream. Is it?|Odile: ...Please do not answer that.", post: "Odile: No. No! One more minute! The hands... I can still hold the hands...|Odile lets go of the pendulum, and the great clock takes her in its arms." },
+  odile: { pre: "Odile: So you followed me. Look at it! The Thirteenth Hour. It never strikes. It never ends.|Odile: She was seven years old. They told me: \"She will not live past midnight.\" So I took midnight away. What would you have done?|Odile: The world can sleep for ever, if she sleeps too. It is not a cruel dream. Is it?|Odile: ...Please do not answer that.", post: "Odile: No. No! One more minute! The hands... I can still hold the hands...|The great clock takes her in its arms, and begins to move." },
   thirteenth: { pre: 'All the clocks of the world strike at once. They strike thirteen.', post: '' },
 };
 const ECHO = [['mourne2', 'dusk'], ['solgarr2', 'noon'], ['thalassa2', 'dawn'], ['nyxathor2', 'midnight']];
 
 export const objective = G => {
   const f = G.flags;
-  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Enter the Thirteenth Hour, at the Old Observatory.' : f.midnight ? 'Take the four Hours to Odile, in Castle Vesperhold.'
-    : f.dusk && f.noon && f.dawn ? 'Midnight: fly to the Clock Tower, ringed by mountains in the eastern desert.' : f.airbell && !f.dawn ? 'Dawn: sail to the Sunken Temple, in the southern sea. The Citadel in the north-east offers a trial.'
-      : f.airship && !f.airbell ? 'Fly to Cloudrest, in the south-western mountains, and find a way to breathe under the sea.' : f.skystone && !f.airship ? 'Take the Skystone to the skyport ruin, in the eastern desert.' : f.noon && !f.skystone ? 'Find the Skystone in Frostfang, in the far north-west.'
-        : f.boat && !f.noon ? 'Noon: take the Reed Boat up the river to Mount Cinder, in the south-east.' : f.dusk && !f.boat ? 'Speak with the sages of Lumen, in the south-east.' : f.canal ? 'Dusk: sail through the canal to the Long Barrow, on the western continent.'
-          : f.mainspring ? 'Take the Mainspring to Foreman Grubb, in Delver Hold.' : f.grubb ? 'Find the Mainspring in Mire Cave, west of Fennick, across the inner sea.' : f.ship ? 'Ask the delvers about the blocked canal. Their hold is south of Saltmere.' : f.corvane ? 'Cross the eastern pass to Saltmere, and find a ship.' : f.quest ? 'Rescue Odile from the Old Observatory, north-east of the castle.' : 'Speak with King Aldous.';
+  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Enter the Old Observatory.' : f.midnight ? 'Odile waits for the four Hours.'
+    : f.dusk && f.noon && f.dawn ? 'Midnight: the Clock Tower, eastern desert.' : f.airbell && !f.dawn ? 'Dawn: the Sunken Temple, in the southern sea.'
+      : f.airship && !f.airbell ? 'Fly to Cloudrest, south-western mountains.' : f.skystone && !f.airship ? 'Take the Skystone to the desert skyport.' : f.noon && !f.skystone ? 'Find the Skystone, in the far north-west.'
+        : f.boat && !f.noon ? 'Noon: take the Reed Boat to Mount Cinder.' : f.dusk && !f.boat ? 'Speak with the sages of Lumen, south-east.' : f.canal ? 'Dusk: the Long Barrow, in the far west.'
+          : f.mainspring ? 'Take the Mainspring to Foreman Grubb.' : f.grubb ? 'Find the Mainspring near Fennick.' : f.ship ? 'Ask the delvers about the blocked canal.' : f.met ? 'Find a ship in Saltmere, past the east pass.' : f.corvane ? 'Speak with Odile, in her workshop.' : f.quest ? 'Rescue Odile from the Old Observatory.' : 'Speak with King Aldous.';
 };
 
 // Story steps. F is the field API: { G, give, battle, warp, refresh, heal, autosave, promote, ending, bell }
@@ -164,11 +166,11 @@ export const EVENTS = {
   async odile(F) {
     const G = F.G; if (G.flags.corvane) G.flags.met = 1; if (!G.flags.midnight) return;
     Audio.music('odile');
-    await say("Odile: Put them here, on the bench. Dusk. Noon. Dawn. Midnight. Oh, they are lovely.");
+    await say(G.flags.journal ? "You tell Odile that you have read the Captain's journal.|Odile: Then you know. It makes no difference. The Hours know my hand. They come when I call." : "Odile: Put them here, on the bench. Dusk. Noon. Dawn. Midnight. Oh, they are lovely.");
     shake.v = 8; Audio.sfx('bell'); await wait(50);
-    await say("Odile: They took her future and called it \"time\". So I shall build an hour which nobody can take.|Odile: Thank you, my dears. I could not have fought the Wardens alone. Corvane guessed. You did not.|Odile: Wren, my darling. Not one more minute. Not ever.");
+    await say("Odile: They took her future and called it \"time\". So I shall build an hour which nobody can take.|Odile: Thank you, my dears. I could not have fought the Wardens alone. " + (G.flags.journal ? "Corvane tried to stop me. You brought them home." : "Corvane guessed. You did not.") + "|Odile: Wren, my darling. Not one more minute. Not ever.");
     Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
-    await say("She is gone. The bed is empty. Outside, all four lights fade from the sky together.|Your stopped watches have begun to tick, backwards.|They pull towards the north-east. Towards the Observatory."); Audio.music('castle');
+    await say("She is gone. The bed is empty. Outside, all four lights fade from the sky together.|Your watches have begun to run, backwards. They pull towards the Observatory."); Audio.music('castle');
   },
   async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say("You open the journal at the last page.|Corvane's Journal: \"She has moved the pendulum again. I asked her what time it was. She said: one minute to. It is ALWAYS one minute to.\"|Corvane's Journal: \"The Fiends did not steal the Hours. She gave the Hours away. When she calls them back, no one will ever wake.\"|Corvane's Journal: \"I will take her far from here. They will hate me for it. So be it.\""); } },
   async brinejaw(F) {
@@ -183,18 +185,21 @@ export const EVENTS = {
   },
   async ione(F) { const G = F.G; if (G.flags.dusk && !G.flags.boat) { G.flags.boat = 1; G.flags.key = 1; await F.give(52); await F.give(60); } },
   async sael(F) { const G = F.G; if (!G.flags.airbell) { G.flags.airbell = 1; await F.give(54); } },
-  // The Whisker Relay: a hidden courier network. Each rat repeats the current goal.
+  // The Whisker Relay: a hidden courier network. A rat that you have met repeats the current goal.
   async rat(F) {
     const G = F.G, k = 'r_' + G.map, all = ['vesper', 'saltmere', 'delver', 'fennick', 'harrowgate', 'lumen', 'frosthollow', 'cloudrest'];
     if (!G.flags[k]) { G.flags[k] = 1; const c = all.filter(t => G.flags['r_' + t]).length; Audio.sfx('confirm'); await toast(`Whisker Relay: ${c} of 8 holes joined.`); }
-    await say('The letter reads: "' + objective(G) + '"');
+    else await say('The letter reads: "' + objective(G) + '"');
     if (!G.flags.relay && all.every(t => G.flags['r_' + t])) { G.flags.relay = 1; await say('The rat stands very straight. From inside the wall you hear eight small voices, one after another.|Every hole is joined! The relay would like you to have this. It is the best thing that we own.'); await F.give(408); }
   },
   async oath(F) { const G = F.G; if (!G.flags.oath) { G.flags.oath = 1; await F.give(136); } },
+  // The first altar wakes the watch that rewinds battles, before the first boss.
+  async watch(F) { if (F.G.inv[50]) return; await say('One of your stopped watches ticks once, backwards.'); await F.give(50); },
   // Boss at the end of a dungeon.
   async boss(F, id) {
     const G = F.G, d = BOSS[id];
     if (!(await yesNoBoss(F, id))) return false;
+    await this.watch(F);
     await say(d.pre);
     const fiend = !!hourNames[id];
     if (await F.battle([id], { boss: 1, music: id == 'odile' ? 'odile' : fiend ? 'fiend' : 'boss' }) != 'win') return true;
@@ -205,14 +210,14 @@ export const EVENTS = {
       G.flags.ended = 1; await F.ending(); return true;
     }
     G.flags[id] = 1; await say(d.post);
-    if (id == 'corvane') { await F.give(50); await fadeTo(1, 30); await F.warp('castle', 0, [15, 6, 'up']); await fadeTo(0, 30); await say("King Aldous: Odile! Safe! And Corvane...? I see. We shall speak of him another day.|Odile: Majesty, I know why the sun stands still. The four Hours are gone. Dusk, Noon, Dawn and Midnight. Four Fiends hold them.|Odile: If these four can bring them back to me, I can start the clock again.|King Aldous: Then open the eastern pass! Rest first, friends. And speak with Odile, in her workshop."); F.heal(); await toast('HP and MP restored.'); }
+    if (id == 'corvane') { await fadeTo(1, 30); await F.warp('castle', 0, [15, 6, 'up']); await fadeTo(0, 30); await say("King Aldous: Odile! Safe! And Corvane...? We shall speak of him another day.|Odile: Majesty, four Fiends have taken the Hours: Dusk, Noon, Dawn and Midnight. If these four bring them to me, I can start the clock again.|King Aldous: Then open the eastern pass!"); F.heal(); await toast('HP and MP restored.'); }
     if (id == 'bogmaw') { G.flags.mainspring = 1; await F.give(51); await F.leave(); }
     if (id == 'rimewarden') { G.flags.skystone = 1; await F.give(53); await F.leave(); }
     if (id == 'hourwyrm') { G.flags.promoted = 1; await F.promote(); await F.leave(); }
     if (fiend) {
       const [fl, it, name] = hourNames[id]; await fadeTo(1, 40, '#fff'); G.flags[fl] = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
       await F.give(it, true); await say(`The Hour of ${name} is free! Its light returns to the sky, and to the dial of battle.`);
-      if (fl == 'midnight') await say('Four Hours. The sky turns for the first time in a hundred days. Odile will want to know.');
+      if (fl == 'midnight') await say('Four Hours. The sky turns for the first time in a hundred days.');
     }
     F.autosave(); return true;
   },

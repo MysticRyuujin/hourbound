@@ -1,7 +1,7 @@
 // Rules and save-letter regressions.
 import './stub.mjs';
 import assert from 'node:assert/strict';
-const { newBattle, playRound, doRewind, newChar, applyEffect } = await import('../src/core.js');
+const { newBattle, playRound, doRewind, newChar, covered } = await import('../src/core.js');
 const { encode, decode, freshState } = await import('../src/save.js');
 const { objective } = await import('../src/story.js');
 const party = () => [0, 1, 3, 4].map((c, i) => newChar(c, 'P' + i));
@@ -16,4 +16,14 @@ for (const s of ['', 'abc', 'A'.repeat(5000), '💥', encode(G()).slice(0, -4)])
 for (let n = 0; n < 3000; n++) { const s = [...encode(G())]; s[3 + Math.random() * (s.length - 3) | 0] = 'x'; try { decode(s.join('')); } catch { } }
 assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 1, skystone: 1, airship: 1, airbell: 1, dawn: 1 } }), /^Dusk/);
 assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 1, dusk: 1, boat: 1, noon: 1, dawn: 1, airbell: 1, airship: 1, skystone: 1 } }), /^Midnight/);
+{ const b = newBattle(party(), ['cultist', 'imp', 'imp'], {}); assert.deepEqual(b.foes.map(f => f.rear), [true, false, false]); assert.ok(covered(b, b.foes[0])); b.foes[1].hp = b.foes[2].hp = 0; assert.ok(!covered(b, b.foes[0]));
+  assert.equal(newBattle(party(), ['wolf', 'wolf', 'wolf', 'wolf'], {}).foes.filter(f => f.rear).length, 2); assert.equal(newBattle(party(), ['cultist', 'cultist'], {}).foes.filter(f => f.rear).length, 0); assert.equal(newBattle(party(), ['pirate', 'brinejaw', 'pirate'], { boss: 1 }).foes.filter(f => f.rear).length, 0); }
+{ const cast = (ids, cmd) => { const b = newBattle(party(), ids, {}); b.inv = { 1: 9, 6: 9 }; b.party[2].mp = 50; b.party.forEach(c => c.hp = c.hp && 9999); b.foes.forEach(f => f.agi = 0); const cmds = [null, null, null, null]; cmds[2] = { ...cmd, t: b.foes[0] }; const ev = []; for (const e of playRound(b, cmds)) ev.push(...e); return { b, ev }; };
+  for (const cmd of [{ k: 'magic', id: 0 }, { k: 'magic', id: 6 }, { k: 'item', id: 1 }]) { const { b, ev } = cast(['skeleton', 'imp'], cmd); assert.ok(ev.some(e => e.e == 'dmg' && e.t == b.foes[0])); assert.ok(!ev.some(e => e.t == b.foes[1] && e.e == 'dmg')); }
+  assert.equal(cast(['skeleton', 'imp'], { k: 'item', id: 6 }).b.foes[0].hp, 0); assert.ok(cast(['mourne'], { k: 'item', id: 6 }).b.foes[0].hp > 0); }
+{ const solo = (cls, cmd, ids = ['imp']) => { const p = party(); p[0] = newChar(cls, 'Z'); const b = newBattle(p, ids, { rewind: true, boss: ids[0] == 'corvane' }); b.inv = {}; b.party.forEach(c => c.hp = 9999); b.foes.forEach(f => f.hp = f.mhp = 9999); const go = c => { const ev = []; for (const e of playRound(b, [c, null, null, null])) ev.push(...e); return ev; }; return { b, go, ev: cmd && go(cmd) }; };
+  { const { b, ev } = solo(0, { k: 'cover' }, ['wolf', 'wolf', 'wolf']); assert.ok(ev.filter(e => e.e == 'dmg').every(e => e.t == b.party[0])); }
+  { const { b, go } = solo(1, null, ['corvane']); for (let i = 0; i < 40 && !b.foes[0].robbed; i++) go({ k: 'steal', t: b.foes[0] }); assert.equal(b.inv[4], 1); assert.ok(doRewind(b)); assert.ok(!b.inv[4] && !b.foes[0].robbed); for (let i = 0; i < 40; i++) go({ k: 'steal', t: b.foes[0] }); assert.equal(b.inv[4], 1); }
+  { const { b, go } = solo(1); let g = 0; for (let i = 0; i < 60; i++) { b.foes[0].robbed = 0; go({ k: 'steal', t: b.foes[0] }); } assert.ok(b.stolen > 0 && Object.keys(b.inv).length); }
+  { const avg = f => { let s = 0; for (let i = 0; i < 400; i++) { const { b, go } = solo(2, f ? { k: 'focus' } : null); s += go({ k: 'fight', t: b.foes[0] }).filter(e => e.e == 'dmg' && e.t == b.foes[0]).reduce((a, e) => a + e.v, 0); assert.ok(!b.party[0].st.focus); } return s / 400; }; const q = avg(1) / avg(0); assert.ok(q > 2.2 && q < 3.1, 'focus ' + q); } }
 console.log('rules ok');

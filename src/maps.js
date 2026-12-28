@@ -70,7 +70,7 @@ const CASTLE = `
 function castle() {
   const w = 32, h = CASTLE.length, m = blank(w, h, Z.stonef);
   const M = { '#': [Z.stonef, Z.stone], '=': [Z.stonef, Z.iwall], ',': [Z.wood], c: [Z.carpet], T: [Z.stonef, Z.throne], b: [Z.wood, Z.bed], s: [Z.wood, Z.shelf], t: [Z.wood, Z.table], B: [Z.stonef, Z.banner], P: [Z.stonef, Z.lamp], g: [Z.grass], f: [Z.flower], '~': [Z.water], R: [Z.grass, Z.tree] };
-  let k = 0; const loot = [2, 206, 107, 111, 1200, 400];
+  let k = 0; const loot = [3, 209, 124, 122, 2500, 402];
   CASTLE.forEach((r, y) => [...r].forEach((c, x) => {
     const i = y * w + x, q = M[c] || [Z.stonef]; m.base[i] = q[0]; m.over[i] = q[1] ?? -1;
     if (c == '#' && CASTLE[y + 1]?.[x] && !'#='.includes(CASTLE[y + 1][x]) && y < 18) m.over[i] = Z.iwall;
@@ -96,9 +96,9 @@ export const DUNGEONS = {
   cinder: D('cinder', 'volcano', 'volcano', 'volcano', [[51, 36, 8, 'cave', 'cinder1', [2, 'g1500', 303]], [53, 38, 9, 'cave', 'cinder1', [126, 4, 'g2500', 6]], [57, 34, 7, 'cave', 'cinder2', [2, 3, 211]]], { boss: 'solgarr', hazard: 1 }),
   frostfang: D('frostfang', 'ice', 'ice', 'ice', [[61, 36, 9, 'cave', 'frost', [2, 'g3000', 212, 4]], [64, 36, 8, 'cave', 'frost', [404, 3, 'g3500']]], { boss: 'rimewarden', hazard: 1 }),
   trial: D('trial', 'castle', 'dungeon', 'castle', [[71, 36, 9, 'rooms', 'trial', [2, 'g5000', 405, 6]], [74, 36, 9, 'rooms', 'trial', [406, 3, 'g5000']]], { boss: 'hourwyrm', hue: [230, 1.3, 1] }),
-  sunken: D('sunken', 'sunken', 'sunken', 'sunken', [[81, 38, 9, 'rooms', 'sunken1', [2, 'g6000', 215, 4]], [83, 38, 10, 'cave', 'sunken1', [216, 3, 'g7000', 6]], [87, 34, 7, 'rooms', 'sunken2', [217, 2]]], { boss: 'thalassa', hazard: 2 }),
-  tower: D('tower', 'orrery', 'orrery', 'orrery', [[91, 38, 9, 'rooms', 'tower1', [2, 'g9000', 135, 4]], [93, 38, 10, 'rooms', 'tower1', [131, 3, 'g9000', 134]], [97, 36, 9, 'rooms', 'tower2', [407, 304, 6]]], { boss: 'nyxathor', hazard: 2 }),
-  void: D('observatory', 'orrery', 'crypt', 'void', [[101, 38, 9, 'rooms', 'void1', [3, 137, 218]], [103, 38, 9, 'cave', 'void1', [140, 219, 3]], [107, 38, 10, 'rooms', 'void2', [138, 220, 3]], [109, 38, 9, 'cave', 'void2', [139, 3, 3]], [113, 28, 6, 'rooms', null, []]], { boss: 'odile', hue: [15, 1.5, 2.3], hazard: 2, name: 'The Thirteenth Hour' }),
+  sunken: D('sunken', 'sunken', 'sunken', 'sunken', [[81, 38, 9, 'rooms', 'sunken1', [2, 'g5000', 215, 4]], [83, 38, 10, 'cave', 'sunken1', [216, 3, 'g5000', 6]], [87, 34, 7, 'rooms', 'sunken2', [217, 2]]], { boss: 'thalassa', hazard: 2 }),
+  tower: D('tower', 'orrery', 'orrery', 'orrery', [[91, 38, 9, 'rooms', 'tower1', [2, 'g6000', 135, 4]], [93, 38, 10, 'rooms', 'tower1', [131, 3, 'g6000', 134]], [97, 36, 9, 'rooms', 'tower2', [407, 304, 6]]], { boss: 'nyxathor', hazard: 2 }),
+  void: D('observatory', 'orrery', 'crypt', 'void', [[101, 38, 9, 'rooms', 'void1', [4, 137, 218]], [103, 38, 9, 'cave', 'void1', [140, 219, 6]], [107, 38, 10, 'rooms', 'void2', [138, 220, 3]], [109, 38, 9, 'cave', 'void2', [139, 3, 4]], [113, 28, 6, 'rooms', null, []]], { boss: 'odile', hue: [15, 1.5, 2.3], hazard: 2, name: 'The Thirteenth Hour' }),
 };
 // True if the floor stays in one piece when (X, Y) is blocked. Stairs count as blocked, too.
 function whole(m, X, Y) {

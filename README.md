@@ -6,7 +6,8 @@ It is an entry for the [1 MB Game](https://www.1mbgame.com/) contest.
 The sun has stopped. Choose four travellers from six classes and win back the
 four lost Hours. Each Hour that you restore joins a dial that changes every
 battle round, for your party and for your foes. Once per battle, the Stopped
-Watch takes back a whole round.
+Watch takes back a whole round. The Knight can cover allies, the Rogue can
+steal, and the Monk can focus for a stronger blow.
 
 ## Controls
 
@@ -17,7 +18,7 @@ Watch takes back a whole round.
 | Cancel | X or Esc | B |
 | Menu | M, C or Tab | MENU |
 
-Gamepads also work. The game page blocks browser storage, so the journal
+Gamepads also work. The game page blocks browser storage, so Save
 gives you a short letter in ratspeak. Paste it at the title to continue.
 
 ## Build
@@ -42,10 +43,13 @@ the game is over 1 MiB or contains an external URL.
 
 `node test/world.mjs` and `node test/maps.mjs` check the maps.
 `node test/rules.mjs` checks battle rules and save letters.
+`node test/balance.mjs` and `node test/zones.mjs` simulate battles.
 `PW=<folder with playwright-core> test/run.sh <output folder> 0,1,3,4` plays
 the whole game with the given classes. `test/input.mjs` checks gamepad and focus
 behaviour. `test/ui.mjs` captures the menus and
-the touch layouts.
+the touch layouts. `test/feedback.mjs` and `test/scenes.mjs` check targeting,
+popups and story scenes. `test/serve.mjs` and `test/play.sh` let you play the
+game as text.
 
 ## Licence
 

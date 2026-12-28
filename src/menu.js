@@ -1,6 +1,6 @@
 // Menus: party, items, magic, equipment, status, map, journal, options, shops.
 import { g, IMG, VW, VH, win, text, tw, gauge, cell, wrapText, cursor, fill, mk, GOLD, DIM, RED, GREEN, BLUE, WHITE } from './gfx.js';
-import { push, pop, frame, wait, choose, say, yesNo, toast, hit, takeTap, tick, opt, flush, fadeTo, setModal } from './ui.js';
+import { push, pop, frame, wait, choose, say, yesNo, toast, hit, nextKey, takeTap, tick, opt, flush, fadeTo, setModal } from './ui.js';
 import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, spellPrice, isWhite, expFor, MAXLV } from './data.js';
 import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive } from './core.js';
 import { drawIcon, HCOL } from './battle.js';
@@ -26,14 +26,14 @@ function partyPanel(G, x, y, w, sel = -1, info) {
 }
 export async function pickMember(G, { x = 116, title, all = false, info, ok = () => true, sel = 0, keep } = {}) {
   const l = push({ draw() { partyPanel(G, x, 4, VW - x - 4, all ? (tick % 20 < 10 ? 0 : -1) : sel, info); if (all) for (let i = 0; i < 4; i++) cursor(x - 4, 26 + i * 51); else cursor(x - 4, 26 + sel * 51); if (title) { win(x, 217, VW - x - 4, 20); text(title, x + 8, 223); } } });
-  flush(); try { for (;;) { await frame(); if (hit('up')) { sel = (sel + 3) % 4; Audio.sfx('cursor'); } if (hit('down')) { sel = (sel + 1) % 4; Audio.sfx('cursor'); } const t = takeTap(); let go = hit('a'); if (t) { if (t[0] < x) { Audio.sfx('cancel'); return -1; } sel = Math.max(0, Math.min(3, Math.floor((t[1] - 10) / 51))); go = true; } if (go) { if (ok(G.party[sel])) { Audio.sfx('confirm'); return sel; } Audio.sfx('error'); } if (hit('b') || hit('menu')) { Audio.sfx('cancel'); return -1; } } } finally { pop(l); }
+  flush(); try { for (;;) { await frame(); const k = nextKey(); if (k == 'up') { sel = (sel + 3) % 4; Audio.sfx('cursor'); } if (k == 'down') { sel = (sel + 1) % 4; Audio.sfx('cursor'); } const t = takeTap(); let go = k == 'a'; if (t) { if (t[0] < x) { Audio.sfx('cancel'); return -1; } sel = Math.max(0, Math.min(3, Math.floor((t[1] - 10) / 51))); go = true; } if (go) { if (ok(G.party[sel])) { Audio.sfx('confirm'); return sel; } Audio.sfx('error'); } if (k == 'b' || k == 'menu') { Audio.sfx('cancel'); return -1; } } } finally { pop(l); }
 }
 const effectText = ev => ev.filter(e => ['heal', 'mp', 'cure', 'rev'].includes(e.e)).map(e => e.e == 'heal' ? `${e.t.name} +${e.v} HP` : e.e == 'mp' ? `${e.t.name} +${e.v} MP` : e.e == 'cure' ? `${e.t.name} is well.` : `${e.t.name} wakes!`).join('\n');
 async function useOnParty(G, u, s, again) {
   let sel = 0;
   for (;;) { const i = await pickMember(G, { x: 130, title: s.n || 'Use on whom?', all: s.t == 'A', sel }); if (i < 0) return; sel = i; const ts = s.t == 'A' ? G.party.filter(alive) : [G.party[i]]; const c = ts[0], rev = s.k == 'revive';
-    if (!rev && !alive(c) || rev && alive(c) || s.k == 'heal' && ts.every(t => t.hp >= maxHp(t)) || s.k == 'mp' && c.mp >= maxMp(c) || s.k == 'cure' && ts.every(t => !Object.keys(t.st).length)) { Audio.sfx('error'); continue; }
-    const ev = []; ts.forEach(t => t.d = derive(t)); if (u) u.d = derive(u); applyEffect(null, ev, u || ts[0], s, ts, 0); G.party.forEach(t => delete t.d); again.pay(); Audio.sfx(s.a || 'heal'); const m = effectText(ev); if (m) await toast(m, 60); if (!again.can()) return; }
+    if (!rev && !alive(c) || rev && alive(c) || s.k == 'heal' && ts.every(t => t.hp >= maxHp(t)) || s.k == 'mp' && c.mp >= maxMp(c) || s.k == 'full' && c.hp >= maxHp(c) && c.mp >= maxMp(c) || s.k == 'cure' && ts.every(t => !Object.keys(t.st).length)) { Audio.sfx('error'); continue; }
+    const ev = []; ts.forEach(t => t.d = derive(t)); if (u) u.d = derive(u); applyEffect(null, ev, u || ts[0], s, ts, 0); G.party.forEach(t => delete t.d); again.pay(); Audio.sfx(s.a || 'heal'); const m = effectText(ev); if (m) await toast(m); if (!again.can()) return; }
 }
 export async function itemMenu(G, F) {
   let sel = 0;
@@ -97,7 +97,7 @@ export function codeBox(title, help, value) {
 }
 export async function journal(G, F) {
   const ok = saveTo('save', G); Audio.sfx('save');
-  await say(ok ? 'The journal is saved in this browser. A courier rat can also carry a copy for you.' : 'A courier rat takes your journal. This browser keeps nothing after you close it, so take the letter with you!', {});
+  await say(ok ? 'Your journey is saved in this browser. A courier rat can also carry a copy.' : 'This browser keeps nothing after you close it. A courier rat can carry your journey as a letter.', {});
   if (await yesNo('Show the letter? (It is written in ratspeak: a code that you can copy, and enter later at the title.)', ok)) await codeBox('A letter in ratspeak', 'Keep this text. At the title, choose "Letter" and paste it to continue.', encode(G));
 }
 export async function options() {
@@ -110,7 +110,7 @@ export async function mainMenu(G, F) {
   let out = null;
   try {
     while (!out) {
-      const rows = ['Items', 'Magic', 'Equip', 'Status', 'Order', 'Map', { t: 'Journal', off: !F.canSave() }, 'Options'];
+      const rows = ['Items', 'Magic', 'Equip', 'Status', 'Order', 'Map', { t: 'Save', off: !F.canSave() }, 'Options'];
       const k = await choose(rows, { x: 4, y: 4, w: 110, rowH: 15, sel }); if (k < 0) break; sel = k;
       if (k == 0) out = await itemMenu(G, F); if (k == 1) out = await magicMenu(G, F); if (k == 2) await equipMenu(G); if (k == 3) await statusMenu(G);
       if (k == 4) { const a = await pickMember(G, { title: 'Move whom?' }); if (a >= 0) { const b = await pickMember(G, { title: 'Swap ' + G.party[a].name + ' with?', sel: a }); if (b >= 0) [G.party[a], G.party[b]] = [G.party[b], G.party[a]]; } }
@@ -124,7 +124,7 @@ export async function shop(G, F, kind, town) {
   const S = SHOPS[town] || {}, [who, hello] = KEEP[kind]; Audio.sfx('door'); await wait(6);
   if (kind == 'inn') { const p = S.inn; const l = push({ draw() { win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } }); if (await yesNo(`Innkeeper: ${hello} A bed for four is ${p} gold. Will you stay?`)) { if (G.gold < p) await say('Innkeeper: Come back when your purse is heavier.'); else { G.gold -= p; pop(l); await F.rest(); await say(G.flags.dawn ? 'Innkeeper: Good morning! I do love to say that.' : 'Innkeeper: Rested? Good. It is still evening, of course.'); if (F.canSave()) { F.autosave(true); } } } pop(l); return; }
   if (kind == 'church') { const dead = G.party.filter(c => !alive(c)), cost = c => c.lv * 12; if (!dead.length) return say('Bell Keeper: All four of you still draw breath. May the bell stay quiet.'); const k = await choose(dead.map(c => ({ t: c.name, r: cost(c) + ' g', off: G.gold < cost(c) })), { x: 60, y: 60, w: 160, title: 'Call back whom?' }); if (k >= 0) { G.gold -= cost(dead[k]); dead[k].hp = Math.floor(maxHp(dead[k]) / 2); Audio.sfx('bell'); await wait(30); Audio.sfx('revive'); await say(`The bell rings once. ${dead[k].name} opens one eye.`); } return; }
-  Audio.music('shop'); const spell = kind == 'white' || kind == 'black', list = S[kind] || [];
+  Audio.music('shop'); const spell = kind == 'white' || kind == 'black', list = [...S[kind] || [], ...(S.late || []).filter(([f, k]) => k == kind && G.flags[f]).flatMap(l => l[2])];
   const l = push({ full: 1, draw() { bg(); win(4, 4, 224, 20); text(who + ': ' + hello, 12, 10); win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } });
   const compat = id => i => { const Y = 28; win(200, Y, 116, 184); G.party.forEach((c, q) => { const y = Y + 8 + q * 43, can = spell ? canLearn(c, id) : ITEMS[id].s != null && canEquip(c, id), has = spell && c.sp.includes(id); g.globalAlpha = can || !spell && ITEMS[id].s == null ? 1 : .3; cell(IMG.battlers, can && !has && tick % 40 < 20 ? 4 : 0, c.cls, 24, 32, 206, y); g.globalAlpha = 1; text(c.name, 234, y + 2, can ? WHITE : DIM); if (spell) text(has ? 'knows it' : can ? 'can learn' : '-', 234, y + 14, has ? DIM : can ? GREEN : DIM); else if (can) { const s = ITEMS[id].s, a = derive(c), b = derive({ ...c, eq: c.eq.map((e, k) => k == s ? id : e) }); if (c.eq[s] == id) text('worn', 234, y + 14, DIM); else { const ks = [['atk', 'Atk'], ['def', 'Def'], ['mag', 'Mag'], ['mdef', 'MDf'], ['agi', 'Agi']].filter(([k]) => a[k] != b[k]).slice(0, 2); ks.forEach(([k, n], r) => { const d = b[k] - a[k]; text(`${n} ${d > 0 ? '+' : ''}${d}`, 234, y + 14 + r * 11, d > 0 ? GREEN : RED); }); } } }); };
   let mode = 0;
@@ -133,8 +133,8 @@ export async function shop(G, F, kind, town) {
       const m = spell ? 0 : await choose(['Buy', 'Sell', 'Leave'], { x: 4, y: 28, w: 80, sel: mode }); if (m < 0 || m == 2) break; mode = m; let sel = 0;
       if (m == 0) for (;;) {
         const price = i => spell ? spellPrice(i) : ITEMS[i].p; let cur = 0;
-        const k = await choose(list.map(i => spell ? { t: SPELLS[i].n, r: price(i), off: G.gold < price(i), d: `Lv ${SPELLS[i].lv}, ${SPELLS[i].mp} MP. ${SPELLS[i].d}`, icon: (x, y) => drawIcon(isWhite(i) ? 15 : 16, x, y) } : { t: ITEMS[i].n, r: price(i), off: G.gold < price(i), d: itemDesc(i) + (ITEMS[i].s == null ? `  (have ${G.inv[i] || 0})` : ''), icon: (x, y) => drawIcon(ITEMS[i].i, x, y) }), { x: 4, y: 28, w: 194, max: 13, sel, extra: s => compat(list[s])() }); if (k < 0) break; sel = k; const id = list[k];
-        if (spell) { const q = await pickMember(G, { x: 130, title: 'Who learns ' + SPELLS[id].n + '?', ok: c => canLearn(c, id) && !c.sp.includes(id), info: c => c.sp.includes(id) ? ['knows it', DIM] : canLearn(c, id) ? ['can learn', GREEN] : ['cannot', RED] }); if (q >= 0) { G.gold -= price(id); G.party[q].sp.push(id); Audio.sfx('buy'); await toast(`${G.party[q].name} learned ${SPELLS[id].n}!`, 50); } continue; }
+        const k = await choose(list.map(i => spell ? { t: SPELLS[i].n, r: price(i), off: G.gold < price(i), d: `Tier ${SPELLS[i].lv}, ${SPELLS[i].mp} MP. ${SPELLS[i].d}`, icon: (x, y) => drawIcon(isWhite(i) ? 15 : 16, x, y) } : { t: ITEMS[i].n, r: price(i), off: G.gold < price(i), d: itemDesc(i) + (ITEMS[i].s == null ? `  (have ${G.inv[i] || 0})` : ''), icon: (x, y) => drawIcon(ITEMS[i].i, x, y) }), { x: 4, y: 28, w: 194, max: 13, sel, extra: s => compat(list[s])() }); if (k < 0) break; sel = k; const id = list[k];
+        if (spell) { const ok = c => canLearn(c, id) && !c.sp.includes(id), q = await pickMember(G, { x: 130, title: 'Who learns ' + SPELLS[id].n + '?', ok, sel: Math.max(0, G.party.findIndex(ok)), info: c => c.sp.includes(id) ? ['knows it', DIM] : canLearn(c, id) ? ['can learn', GREEN] : ['cannot', RED] }); if (q >= 0) { G.gold -= price(id); G.party[q].sp.push(id); Audio.sfx('buy'); await toast(`${G.party[q].name} learned ${SPELLS[id].n}!`); } continue; }
         let n = 1; if (ITEMS[id].s == null) { const mx = Math.min(99 - (G.inv[id] || 0), Math.floor(G.gold / price(id))); if (mx < 1) { Audio.sfx('error'); continue; } const c = [1, 5, 10].filter(q => q <= mx); if (c.length > 1) { const r = await choose(c.map(q => ({ t: 'Buy ' + q, r: q * price(id) })), { x: 60, y: 80, w: 120 }); if (r < 0) continue; n = c[r]; } }
         if ((G.inv[id] || 0) + n > 99) { Audio.sfx('error'); continue; }
         G.gold -= price(id) * n; G.inv[id] = (G.inv[id] || 0) + n; Audio.sfx('buy');

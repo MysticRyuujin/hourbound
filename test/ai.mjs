@@ -1,6 +1,6 @@
 // A simple but sensible party AI, shared by the simulator and the bot.
 import { SPELLS } from '../src/data.js';
-import { alive, maxHp, maxMp, mpCost, base } from '../src/core.js';
+import { alive, covered, skillOf, maxHp, maxMp, mpCost, base } from '../src/core.js';
 export function ai(b, conserve) {
   const L = b.party.filter(alive), foes = b.foes.filter(alive), hurt = [...L].sort((x, y) => x.hp / maxHp(x) - y.hp / maxHp(y));
   const total = foes.reduce((s, f) => s + f.hp, 0); let healed = 0, revd = 0;
@@ -20,6 +20,10 @@ export function ai(b, conserve) {
       const d = can.filter(i => ['dmg', 'drain'].includes(SPELLS[i].k) && (b.boss || !conserve || total > 60 && u.mp > maxMp(u) * .2)).map(i => { const s = SPELLS[i]; const n = s.t == 'E' ? foes.length : 1; const w = foes[0].ref; return [s.p * n * ((w.w || '').includes(s.el) && s.el ? 1.6 : (w.r || '').includes(s.el) && s.el ? .45 : 1), i]; }).sort((a, c) => c[0] - a[0])[0];
       if (d) return { k: 'magic', id: d[1], t: foes[0] };
     }
-    return { k: 'fight', t: foes.sort((x, y) => x.hp - y.hp)[0] };
+    const sk = skillOf(u), prey = foes.find(f => !f.robbed);
+    if (sk == 'steal' && prey && (b.boss ? b.round < 3 : foes.length == 1 && b.round == 0)) return { k: 'steal', t: prey };
+    if (sk == 'cover' && b.boss && u.hp > maxHp(u) * .6 && L.some(x => x != u && x.hp < maxHp(x) * .45)) return { k: 'cover' };
+    if (sk == 'focus' && b.boss && !u.st.focus) return { k: 'focus' };
+    return { k: 'fight', t: foes.sort((x, y) => covered(b, x) - covered(b, y) || x.hp - y.hp)[0] };
   });
 }

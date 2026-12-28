@@ -1,8 +1,8 @@
 // Battle scene: animates the event lists from core.js.
 import { g, IMG, VW, VH, win, text, tw, gauge, cursor, cell, monImg, whiten, cached, mk, GOLD, DIM, RED, GREEN, BLUE, WHITE, fill } from './gfx.js';
-import { push, pop, frame, wait, hit, held, takeTap, choose, tick, opt, shake, flush, fadeTo, say } from './ui.js';
-import { SPELLS, ITEMS, isWhite } from './data.js';
-import { newBattle, playRound, doRewind, alive, maxHp, maxMp, hourOf, HOURS, HOUR_TIP, mpCost, rewards, gainXp, base } from './core.js';
+import { push, pop, frame, wait, hit, nextKey, held, takeTap, choose, tick, opt, shake, flush, fadeTo, more, pressed } from './ui.js';
+import { SPELLS, ITEMS, CLASSES, SKILLS, isWhite } from './data.js';
+import { newBattle, playRound, doRewind, alive, maxHp, maxMp, hourOf, covered, skillOf, HEALS, HOURS, HOUR_TIP, mpCost, rewards, gainXp, base } from './core.js';
 import { Audio } from './audio.js';
 export const HCOL = ['#ff9a5c', '#ffe35c', '#ff9ec7', '#8aa2ff'];
 const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff', '#4a9ae8'], bolt: ['#fff', '#ffef70', '#b9a0ff'], holy: ['#fff', '#fff3b0', '#ffd674'], dark: ['#d890ff', '#7038b8', '#281048'], quake: ['#e8c890', '#a07848', '#604028'], wind: ['#fff', '#b8f0d0', '#70c8a0'], star: ['#fff', '#ffe890', '#ff9ec7'], heal: ['#fff', '#b8ffb0', '#58d878'], buff: ['#fff', '#9fd8ff', '#5c8cff'], debuff: ['#e0b0ff', '#a060d0', '#604080'], poison: ['#d8ff90', '#80c040', '#406020'], revive: ['#fff', '#ffe890', '#ffb050'], rewind: ['#fff', '#ffd674', '#c9a052'] };
@@ -12,13 +12,14 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back }); b.inv = G.inv;
   const parts = [], pops = [], seen = {}; let msg = '', msgT = 0, showDial = 1, menuFor = -1, targetSel = null, flash = 0, flashCol = '#fff', victory = false, dialA = 0;
   // Place the foes: big ones at the back, in columns from right to left.
-  const F = b.foes.map(u => ({ u, img: monImg(u.id), a: 1, dx: 0, white: 0, dead: 0 }));
-  { const o = [...F].sort((p, q) => p.img.height - q.img.height), cols = []; let c = null;
-    for (const f of o) { const h = f.img.height, cap = h > 90 ? 1 : h > 66 ? 1 : h > 50 ? 2 : F.length > 6 ? 4 : 3; if (!c || c.length >= c.cap || h > 66 != c[0].img.height > 66) cols.push(c = Object.assign([], { cap })); c.push(f); }
+  const F = b.foes.map(u => ({ u, img: monImg(u.id), a: 1, dx: 0, white: 0, dead: 0, hp: u.hp, step: 0 }));
+  { const o = [...F].sort((p, q) => !!p.u.rear - !!q.u.rear || p.img.height - q.img.height), cols = []; let c = null;
+    for (const f of o) { const h = f.img.height, cap = h > 90 ? 1 : h > 66 ? 1 : h > 50 ? 2 : F.length > 6 ? 4 : 3; if (!c || c.length >= c.cap || !!f.u.rear != !!c[0].u.rear || h > 66 != c[0].img.height > 66) cols.push(c = Object.assign([], { cap })); c.push(f); }
     const ws = cols.map(c => Math.max(...c.map(f => f.img.width)) + (c.length > 1 ? 14 : 4)), tot = ws.reduce((a, c) => a + c, 0), sq = Math.min(1, 212 / tot); let x = Math.min(214, 107 + tot * sq / 2);
     cols.forEach((c, i) => { const w = ws[i] * sq; c.forEach((f, k) => { const n = c.length; f.x = x - w / 2 + (n > 1 ? (k / (n - 1) - .5) * Math.max(16, Math.min(44, (212 - tot) / cols.length + 14)) : 0); f.y = n == 1 ? (f.img.height > 90 ? 134 : 124) : 97 + 35 * k / (n - 1) + (n == 2 ? 2 : 0); }); x -= w; }); F.sort((a, c) => a.u === c.u ? 0 : 0); }
   const P = b.party.map((u, i) => ({ u, x: 244 + i * 12, y: 95 + i * 13, dx: 0, pose: 0, white: 0, blink: 0, hp: u.hp, w: null }));
   const V = u => u.foe ? F.find(f => f.u == u) : P.find(p => p.u == u);
+  const hpCol = (v, m) => v < m * .3 ? '#ff7a50' : '#6fdc7a';
   const center = v => v.u.foe ? [v.x + v.dx, v.y - v.img.height / 2] : [v.x + v.dx + 12, v.y - 14];
   const spd = () => [1, 1.6, 2.6][opt.speed - 1 | 0] * (held('a') || held('run') ? 2.5 : 1);
   const pause = async n => { let t = 0; while (t < n) { await frame(); t += spd(); } };
@@ -47,7 +48,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
           if (v.w != null && pose == 2) cell2(IMG.weapons, v.w, X + 4, Y - 8, -1.2);
           cell(IMG.battlers, pose, v.u.cls, 24, 32, X, Y);
           if (v.w != null && pose == 3) cell2(IMG.weapons, v.w, X - 16, Y + 6, 0);
-          if (v.u.guard && alive(v.u)) { g.strokeStyle = 'rgba(159,216,255,.8)'; g.beginPath(); g.arc(X + 8, Y + 18, 14, 2, 4.3); g.stroke(); }
+          if ((v.u.guard || v.u.cover) && alive(v.u)) { g.strokeStyle = 'rgba(159,216,255,.8)'; g.beginPath(); g.arc(X + 8, Y + 18, 14, 2, 4.3); g.stroke(); }
           if (menuFor == P.indexOf(v)) { g.fillStyle = GOLD; const o = Math.floor(tick / 10) % 3; g.fillRect(X + 8, Y - 9 + o, 7, 2); g.fillRect(X + 9, Y - 7 + o, 5, 1); g.fillRect(X + 10, Y - 6 + o, 3, 1); g.fillRect(X + 11, Y - 5 + o, 1, 1); }
           if (alive(v.u)) stIcons(v.u, X + 12, Y - 4);
         }
@@ -58,9 +59,9 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       for (const q of pops) { const t = q.t, y = q.y - (t < 10 ? t * 1.6 : t < 18 ? 16 - (t - 10) * 1.2 : 6.4); if (/^\d+$/.test(q.s)) { g.save(); g.translate(Math.round(q.x), Math.round(y) - 6); g.scale(2, 2); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(q.s, a, c, '#10102c', .5); text(q.s, 0, 0, q.c, .5); g.restore(); } else { for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(q.s, q.x + a, y + c, '#10102c', .5); text(q.s, q.x, y, q.c, .5); } }
       // Panels
       win(0, 138, 116, 102); win(114, 138, 206, 102);
-      const names = {}; b.foes.filter(alive).forEach(f => { const k = f.n.replace(/ [A-I]$/, ''); names[k] = (names[k] || 0) + 1; });
-      if (menuFor < 0) Object.entries(names).slice(0, 6).forEach(([k, n], i) => { text(k, 9, 147 + i * 13); if (n > 1) text('x' + n, 108, 147 + i * 13, GOLD, 1); });
-      b.party.forEach((c, i) => { const Y = 146 + i * 23, m = maxHp(c), v = P[i], hp = Math.round(v.hp), low = hp < m * .3; if (menuFor == i) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(118, Y - 3, 198, 21); } text(c.name, 122, Y, !c.hp ? RED : menuFor == i ? GOLD : WHITE); text(hp, 224, Y, !hp ? RED : low ? '#ffc26e' : WHITE, 1); text('/' + m, 225, Y, DIM); gauge(186, Y + 11, 66, v.hp, m, low ? '#ff7a50' : '#6fdc7a'); const mm = maxMp(c); if (mm) { text(c.mp, 311, Y, BLUE, 1); text('MP', 262, Y, DIM); gauge(262, Y + 11, 49, c.mp, mm, '#5c9cff'); } const st = Object.keys(c.st)[0]; if (c.hp && st) text(st, 122, Y + 10, ['ward', 'haste'].includes(st) ? GREEN : '#d8a0ff'); if (!c.hp) text('fallen', 122, Y + 10, RED); });
+      const sel = u => targetSel?.some(v => v.u == u), up = F.filter(f => alive(f.u)), rh = Math.min(16, Math.floor(94 / (up.length || 1)));
+      up.forEach((f, i) => { const Y = 143 + i * rh; if (sel(f.u)) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(4, Y - 2, 108, rh); } text(f.u.n, 9, Y, sel(f.u) ? GOLD : covered(b, f.u) ? '#a9b2ea' : WHITE); gauge(9, Y + 10, 98, f.hp, f.u.mhp, hpCol(f.hp, f.u.mhp)); });
+      b.party.forEach((c, i) => { const Y = 146 + i * 23, m = maxHp(c), v = P[i], hp = Math.round(v.hp), low = hp < m * .3; const on = targetSel ? sel(c) : menuFor == i; if (on) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(118, Y - 3, 198, 21); } text(c.name, 122, Y, on ? GOLD : !c.hp ? RED : WHITE); text(hp, 224, Y, !hp ? RED : low ? '#ffc26e' : WHITE, 1); text('/' + m, 225, Y, DIM); gauge(186, Y + 11, 66, v.hp, m, hpCol(v.hp, m)); const mm = maxMp(c); if (mm) { text(c.mp, 311, Y, BLUE, 1); text('MP', 262, Y, DIM); gauge(262, Y + 11, 49, c.mp, mm, '#5c9cff'); } const st = Object.keys(c.st)[0]; if (c.hp && st) text(st, 122, Y + 10, ['ward', 'haste', 'focus'].includes(st) ? GREEN : '#d8a0ff'); if (!c.hp) text('fallen', 122, Y + 10, RED); });
       if (showDial) dial();
       if (msg && msgT > 0) { const w = Math.max(90, tw(msg) + 24); win((VW - w) / 2, 3, w, 19); text(msg, VW / 2, 9, undefined, .5); }
     },
@@ -69,12 +70,13 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       for (const q of parts) { q.t += Math.min(1.7, s * .8); if (q.t > 0) { q.x += q.vx || 0; q.y += q.vy || 0; q.vy += q.g || 0; } } for (let i = parts.length; i--;) if (parts[i].t > parts[i].life) parts.splice(i, 1);
       for (const q of pops) q.t += Math.min(1.6, s * .7); while (pops.length && pops[0].t > 42) pops.shift();
       for (const v of [...F, ...P]) { v.white -= s; v.blink -= s; } flash -= .05 * s; if (msgT > 0) msgT -= s;
-      for (const p of P) p.hp += Math.abs(p.u.hp - p.hp) < 1 ? p.u.hp - p.hp : (p.u.hp - p.hp) * .18;
+      for (const f of F) { const d = covered(b, f.u) || !f.u.rear ? -1 : 1; if (d > 0 ? f.step < 16 : f.step > 0) { f.step += d; f.x += d; } } // The back row steps up when the front falls.
+      for (const p of [...P, ...F]) p.hp += Math.abs(p.u.hp - p.hp) < 1 ? p.u.hp - p.hp : (p.u.hp - p.hp) * .18;
       const h = b.hours.length ? (b.round % b.hours.length) : 0; const goal = b.hours.length ? b.hours[h] * Math.PI / 2 : -Math.PI / 2; let d = goal - dialA; d = Math.atan2(Math.sin(d), Math.cos(d)); dialA += d * .15;
     },
   });
   function cell2(img, i, x, y, r) { if (!img) return; g.save(); g.translate(x + 12, y + 12); g.rotate(-r); g.drawImage(img, i * 24, 0, 24, 24, -12, -12, 24, 24); g.restore(); }
-  function stIcons(u, x, y) { const k = Object.keys(u.st); if (!k.length) return; const s = k[Math.floor(tick / 50) % k.length], c = { poison: '#a8e060', blind: '#888', mute: '#d8a0ff', sleep: '#9fd8ff', slow: '#c09060', stop: '#7088ff', ward: '#ffd674', haste: '#ff8a5c' }[s]; const q = { poison: '%', blind: '~', mute: 'x', sleep: 'z', slow: '-', stop: 'II', ward: '+', haste: '>>' }[s]; text(q, x, y - (s == 'sleep' ? tick / 12 % 4 : 0), c, .5); }
+  function stIcons(u, x, y) { const k = Object.keys(u.st); if (!k.length) return; const s = k[Math.floor(tick / 50) % k.length], c = { poison: '#a8e060', blind: '#888', mute: '#d8a0ff', sleep: '#9fd8ff', slow: '#c09060', stop: '#7088ff', ward: '#ffd674', haste: '#ff8a5c', focus: '#ffd674' }[s]; const q = { poison: '%', blind: '~', mute: 'x', sleep: 'z', slow: '-', stop: 'II', ward: '+', haste: '>>', focus: '*' }[s]; text(q, x, y - (s == 'sleep' ? tick / 12 % 4 : 0), c, .5); }
   function dial() {
     const x = 302, y = 19, h = hourOf(b); g.fillStyle = '#07081a'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); g.fillStyle = '#c9a052'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#1b1e4a'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, on = b.hours.includes(i); g.fillStyle = on ? HCOL[i] : '#3a3d66'; g.beginPath(); g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, i == h ? 3.4 : 2.2, 0, 7); g.fill(); }
@@ -114,7 +116,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     Audio.sfx(a == 'star' ? 'boom' : a == 'rewind' ? 'bell' : a);
   }
   const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
-  const STN = { poison: 'Poisoned!', blind: 'Blinded!', mute: 'Silenced!', sleep: 'Asleep!', slow: 'Slowed!', stop: 'Stopped!', ward: 'Defence up!', haste: 'Hastened!' };
+  const STN = { poison: 'Poisoned!', blind: 'Blinded!', mute: 'Silenced!', sleep: 'Asleep!', slow: 'Slowed!', stop: 'Stopped!', ward: 'Defence up!', haste: 'Hastened!', focus: 'Focused!' };
   async function play(ev) {
     let actor = null, first = true;
     for (const e of ev) {
@@ -131,7 +133,9 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       } else if (e.e == 'heal') { if (e.v) popn(v, e.v, GREEN); await pause(6); }
       else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }
       else if (e.e == 'miss') { popn(v, 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
-      else if (e.e == 'st') { if (!e.off) { popn(v, STN[e.st], ['ward', 'haste'].includes(e.st) ? '#9fd8ff' : '#e0b0ff'); await pause(9); } }
+      else if (e.e == 'st') { if (!e.off) { popn(v, STN[e.st], ['ward', 'haste', 'focus'].includes(e.st) ? '#9fd8ff' : '#e0b0ff'); await pause(9); } }
+      else if (e.e == 'cover') { popn(v, 'Cover!', '#9fd8ff'); await pause(8); }
+      else if (e.e == 'steal') { Audio.sfx('buy'); msg = e.m; msgT = 60; await pause(30); }
       else if (e.e == 'cure') { popn(v, 'Cured', GREEN); await pause(8); }
       else if (e.e == 'rev') { popn(v, 'Awake!', GOLD); await pause(12); }
       else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
@@ -143,15 +147,24 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     if (actor) { await pause(6); if (actor.w != null) actor.w = null; actor.pose = 0; const n = Math.round(Math.abs(actor.dx) / 3); for (let i = 0; i < n && !b.fled; i++) { actor.dx += actor.dx > 0 ? -Math.min(3, actor.dx) : Math.min(3, -actor.dx); await pause(1); } if (!b.fled) actor.dx = 0; }
     await pause(6);
   }
-  async function pickTarget(foes, all, def) {
-    const list = foes ? F.filter(f => alive(f.u)).sort((a, c) => c.x - a.x || a.y - c.y) : P; if (all) { targetSel = foes ? list : P.filter(p => alive(p.u)); }
-    let i = Math.max(0, def ? list.findIndex(v => v.u == def) : 0); flush();
+  // heals: healing may also be aimed at the undead. Left and right then change sides.
+  async function pickTarget(foes, all, def, heals) {
+    const undead = heals ? F.filter(f => alive(f.u) && f.u.ref.un) : [], side = () => foes ? heals ? undead : F.filter(f => alive(f.u)) : P;
+    let list = side(), i = list.findIndex(v => v.u == def); if (i < 0) i = Math.max(0, list.findIndex(v => !covered(b, v.u))); flush();
+    const next = (axis, d) => { const o = [...list].sort((a, c) => center(a)[axis] - center(c)[axis] || center(a)[1 - axis] - center(c)[1 - axis]); i = list.indexOf(o[(o.indexOf(list[i]) + d + o.length) % o.length]); Audio.sfx('cursor'); };
     try {
       for (;;) {
-        if (!all) targetSel = [list[i]]; msg = all ? (foes ? 'All foes' : 'Whole party') : list[i].u.name || list[i].u.n; msgT = 9; await frame();
-        const t = takeTap(); if (t) { const q = [...list].map(v => { const [x, y] = center(v); return [Math.hypot(x - t[0], (y - t[1]) * .8), v]; }).sort((a, c) => a[0] - c[0])[0]; if (t[1] > 138) { if (!foes && t[0] > 114) { const k = Math.floor((t[1] - 143) / 23); if (P[k]) return P[k].u; } return null; } if (q[0] < 70) { Audio.sfx('confirm'); return q[1].u; } }
-        if (!all && (hit('up') || hit(foes ? 'right' : 'left'))) { i = (i + list.length - 1) % list.length; Audio.sfx('cursor'); } if (!all && (hit('down') || hit(foes ? 'left' : 'right'))) { i = (i + 1) % list.length; Audio.sfx('cursor'); }
-        if (hit('a')) { Audio.sfx('confirm'); return list[i].u; } if (hit('b')) { Audio.sfx('cancel'); return null; }
+        const u = list[i].u; targetSel = all ? list.filter(v => alive(v.u)) : [list[i]];
+        msg = (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : undead.length && !foes ? '   < undead' : ''); msgT = 9; await frame();
+        const t = takeTap(); if (t) {
+          if (t[1] > 138) { const k = Math.floor((t[1] - 143) / 23); if ((heals || !foes) && t[0] > 114 && P[k]) return P[k].u; return null; }
+          const q = [...list, ...foes ? heals ? P : [] : undead].map(v => { const [x, y] = center(v); return [Math.hypot(x - t[0], (y - t[1]) * .8), v]; }).sort((a, c) => a[0] - c[0])[0]; if (q[0] < 70) { Audio.sfx('confirm'); return q[1].u; }
+        }
+        const k = nextKey(), l = k == 'left', r = k == 'right';
+        if (heals) { if (l && !foes || r && foes) { if (undead.length) { foes = !foes; list = side(); i = foes ? 0 : Math.max(0, P.findIndex(v => v.u == def)); Audio.sfx('cursor'); } else Audio.sfx('error'); continue; } }
+        else if (!all && (l || r)) next(0, l ? -1 : 1);
+        if (!all) { if (k == 'up') next(1, -1); if (k == 'down') next(1, 1); }
+        if (k == 'a') { Audio.sfx('confirm'); return u; } if (k == 'b') { Audio.sfx('cancel'); return null; }
       }
     } finally { targetSel = null; msgT = 0; }
   }
@@ -159,20 +172,22 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   async function command(c, i) {
     const mem = c.mem ||= {};
     for (;;) {
-      menuFor = i; const rows = [{ t: 'Fight' }, { t: 'Magic', off: !c.sp.length || !!c.st.mute }, { t: 'Item' }, { t: 'Guard' }, { t: 'Flee', off: boss }];
-      if (b.rewind) rows.push({ t: 'Rewind', off: !b.snap, c: b.snap ? GOLD : undefined });
-      const r = await choose(rows, { x: 0, y: 138, w: 116, rowH: 15, max: 6, sel: mem.c || 0 }); if (r < 0) return null;
-      mem.c = r < 4 ? r : 0;
-      if (r == 0) { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null); if (t) { mem.t = t; return { k: 'fight', t }; } }
-      else if (r == 1) {
+      menuFor = i; const sk = skillOf(c), mage = CLASSES[c.cls].w || CLASSES[c.cls].b, rows = [{ t: 'Fight', k: 'fight' }];
+      if (sk) rows.push({ t: SKILLS[sk].n, k: sk, off: sk == 'focus' && !!c.st.focus, tip: SKILLS[sk].d }); if (mage) rows.push({ t: 'Magic', k: 'magic', off: !c.sp.length || !!c.st.mute });
+      rows.push({ t: 'Item', k: 'item' }, { t: 'Guard', k: 'guard' }, { t: 'Flee', k: 'flee', off: boss });
+      if (b.rewind) rows.push({ t: 'Rewind', k: 'rewind', off: !b.snap, c: b.snap ? GOLD : undefined });
+      const n = await choose(rows, { x: 0, y: 138, w: 116, rowH: Math.floor(91 / rows.length), max: 7, wrap: false, sel: mem.c || 0, onSel: i => { msg = rows[i].tip || ''; msgT = msg ? 1e9 : 0; } }); msgT = 0; if (n < 0) return null;
+      const r = rows[n].k; mem.c = ['flee', 'rewind', 'steal', 'focus'].includes(r) ? 0 : n;
+      if (r == 'fight' || r == 'steal') { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null); if (t) { mem.t = t; return { k: r, t }; } }
+      else if (r == 'magic') {
         const sp = c.sp.filter(s => SPELLS[s].k != 'exit').sort((a, d) => a - d), hr = hourOf(b) == 3;
         const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(isWhite(s) ? 15 : 16, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });
-        if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : c); if (t && !fits(s, t)) continue; if (t) return { k: 'magic', id: sp[k], t }; }
-      } else if (r == 2) {
+        if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : c, HEALS.includes(s.k)); if (t && !fits(s, t)) continue; if (t) return { k: 'magic', id: sp[k], t }; }
+      } else if (r == 'item') {
         const it = Object.keys(G.inv).map(Number).filter(k => k < 50 && !['tent', 'exit', 'repel', boss && 'smoke'].includes(ITEMS[k].u.k)); if (!it.length) { Audio.sfx('error'); continue; }
         const k = await choose(it.map(s => ({ t: ITEMS[s].n, r: G.inv[s], d: ITEMS[s].d, icon: (x, y) => drawIcon(ITEMS[s].i, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13 });
-        if (k >= 0) { const s = ITEMS[it[k]].u; if (s.t == 'x') return { k: 'item', id: it[k] }; const t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), c); if (t && !fits(s, t)) continue; if (t) return { k: 'item', id: it[k], t }; }
-      } else if (r == 3) return { k: 'guard' }; else if (r == 4) return { k: 'flee' }; else if (r == 5) return { k: 'rewind' };
+        if (k >= 0) { const s = ITEMS[it[k]].u; if (s.t == 'x') return { k: 'item', id: it[k] }; const t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), c, HEALS.includes(s.k)); if (t && !fits(s, t)) continue; if (t) return { k: 'item', id: it[k], t }; }
+      } else return { k: r };
     }
   }
   async function rewindFx() { msg = 'The watches turn back!'; msgT = 90; flash = .8; flashCol = '#ffd674'; Audio.sfx('bell'); for (let i = 0; i < 8; i++) parts.push({ k: 'hand', x: 160, y: 70, s: 110 - i * 12, o: i * .8, c: i % 2 ? '#ffd674' : '#fff', t: 0, life: 46 }); await pause(24); doRewind(b); F.forEach(f => { if (alive(f.u)) { f.dead = 0; f.a = 1; } }); P.forEach(p => { p.pose = 0; p.dx = 0; }); await pause(26); }
@@ -183,7 +198,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   let result = null;
   while (!result) {
     let cmds = [];
-    if (window.__ai) cmds = window.__ai(b); else if (b.back != -1) for (let i = 0; i < 4;) {
+    if (window.__ai) cmds = await window.__ai(b); else if (b.back != -1) for (let i = 0; i < 4;) {
       const c = b.party[i]; if (!alive(c) || c.st.sleep || c.st.stop) { cmds[i] = null; i++; continue; }
       const r = await command(c, i);
       if (!r) { let j = i - 1; while (j >= 0 && !cmds[j]) j--; if (j >= 0) i = j; continue; }
@@ -203,13 +218,14 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   if (result == 'win') {
     victory = true; P.forEach(p => { p.dx = 0; }); showDial = 0; const { xp, g: gold } = rewards(b); const live = b.party.filter(alive), each = xp;
     Audio.jingle('victory'); await wait(20); G.gold += gold; const ups = [];
-    for (const c of live) { const o = c.lv, h = maxHp(c), m = maxMp(c); if (gainXp(c, each)) ups.push([c, o, h, m]); }
+    for (const c of live) { const h = maxHp(c), m = maxMp(c); if (gainXp(c, each)) ups.push([c, h, m]); }
     const drop = !boss && Math.random() < .14 ? [1, 1, 5, 9, 4, 6][Math.floor(Math.random() * 6)] : 0; if (drop) G.inv[drop] = Math.min(99, (G.inv[drop] || 0) + 1);
-    const box = async (ls, n) => { const l = push({ draw() { const h = 14 + ls.length * 12; win(50, 24, 220, h); ls.forEach((t, i) => text(t, VW / 2, 33 + i * 12, i ? undefined : GOLD, .5)); } }); flush(); for (let i = 0; i < n; i++) { await frame(); if (i > 8 && (hit('a') || hit('b') || takeTap())) break; } pop(l); };
-    await box(['Victory!', `${each} experience each`, `${gold} gold`, ...(drop ? [`Found: ${ITEMS[drop].n}`] : [])], boss ? 400 : 200);
-    if (ups.length) { Audio.sfx('buff'); for (const [c, o, h, m] of ups) await box([`${c.name} reached level ${c.lv}!`, `HP +${maxHp(c) - h}` + (maxMp(c) > m ? `   MP +${maxMp(c) - m}` : '')], 160); }
+    const box = async (ls, guard) => { const l = push({ draw() { const h = 14 + ls.length * 12; win(50, 24, 220, h); ls.forEach((t, i) => text(t, VW / 2, 33 + i * 12, i ? undefined : GOLD, .5)); more(257, 18 + h); } }); await pressed(guard); pop(l); };
+    await box(['Victory!', `${each} experience ${live.length < 4 ? 'per survivor' : 'each'}`, `${gold} gold`, ...(drop ? [`Found: ${ITEMS[drop].n}`] : [])], boss ? 30 : 10);
+    if (ups.length) { Audio.sfx('buff'); await box(['Level up!', ...ups.map(([c, h, m]) => `${c.name}: Lv ${c.lv}  HP +${maxHp(c) - h}` + (maxMp(c) > m ? `  MP +${maxMp(c) - m}` : ''))], 15); }
   } else if (result == 'lose') { Audio.music('gameover'); await wait(60); }
-  b.party.forEach(c => { const k = c.st.poison; c.st = k && alive(c) ? { poison: k } : {}; delete c.d; delete c.mem; c.guard = 0; });
+  b.party.forEach(c => { const k = c.st.poison; c.st = k && alive(c) ? { poison: k } : {}; delete c.d; delete c.mem; c.guard = c.cover = 0; });
+  if (result != 'lose') G.gold += b.stolen;
   await fadeTo(1, 16); pop(layer);
   return result;
 }

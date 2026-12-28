@@ -1,0 +1,7 @@
+// Runs player.mjs in a sandboxed browser and takes commands through files in a folder: in.txt, out.txt.
+import { boot } from './harness.mjs'; import { execFileSync } from 'node:child_process'; import { readFileSync, writeFileSync, existsSync, renameSync, unlinkSync } from 'node:fs';
+const dir = process.argv[2], letters = process.argv[3] ? JSON.parse(readFileSync(process.argv[3], 'utf8')) : {}; const T = await boot(); await T.page.mouse.click(480, 300);
+const src = execFileSync('bun', ['build', new URL('./player.mjs', import.meta.url).pathname, '--target=browser', '--format=iife'], { maxBuffer: 1e9 }).toString();
+await T.f.evaluate(l => { window.__letters = l; window.__hand = 1; }, letters); await T.f.evaluate(src); console.log('ready ' + dir);
+for (;;) { await new Promise(r => setTimeout(r, 40)); if (existsSync(dir + '/stop')) break; if (!existsSync(dir + '/in.txt')) continue; const c = readFileSync(dir + '/in.txt', 'utf8').trim(); unlinkSync(dir + '/in.txt'); let o; try { o = c.startsWith('shot') ? (await T.f.evaluate(() => window.__U.start.draw()), await T.shot(dir + '/shot.png'), 'saved shot.png') : await T.f.evaluate(c => window.__cmd(c), c); } catch (e) { o = 'ERROR ' + e.message.slice(0, 400); } if (T.errors.length) o += '\nPAGE ERRORS ' + T.errors.splice(0).join('\n').slice(0, 600); writeFileSync(dir + '/out.tmp', o + '\n'); renameSync(dir + '/out.tmp', dir + '/out.txt'); }
+await T.end(); process.exit(0);

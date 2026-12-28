@@ -1,15 +1,21 @@
 // Classes: base stats at level 1 and growth per level.
 export const STATS = ['str', 'agi', 'mag', 'vit'];
 export const CLASSES = [
-  { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, d: 'Heavy arms and armour. Guards the frail.', eq: [100, 200, 0] },
-  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.3], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, d: 'Acts first, strikes vital spots, flees well.', eq: [101, 201, 0] },
-  { n: 'Monk', hp: [36, 14], mp: [0, 0], str: [9, 1.5], agi: [9, 1], mag: [3, .4], vit: [9, 1.2], w: 0, b: 0, d: 'Fists grow with each level. Strikes twice.', eq: [0, 201, 0] },
+  { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, sk: 'cover', d: 'Heavy arms. Covers allies from weapons.', eq: [100, 200, 0] },
+  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.3], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast and sharp. Steals, and shoots bows.', eq: [101, 201, 0] },
+  { n: 'Monk', hp: [36, 14], mp: [0, 0], str: [9, 1.5], agi: [9, 1], mag: [3, .4], vit: [9, 1.2], w: 0, b: 0, sk: 'focus', d: 'Strikes twice. Focus powers up the next Fight.', eq: [0, 201, 0] },
   { n: 'Cleric', hp: [30, 10], mp: [12, 3.4], str: [6, .9], agi: [6, .8], mag: [9, 1.2], vit: [7, .9], w: 6, b: 0, d: 'White magic: heals, wards, and holy light.', eq: [102, 201, 0], sp: [0] },
   { n: 'Mage', hp: [24, 8], mp: [14, 3.8], str: [4, .5], agi: [7, .9], mag: [11, 1.5], vit: [5, .7], w: 0, b: 6, d: 'Black magic: fire, ice, storm, and sleep.', eq: [103, 202, 0], sp: [20] },
   { n: 'Spellblade', hp: [32, 11], mp: [8, 2.3], str: [8, 1.2], agi: [8, 1], mag: [7, 1], vit: [7, 1], w: 4, b: 4, d: 'Sword plus both magics, but master of none.', eq: [100, 201, 0], sp: [0] },
   { n: 'Vanguard', w: 3, b: 0 }, { n: 'Nightblade', w: 0, b: 3 }, { n: 'Ascetic', w: 0, b: 0 },
   { n: 'Hierophant', w: 8, b: 0 }, { n: 'Archmage', w: 0, b: 8 }, { n: 'Runeblade', w: 6, b: 6 },
 ];
+// Free commands of the classes without early magic.
+export const SKILLS = {
+  cover: { n: 'Cover', d: 'Take weapon blows meant for allies' },
+  steal: { n: 'Steal', d: 'Take gold or an item, once per foe' },
+  focus: { n: 'Focus', d: 'The next Fight cannot miss, and hits hard' },
+};
 // Total experience needed to reach level l.
 export const expFor = l => l < 2 ? 0 : Math.floor(14 * Math.pow(l - 1, 2.35) + 12 * (l - 1));
 export const MAXLV = 50;
@@ -141,27 +147,27 @@ const m = (id, n, s, lv, hp, a, d, g, x = {}) => MON[id] = { n, s, lv, hp, a, d,
 const ab = (...l) => l.map(([c, k]) => [c, AB[k]]);
 m('slime', 'Cogslime', 'slime', 1, 1, .8, .8, .5, { w: 'f' }); m('imp', 'Imp', 'imp', 1, .8, 1, .7, 1.1); m('rat', 'Key Rat', 'rat', 2, .9, 1, .7, 1.2); m('wolf', 'Wolf', 'wolf', 3, 1, 1.1, .8, 1.3);
 m('bat', 'Bat', 'bat', 3, .7, .9, .6, 1.7, { w: 'b' }); m('skeleton', 'Skeleton', 'skeleton', 4, 1.1, 1.05, 1, .8, { w: 'hf', r: 'd', un: 1 }); m('fungus', 'Shrieker', 'fungus', 4, 1.1, .8, .9, .4, { w: 'f', ab: ab([.35, 'sleepgas']) }); m('bandit', 'Bandit', 'bandit', 5, 1, 1.1, .9, 1.2);
-m('cultist', 'Hour Cultist', 'cultist', 5, .9, .8, .7, .9, { ab: ab([.5, 'ember']) }); m('armor', 'Hollow Plate', 'armor', 6, 1.4, 1.1, 1.5, .6, { w: 'b', un: 1 });
+m('cultist', 'Hour Cultist', 'cultist', 5, .9, .8, .7, .9, { rear: 1, ab: ab([.5, 'ember']) }); m('armor', 'Hollow Plate', 'armor', 6, 1.4, 1.1, 1.5, .6, { w: 'b', un: 1 });
 m('pirate', 'Pirate', 'pirate', 5, 1, 1, .9, 1); m('crab', 'Reef Crab', 'crab', 7, 1, 1.05, 1.7, .6, { w: 'b' }); m('piranha', 'Finjaw', 'piranha', 7, .8, 1.15, .7, 1.5, { w: 'b' }); m('shark', 'Sharkman', 'shark', 9, 1.6, 1.15, 1, 1, { w: 'b' });
 m('spider', 'Spider', 'spider', 7, .9, 1.05, .9, 1.2, { ab: ab([.35, 'bite']) }); m('cobra', 'Cobra', 'cobra', 8, .9, 1.1, .8, 1.3, { ab: ab([.4, 'bite']) }); m('toad', 'Bog Toad', 'toad', 8, 1.3, .95, .9, .6, { w: 'i' }); m('ghoul', 'Ghoul', 'ghoul', 9, 1.7, 1.1, .8, .5, { w: 'fh', r: 'd', un: 1, ab: ab([.25, 'bite']) }); m('ogre', 'Ogre', 'ogre', 9, 2, 1.25, .9, .6, { ab: ab([.2, 'crush']) }); m('lizardman', 'Lizardman', 'lizardman', 9, 1.4, 1.1, 1.1, 1, { w: 'i' });
-m('wisp', 'Grave Wisp', 'wisp', 12, .7, .8, 1.2, 1.6, { w: 'ih', r: 'fd', un: 1, ab: ab([.6, 'ember']) }); m('mummy', 'Tapebound', 'mummy', 13, 1.7, 1.15, 1, .5, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'slow']) }); m('wraith', 'Wraith', 'wraith', 14, 1.2, 1, 1.1, 1.2, { w: 'fh', r: 'di', un: 1, ab: ab([.35, 'leech'], [.15, 'wail']) }); m('treant', 'Gallows Tree', 'treant', 13, 2.2, 1.15, 1.2, .3, { w: 'f', r: 'e', ab: ab([.2, 'crush']) }); m('harpy', 'Harpy', 'harpy', 12, 1.1, 1.05, .8, 1.6, { w: 'b', ab: ab([.25, 'gust']) }); m('bonelord', 'Bone Knight', 'skeleton', 14, 1.3, 1.2, 1.2, .9, { h: [200, 1, .9], w: 'h', r: 'd', un: 1 }); m('direwolf', 'Dusk Wolf', 'wolf', 12, 1.1, 1.2, .9, 1.4, { h: [230, 1.2, .8] });
+m('wisp', 'Grave Wisp', 'wisp', 12, .7, .8, 1.2, 1.6, { rear: 1, w: 'ih', r: 'fd', un: 1, ab: ab([.6, 'ember']) }); m('mummy', 'Tapebound', 'mummy', 13, 1.7, 1.15, 1, .5, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'slow']) }); m('wraith', 'Wraith', 'wraith', 14, 1.2, 1, 1.1, 1.2, { w: 'fh', r: 'di', un: 1, ab: ab([.35, 'leech'], [.15, 'wail']) }); m('treant', 'Gallows Tree', 'treant', 13, 2.2, 1.15, 1.2, .3, { w: 'f', r: 'e', ab: ab([.2, 'crush']) }); m('harpy', 'Harpy', 'harpy', 12, 1.1, 1.05, .8, 1.6, { rear: 1, w: 'b', ab: ab([.25, 'gust']) }); m('bonelord', 'Bone Knight', 'skeleton', 14, 1.3, 1.2, 1.2, .9, { h: [200, 1, .9], w: 'h', r: 'd', un: 1 }); m('direwolf', 'Dusk Wolf', 'wolf', 12, 1.1, 1.2, .9, 1.4, { h: [230, 1.2, .8] });
 m('scorpion', 'Scorpion', 'scorpion', 15, 1.1, 1.15, 1.5, 1, { w: 'i', ab: ab([.35, 'bite']) }); m('salamander', 'Salamander', 'salamander', 17, 1.4, 1.15, 1, 1, { w: 'i', r: 'f', ab: ab([.35, 'ember'], [.1, 'flame']) }); m('fireslime', 'Magma Slime', 'slime', 16, 1.3, 1, 1.2, .5, { h: [250, 1.6, 1], w: 'i', r: 'f' }); m('elemental', 'Pyre Lord', 'elemental', 18, 2.6, 1.2, 1.1, .9, { w: 'i', r: 'f', ab: ab([.3, 'flame']) }); m('minotaur', 'Minotaur', 'minotaur', 17, 2, 1.3, 1, .8, { ab: ab([.25, 'crush']) }); m('chimera', 'Chimera', 'chimera', 19, 2.6, 1.15, 1, 1.1, { w: 'b', ab: ab([.25, 'flame']) }); m('embat', 'Cinder Bat', 'bat', 16, .8, 1.05, .7, 1.8, { h: [340, 2, 1], w: 'i', r: 'f' });
-m('yeti', 'Yeti', 'yeti', 20, 2, 1.25, 1, .8, { w: 'f', r: 'i', ab: ab([.2, 'crush']) }); m('icewolf', 'Winter Wolf', 'wolf', 19, 1.1, 1.15, .9, 1.4, { h: [190, .7, 1.4], w: 'f', r: 'i', ab: ab([.2, 'icicle']) }); m('frostwisp', 'Snow Wisp', 'wisp', 20, .8, .8, 1.2, 1.6, { h: [180, 1, 1.1], w: 'f', r: 'i', ab: ab([.6, 'icicle']) }); m('giant', 'Rime Giant', 'giant', 22, 3.2, 1.3, 1.1, .5, { w: 'f', r: 'i', ab: ab([.25, 'crush']) }); m('icearmor', 'Frozen Plate', 'armor', 21, 1.6, 1.15, 1.7, .6, { h: [190, 1, 1.3], w: 'fb', r: 'i', un: 1 });
-m('worm', 'Sand Maw', 'worm', 21, 2.4, 1.25, .9, .7, { w: 'i', r: 'e', ab: ab([.2, 'quake']) }); m('cockatrice', 'Cockatrice', 'cockatrice', 22, 1.3, 1.1, 1, 1.4, { ab: ab([.3, 'stone']) }); m('sphinx', 'Sphinx', 'sphinx', 24, 2.8, 1.15, 1.1, 1.1, { ab: ab([.25, 'gust'], [.2, 'slow']) }); m('wyvern', 'Wyvern', 'wyvern', 23, 2.4, 1.2, 1, 1.5, { w: 'b', ab: ab([.25, 'gust']) }); m('golem', 'Golem', 'golem', 23, 2.6, 1.3, 1.6, .3, { w: 'i', r: 'fbd' }); m('eye', 'Dial Eye', 'eye', 24, 1.5, .9, 1.1, 1.2, { ab: ab([.25, 'stone'], [.3, 'curse'], [.15, 'slow']) });
-m('drowned', 'Drowned One', 'ghoul', 25, 1.8, 1.15, 1, .7, { h: [100, 1, 1.1], w: 'bh', r: 'id', un: 1, ab: ab([.2, 'wail']) }); m('deepshark', 'Abyss Shark', 'shark', 26, 1.8, 1.25, 1.1, 1.2, { h: [320, 1.1, .8], w: 'b', r: 'i' }); m('hydra', 'Hydra', 'hydra', 27, 3.4, 1.2, 1.1, .9, { w: 'b', r: 'i', ab: ab([.3, 'tide'], [.2, 'sweep']) }); m('kingcrab', 'King Crab', 'crab', 25, 1.5, 1.2, 2, .7, { h: [170, 1, 1], w: 'b', r: 'i' }); m('siren', 'Siren', 'harpy', 26, 1.4, 1, 1, 1.5, { h: [140, 1, 1.1], w: 'b', r: 'i', ab: ab([.25, 'sleepgas'], [.35, 'icicle']) });
-m('sentry', 'Brass Sentry', 'sentry', 28, 1.8, 1.2, 1.5, .9, { w: 'b', ab: ab([.25, 'shock']) }); m('juggernaut', 'Juggernaut', 'juggernaut', 30, 3.6, 1.3, 1.5, .5, { w: 'b', ab: ab([.25, 'sweep'], [.2, 'bolt']) }); m('hourpriest', 'Hour Prelate', 'cultist', 29, 1.4, .9, 1, 1.1, { h: [160, 1, .9], ab: ab([.3, 'bolt'], [.3, 'curse'], [.2, 'mend']) }); m('nighteye', 'Star Eye', 'eye', 29, 1.6, 1, 1.1, 1.3, { h: [90, 1.2, .9], ab: ab([.25, 'dark'], [.25, 'stone']) }); m('dragon', 'Red Dragon', 'dragon', 31, 4, 1.3, 1.2, 1, { w: 'i', r: 'f', ab: ab([.35, 'flame']) }); m('frostdragon', 'White Dragon', 'dragon', 31, 4, 1.3, 1.2, 1, { h: [190, .5, 1.5], w: 'f', r: 'i', ab: ab([.35, 'frost']) });
+m('yeti', 'Yeti', 'yeti', 20, 2, 1.25, 1, .8, { w: 'f', r: 'i', ab: ab([.2, 'crush']) }); m('icewolf', 'Winter Wolf', 'wolf', 19, 1.1, 1.15, .9, 1.4, { h: [190, .7, 1.4], w: 'f', r: 'i', ab: ab([.2, 'icicle']) }); m('frostwisp', 'Snow Wisp', 'wisp', 20, .8, .8, 1.2, 1.6, { rear: 1, h: [180, 1, 1.1], w: 'f', r: 'i', ab: ab([.6, 'icicle']) }); m('giant', 'Rime Giant', 'giant', 22, 3.2, 1.3, 1.1, .5, { w: 'f', r: 'i', ab: ab([.25, 'crush']) }); m('icearmor', 'Frozen Plate', 'armor', 21, 1.6, 1.15, 1.7, .6, { h: [190, 1, 1.3], w: 'fb', r: 'i', un: 1 });
+m('worm', 'Sand Maw', 'worm', 21, 2.4, 1.25, .9, .7, { w: 'i', r: 'e', ab: ab([.2, 'quake']) }); m('cockatrice', 'Cockatrice', 'cockatrice', 22, 1.3, 1.1, 1, 1.4, { ab: ab([.3, 'stone']) }); m('sphinx', 'Sphinx', 'sphinx', 24, 2.8, 1.15, 1.1, 1.1, { ab: ab([.25, 'gust'], [.2, 'slow']) }); m('wyvern', 'Wyvern', 'wyvern', 23, 2.4, 1.2, 1, 1.5, { w: 'b', ab: ab([.25, 'gust']) }); m('golem', 'Golem', 'golem', 23, 2.6, 1.3, 1.6, .3, { w: 'i', r: 'fbd' }); m('eye', 'Dial Eye', 'eye', 24, 1.5, .9, 1.1, 1.2, { rear: 1, ab: ab([.25, 'stone'], [.3, 'curse'], [.15, 'slow']) });
+m('drowned', 'Drowned One', 'ghoul', 25, 1.8, 1.15, 1, .7, { h: [100, 1, 1.1], w: 'bh', r: 'id', un: 1, ab: ab([.2, 'wail']) }); m('deepshark', 'Abyss Shark', 'shark', 26, 1.8, 1.25, 1.1, 1.2, { h: [320, 1.1, .8], w: 'b', r: 'i' }); m('hydra', 'Hydra', 'hydra', 27, 3.4, 1.2, 1.1, .9, { w: 'b', r: 'i', ab: ab([.3, 'tide'], [.2, 'sweep']) }); m('kingcrab', 'King Crab', 'crab', 25, 1.5, 1.2, 2, .7, { h: [170, 1, 1], w: 'b', r: 'i' }); m('siren', 'Siren', 'harpy', 26, 1.4, 1, 1, 1.5, { rear: 1, h: [140, 1, 1.1], w: 'b', r: 'i', ab: ab([.25, 'sleepgas'], [.35, 'icicle']) });
+m('sentry', 'Brass Sentry', 'sentry', 28, 1.8, 1.2, 1.5, .9, { w: 'b', ab: ab([.25, 'shock']) }); m('juggernaut', 'Juggernaut', 'juggernaut', 30, 3.6, 1.3, 1.5, .5, { w: 'b', ab: ab([.25, 'sweep'], [.2, 'bolt']) }); m('hourpriest', 'Hour Prelate', 'cultist', 29, 1.4, .9, 1, 1.1, { rear: 1, h: [160, 1, .9], ab: ab([.3, 'bolt'], [.3, 'curse'], [.2, 'mend']) }); m('nighteye', 'Star Eye', 'eye', 29, 1.6, 1, 1.1, 1.3, { rear: 1, h: [90, 1.2, .9], ab: ab([.25, 'dark'], [.25, 'stone']) }); m('dragon', 'Red Dragon', 'dragon', 31, 4, 1.3, 1.2, 1, { w: 'i', r: 'f', ab: ab([.35, 'flame']) }); m('frostdragon', 'White Dragon', 'dragon', 31, 4, 1.3, 1.2, 1, { h: [190, .5, 1.5], w: 'f', r: 'i', ab: ab([.35, 'frost']) });
 m('voidknight', 'Lost Second', 'armor', 33, 2.2, 1.3, 1.5, 1, { h: [260, 1.4, .8], w: 'h', r: 'd', un: 1, ab: ab([.2, 'crush']) }); m('voidwraith', 'Lost Minute', 'wraith', 33, 1.9, 1.15, 1.2, 1.4, { h: [60, 1.5, 1], w: 'h', r: 'di', un: 1, ab: ab([.3, 'dark'], [.25, 'leech']) }); m('voiddragon', 'Lost Year', 'dragon', 35, 4.6, 1.35, 1.2, 1.1, { h: [250, 1, .8], w: 'h', r: 'dfi', ab: ab([.3, 'dark'], [.2, 'sweep']) }); m('chronogolem', 'Lost Age', 'golem', 34, 3.2, 1.35, 1.7, .4, { h: [230, 1.5, 1], w: 'h', r: 'fbd', ab: ab([.25, 'quake']) });
 // Bosses
 const b = (id, n, lv, hp, a, d, g, x) => m(id, n, x.s || id, lv, hp, a, d, g, { boss: 1, ...x });
 b('corvane', 'Corvane', 6, 6.5, 1.15, 1, 1, { w: '', ab: ab([.25, 'crush'], [.15, 'sweep']) });
 b('brinejaw', 'Capt. Brinejaw', 8, 5.5, 1.15, 1, 1, { w: 'b', ab: ab([.25, 'bite'], [.2, 'sweep']) });
-b('bogmaw', 'Bogmaw', 12, 9, 1.15, .9, .6, { w: 'fi', r: 'e', ab: ab([.25, 'bite'], [.2, 'sleepgas'], [.2, 'quake']) });
-b('mourne', 'Mourne', 17, 11, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
-b('solgarr', 'Solgarr', 21, 11, 1.12, 1, 1, { w: 'i', r: 'f', ab: ab([.25, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
-b('rimewarden', 'Rimewarden', 23, 12, 1.25, 1.3, .6, { w: 'f', r: 'i', ab: ab([.3, 'frost'], [.2, 'crush'], [.15, 'slow']) });
-b('hourwyrm', 'Hourwyrm', 25, 12.5, 1.2, 1.1, 1.2, { w: '', r: 'fib', ab: ab([.25, 'gust'], [.2, 'stone'], [.2, 'bolt']) });
-b('thalassa', 'Thalassa', 28, 14, 1.15, 1.1, 1.1, { w: 'b', r: 'i', ab: ab([.25, 'tide'], [.15, 'sleepgas'], [.2, 'sweep'], [.15, 'ink']) });
-b('nyxathor', 'Nyxathor', 32, 15, 1.25, 1.2, 1.2, { w: 'h', r: 'db', ab: ab([.25, 'stars'], [.2, 'bolt'], [.15, 'stone'], [.15, 'sweep']) });
+b('bogmaw', 'Bogmaw', 12, 7.5, 1.15, .9, .6, { w: 'fi', r: 'e', ab: ab([.25, 'bite'], [.2, 'sleepgas'], [.2, 'quake']) });
+b('mourne', 'Mourne', 17, 9, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
+b('solgarr', 'Solgarr', 21, 9, 1.12, 1, 1, { w: 'i', r: 'f', ab: ab([.25, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
+b('rimewarden', 'Rimewarden', 23, 10.5, 1.25, 1.3, .6, { w: 'f', r: 'i', ab: ab([.3, 'frost'], [.2, 'crush'], [.15, 'slow']) });
+b('hourwyrm', 'Hourwyrm', 25, 11, 1.2, 1.1, 1.2, { w: '', r: 'fib', ab: ab([.25, 'gust'], [.2, 'stone'], [.2, 'bolt']) });
+b('thalassa', 'Thalassa', 28, 12, 1.15, 1.1, 1.1, { w: 'b', r: 'i', ab: ab([.25, 'tide'], [.15, 'sleepgas'], [.2, 'sweep'], [.15, 'ink']) });
+b('nyxathor', 'Nyxathor', 32, 12.5, 1.25, 1.2, 1.2, { w: 'h', r: 'db', ab: ab([.25, 'stars'], [.2, 'bolt'], [.15, 'stone'], [.15, 'sweep']) });
 b('mourne2', 'Echo of Dusk', 34, 9, 1.2, 1.1, 1.2, { s: 'mourne', w: 'fh', r: 'di', un: 1, ab: ab([.35, 'dirge'], [.25, 'leech']) });
 b('solgarr2', 'Echo of Noon', 34, 9, 1.25, 1.1, 1.1, { s: 'solgarr', w: 'i', r: 'f', ab: ab([.35, 'sun'], [.25, 'sweep']) });
 b('thalassa2', 'Echo of Dawn', 35, 9, 1.2, 1.1, 1.2, { s: 'thalassa', w: 'b', r: 'i', ab: ab([.35, 'tide'], [.2, 'ink'], [.2, 'sweep']) });
@@ -173,7 +179,7 @@ export function monStats(id) {
   const o = MON[id], L = o.lv, late = Math.max(0, L - 18);
   const hp = Math.round((7 + L * 5.2 + L * L * .3 - late * late * .22) * o.hp);
   return { id, n: o.n, hp, mhp: hp, atk: (6 + L * 2.6 - late * .95) * o.a, def: (2 + L * 1.35) * o.d, mag: (6 + L * 2.5 - late * .9), mdef: 2 + L * 1.1, agi: (4 + L * .9) * o.g,
-    xp: Math.round((3 + L * 1.7 + L * L * .42) * (o.boss ? o.hp * 1.1 : (.5 + o.hp / 2)) * (1 - Math.min(.55, Math.max(0, L - 12) / 36))), g: Math.round((9 + L * 6 + L * L * .13) * (o.boss ? o.hp : (.6 + o.hp * .4))) };
+    xp: Math.round((3 + L * 1.7 + L * L * .42) * (o.boss ? o.hp * 1.1 : (.5 + o.hp / 2)) * (1 - Math.min(.55, Math.max(0, L - 12) / 36))), g: Math.round((9 + L * 6 + L * L * .13) * (o.boss ? o.hp : (.6 + o.hp * .4)) * (L > 32 ? .5 : 1)) };
 }
 // Encounter zones: [weight, monsters...]
 const z = s => s.split('|').map(r => { const p = r.trim().split(' '); return [+p[0], p.slice(1).flatMap(q => { const [i, n] = q.split('*'); return Array(+n || 1).fill(i); })]; });
@@ -197,6 +203,7 @@ export const ZONES = {
   desert: z('3 worm|3 scorpion*4|2 sphinx|2 cockatrice*3|1 worm*2'),
   high: z('3 wyvern|2 golem*2|2 cockatrice*3|2 wyvern*2|2 sphinx|2 minotaur*3'),
   trial: z('3 golem*2|2 sphinx|3 eye*2|2 wyvern cockatrice|2 icearmor*3|2 minotaur*3'),
+  sea2: z('3 shark*3|3 piranha*5|2 crab*3|2 shark*2 piranha*2|1 pirate*4'),
   ocean: z('3 shark*2|3 piranha*5|2 siren*2|2 kingcrab*2|1 hydra'),
   sunken1: z('3 drowned*3|3 deepshark*2|2 kingcrab*2|2 siren*3'),
   sunken2: z('3 hydra|3 deepshark*2 siren|2 drowned*4|2 siren*2 kingcrab|2 deepshark*3'),
@@ -205,7 +212,10 @@ export const ZONES = {
   void1: z('3 voidknight*2|3 voidwraith*2|2 chronogolem|2 dragon frostdragon|2 voidwraith voidknight*2'),
   void2: z('3 voiddragon|3 chronogolem*2|3 voidwraith*3|2 voidknight*3|2 voiddragon voidwraith'),
 };
-// Shops: item ids per town and kind
+// What a Rogue can steal: a fixed item from each boss, otherwise by level [below level, items].
+export const STEAL = { corvane: 4, brinejaw: 2, bogmaw: 4, mourne: 10, solgarr: 3, rimewarden: 3, hourwyrm: 3, thalassa: 3, nyxathor: 3, mourne2: 6, solgarr2: 6, thalassa2: 2, nyxathor2: 3, odile: 3 };
+export const STEALS = [[10, [1, 1, 5]], [20, [1, 5, 9, 4]], [30, [2, 4, 5, 10]], [99, [2, 2, 4, 6]]];
+// Shops: item ids per town and kind. late: [flag, kind, ids] is stock that arrives after a dungeon, so that no chest repeats the shop.
 export const SHOPS = {
   vesper: { inn: 20, weapon: [100, 101, 102, 103, 104, 105, 106, 107, 108], armour: [200, 201, 202, 300, 350, 203, 204, 205], item: [1, 5, 7, 6, 12], white: [0, 1, 2, 3], black: [20, 21, 22, 23, 24] },
   saltmere: { inn: 40, weapon: [104, 105, 106, 107, 108, 109, 110, 111], armour: [203, 204, 205, 301, 351, 352, 353], item: [1, 5, 6, 7, 8, 9, 11, 12], white: [2, 3, 4, 5], black: [23, 24, 25, 26, 27] },
@@ -213,7 +223,8 @@ export const SHOPS = {
   delver: { inn: 60, weapon: [110, 112, 114, 115], armour: [206, 301, 302, 400, 401], item: [1, 2, 5, 9, 11] },
   harrowgate: { inn: 120, weapon: [115, 116, 117, 118, 119], armour: [206, 207, 208, 209, 210, 211, 302, 400, 401, 402], item: [1, 2, 4, 5, 6, 7, 9, 11, 12], white: [6, 7], black: [28, 29] },
   lumen: { inn: 200, weapon: [118, 120, 121, 124, 125], armour: [209, 210, 211, 354, 355, 402, 403, 404], item: [2, 4, 5, 6, 7, 10, 11, 12], white: [6, 7, 8, 9], black: [28, 29, 30, 31, 32] },
-  frosthollow: { inn: 250, weapon: [120, 121, 122, 123, 124, 125], armour: [212, 213, 214, 303, 354, 355], item: [2, 4, 5, 6, 7, 10, 11, 12], white: [10, 11], black: [33, 34] },
-  cloudrest: { inn: 400, weapon: [126, 127, 128, 129, 130, 131, 132, 133, 134, 135], armour: [215, 216, 217, 304, 356, 357, 405], item: [2, 3, 4, 5, 6, 7, 10, 11, 12], white: [10, 11, 12, 13, 14, 15], black: [33, 34, 35, 36, 37, 38] },
+  frosthollow: { inn: 250, weapon: [120, 121, 122, 123, 124, 125], late: [['skystone', 'armour', [212]]], armour: [213, 214, 303, 354, 355], item: [2, 4, 5, 6, 7, 10, 11, 12], white: [10, 11], black: [33, 34] },
+  cloudrest: { inn: 400, late: [['promoted', 'armour', [405]], ['dawn', 'armour', [215, 216, 217]], ['midnight', 'weapon', [131, 135]], ['midnight', 'armour', [304]]], weapon: [126, 127, 128, 129, 130, 132, 133, 134], armour: [356, 357], item: [2, 3, 4, 5, 6, 7, 10, 11, 12], white: [10, 11, 12, 13, 14, 15], black: [33, 34, 35, 36, 37, 38] },
+  void: { item: [2, 3, 4, 5, 6, 10] },
 };
 export const spellPrice = id => [0, 80, 200, 500, 1200, 2400, 5000, 9000, 16000][SPELLS[id].lv];

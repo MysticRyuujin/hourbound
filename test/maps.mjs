@@ -14,4 +14,11 @@ for (const [id, f] of allMapKeys()) {
   for (const k in m.ev) if (!m.ev[k].lock && !seen.has(I(...k.split(',').map(Number)))) miss.push('exit ' + k);
   console.log(miss.length ? 'BAD ' : 'ok  ', id, f, `${m.w}x${m.h}`, `chests ${m.chests.length}`, miss.join('; ')); if (miss.length) { bad++; if (process.argv[2]) for (let y = 0; y < m.h; y++) console.log(Array.from({ length: W }, (_, x) => x == m.start[0] && y == m.start[1] ? 'S' : m.boss && x == m.boss[0] && y == m.boss[1] ? 'B' : m.chests.some(c => c.x == x && c.y == y) ? 'C' : m.altar && m.altar[0] == x && m.altar[1] == y ? 'A' : m.solid[I(x, y)] ? (m.over[I(x, y)] >= 0 ? 'o' : '#') : seen.has(I(x, y)) ? '.' : '?').join('')); }
 }
+{ // With every person standing still, each door, stair, chest and person must be reachable.
+  const { NPCS } = await import('../src/story.js'); const miss = [];
+  for (const [id, f] of allMapKeys()) { const m = getMap(id, f), solid = (x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h || m.solid[y * m.w + x] || m.chests.some(c => c.x == x && c.y == y) || m.npcs.some(n => n.x == x && n.y == y), [sx, sy] = m.start, seen = new Set([sx + ',' + sy]), q = [[sx, sy]];
+    for (const [x, y] of q) for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const k = (x + a) + ',' + (y + b); if (!seen.has(k) && !solid(x + a, y + b)) { seen.add(k); if (!m.ev[k] || m.ev[k].lock) q.push([x + a, y + b]); } }
+    const near = (x, y) => [[0, 1], [1, 0], [0, -1], [-1, 0], [0, 2]].some(([a, b]) => seen.has((x + a) + ',' + (y + b)));
+    for (const n of m.npcs) if (!near(n.x, n.y)) miss.push(`${id}${f} person ${n.s} at ${n.x},${n.y}`); for (const c of m.chests) if (!near(c.x, c.y)) miss.push(`${id}${f} chest`); for (const k in m.ev) if (!seen.has(k)) miss.push(`${id}${f} ${JSON.stringify(m.ev[k])} at ${k}`); }
+  console.log(miss.length ? 'BLOCKED ' + miss.join(' | ') : 'ok people'); bad += miss.length; }
 process.exit(bad ? 1 : 0);

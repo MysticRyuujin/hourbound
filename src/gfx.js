@@ -51,7 +51,7 @@ function sheet(col) {
 export const cw = ch => (FONT.widths[ch.charCodeAt(0) - 32] ?? 4) + 1;
 export const tw = s => { let w = 0; for (const c of String(s)) w += cw(c); return w; };
 export function text(s, x, y, col = '#f4f0e4', align = 0) {
-  s = String(s); x = Math.round(x - (align ? tw(s) * align : 0)); y = Math.round(y); const a = sheet(col);
+  s = String(s); x = Math.round(x - (align ? tw(s) * align : 0)); y = Math.round(y); window.__txt?.(s, x, y); const a = sheet(col);
   for (const c of s) { const i = c.charCodeAt(0) - 32, w = FONT.widths[i]; if (w == null) { x += 5; continue; } if (i) g.drawImage(a, FONT.x[i], 0, w + 1, 10, x, y, w + 1, 10); x += w + 1; }
   return x;
 }
@@ -62,6 +62,7 @@ export function wrapText(s, w) {
 }
 export const GOLD = '#ffd674', DIM = '#8f94b8', RED = '#ff8a7a', GREEN = '#9df0a0', BLUE = '#9fd8ff', WHITE = '#f4f0e4';
 export function win(x, y, w, h, title) {
+  window.__txt?.(null, x, y, w, h);
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#262a63'); gr.addColorStop(1, '#10122f');
   g.fillStyle = '#07081a'; g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2);
   g.fillStyle = '#c9a052'; g.fillRect(x + 2, y + 1, w - 4, h - 2); g.fillRect(x + 1, y + 2, w - 2, h - 4);
@@ -73,7 +74,7 @@ export function win(x, y, w, h, title) {
 }
 export function gauge(x, y, w, v, m, col) { g.fillStyle = '#07081a'; g.fillRect(x, y, w, 3); g.fillStyle = col; g.fillRect(x, y, Math.ceil(w * Math.max(0, Math.min(1, v / (m || 1)))), 2); }
 export function cursor(x, y) {
-  const o = Math.floor(performance.now() / 220) % 2; x = Math.round(x) + o; y = Math.round(y);
+  const o = Math.floor(performance.now() / 220) % 2; x = Math.round(x) + o; y = Math.round(y); window.__txt?.('=>', x, y);
   // A small clock hand.
   g.fillStyle = '#07081a'; g.fillRect(x - 1, y + 1, 7, 5); g.fillRect(x + 5, y, 3, 7); g.fillRect(x + 8, y + 1, 2, 5); g.fillRect(x + 9, y + 2, 2, 3);
   g.fillStyle = GOLD; g.fillRect(x, y + 2, 6, 3); g.fillRect(x + 6, y + 1, 1, 5); g.fillRect(x + 7, y + 2, 2, 3); g.fillStyle = '#fff6cf'; g.fillRect(x, y + 2, 7, 1); g.fillRect(x + 9, y + 3, 1, 1);

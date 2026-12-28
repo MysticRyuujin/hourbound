@@ -161,6 +161,23 @@ export const objective = G => {
           : f.mainspring ? 'Take the Mainspring to Foreman Grubb.' : f.grubb ? 'Find the Mainspring near Fennick.' : f.ship ? 'Ask the delvers about the blocked canal.' : f.met ? 'Find a ship in Saltmere, past the east pass.' : f.corvane ? 'Talk to Odile, in her workshop.' : f.quest ? 'Rescue Odile from the Old Observatory.' : 'Talk to King Aldous.';
 };
 
+export const LASTPAGE = "You open the journal at the last page.|Corvane's Journal: \"Pendulum moved again. Asked her the time. One minute to, she said. It's ALWAYS one minute to.\"|Corvane's Journal: \"Nobody stole the Hours. She gave them away to be hidden. When she calls them back, nobody wakes up again.\"|Corvane's Journal: \"Taking her away tonight. Can't tell the King. He'd never believe it.\"";
+// What the party has done so far: [flag, text, picture].
+export const DIARY = [
+  ['quest', "The King sent us to find Odile."], ['corvane', "Corvane is dead. We brought Odile home.", 'corvane'],
+  ['ship', "Beat Brinejaw. We have a ship."], ['mainspring', "Killed the Bogmaw. Got the mainspring."], ['canal', "Grubb drilled through the canal."],
+  ['dusk', "Beat Mourne. Dusk is free.", 'dusk'], ['boat', "Ione gave us a boat for the river."], ['noon', "Beat Solgarr. Noon is free.", 'noon'],
+  ['journal', "Read Corvane's journal. Odile hid the Hours."], ['skystone', "Took the Skystone from Frostfang."], ['airship', "Dug the Skylark out of the sand."],
+  ['promoted', "The Hourwyrm changed us."], ['airbell', "The Abbess lent us the Air Bell."], ['dawn', "Beat Thalassa. Dawn is free.", 'dawn'], ['midnight', "Beat Nyxathor. That's all four.", 'midnight'],
+  ['relay', "Found all eight rat holes."], ['gerald', "Fought Gerald. We feel bad about it."],
+  ['betrayed&kept', "Odile took three Hours. We kept Midnight.", 'betrayal'], ['betrayed', "Gave Odile the Hours. She took Wren and left.", 'betrayal'],
+  ['oath', "Met Corvane again. He gave us his sword."], ['ended', "The clock is running."],
+];
+export const FOENOTES = {
+  corvane: "Captain of the King's guard.", brinejaw: 'Swallowed his own watch.', bogmaw: 'Eats anything shiny.', mourne: 'Warden of Dusk. Used to be a queen.', solgarr: 'Warden of Noon.', rimewarden: 'Sat on the Skystone.', hourwyrm: 'Tests people.', thalassa: 'Warden of Dawn. Sings.', nyxathor: 'Warden of Midnight. Tired.',
+  mourne2: 'Only an echo.', solgarr2: 'Only an echo.', thalassa2: 'Only an echo.', nyxathor2: 'Only an echo.', odile: "Clockwright. Wren's mother.", gerald: 'He let you win.', thirteenth: 'Odile built it.',
+};
+
 // Story steps. F is the field API: { G, give, battle, warp, refresh, heal, autosave, promote, ending, bell }
 export const EVENTS = {
   async king(F) { const G = F.G; if (!G.flags.quest) { G.flags.quest = 1; G.gold += 400; Audio.sfx('buy'); await toast('Received 400 gold.'); } },
@@ -178,7 +195,7 @@ export const EVENTS = {
     Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); F.scene('', 1); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
     await say((G.flags.kept ? "She's gone. The bed's empty. Outside, three lights go out.|" : "She's gone. The bed's empty. Outside, all four lights go out.|") + "Your watches start to run backwards. They're pulling towards the Observatory."); Audio.music('castle');
   },
-  async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say("You open the journal at the last page.|Corvane's Journal: \"Pendulum moved again. Asked her the time. One minute to, she said. It's ALWAYS one minute to.\"|Corvane's Journal: \"Nobody stole the Hours. She gave them away to be hidden. When she calls them back, nobody wakes up again.\"|Corvane's Journal: \"Taking her away tonight. Can't tell the King. He'd never believe it.\""); } },
+  async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say(LASTPAGE); } },
   async brinejaw(F) {
     const G = F.G; if (G.flags.ship || !(await yesNo('Fight Captain Brinejaw for the ship?'))) return;
     if (await F.battle(['pirate', 'brinejaw', 'pirate'], { boss: 1, bg: 'sea', music: 'boss' }) != 'win') return;

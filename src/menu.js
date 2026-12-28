@@ -1,11 +1,11 @@
 // Menus: party, items, magic, equipment, status, map, journal, options, shops.
-import { g, IMG, VW, VH, win, text, tw, gauge, cell, wrapText, cursor, fill, mk, GOLD, DIM, RED, GREEN, BLUE, WHITE } from './gfx.js';
-import { push, pop, frame, wait, choose, say, yesNo, toast, hit, nextKey, takeTap, tick, opt, flush, fadeTo, setModal } from './ui.js';
-import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, spellPrice, isWhite, expFor, MAXLV } from './data.js';
-import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive } from './core.js';
-import { drawIcon, HCOL } from './battle.js';
+import { g, IMG, VW, VH, win, text, tw, gauge, cell, wrapText, cursor, fill, mk, monImg, GOLD, DIM, RED, GREEN, BLUE, WHITE } from './gfx.js';
+import { push, pop, frame, wait, choose, say, yesNo, toast, hit, nextKey, takeTap, tick, opt, flush, fadeTo, setModal, pressed } from './ui.js';
+import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, MON, spellPrice, isWhite, expFor, MAXLV } from './data.js';
+import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive, newBattle } from './core.js';
+import { drawIcon, HCOL, els } from './battle.js';
 import { Audio } from './audio.js';
-import { objective } from './story.js';
+import { objective, cond, DIARY, FOENOTES, LASTPAGE } from './story.js';
 import { encode, decode, saveTo, setOpt } from './save.js';
 import { SITES, W, T, idx } from './world.js';
 
@@ -40,7 +40,7 @@ export async function itemMenu(G, F) {
   for (;;) {
     const ids = Object.keys(G.inv).map(Number).sort((a, b) => a - b); if (!ids.length) { await toast('The bag is empty.'); return; }
     const k = await choose(ids.map(i => ({ t: ITEMS[i].n, r: ITEMS[i].key ? '' : G.inv[i], d: itemDesc(i), c: ITEMS[i].key ? GOLD : undefined, icon: (x, y) => drawIcon(ITEMS[i].i, x, y) })), { x: 4, y: 6, w: 312, cols: 2, max: 14, rowH: 14, title: 'Items', sel }); if (k < 0) return; sel = k;
-    const id = ids[k], it = ITEMS[id], u = it.u, pay = () => { if (!--G.inv[id]) delete G.inv[id]; }; if (!u || u.k == 'dmg' || u.k == 'scan' || u.k == 'smoke') { Audio.sfx('error'); if (it.s != null) await toast('Use Equip.'); continue; }
+    const id = ids[k], it = ITEMS[id], u = it.u, pay = () => { if (!--G.inv[id]) delete G.inv[id]; }; if (id == 59) { await say(LASTPAGE); continue; } if (!u || u.k == 'dmg' || u.k == 'scan' || u.k == 'smoke') { Audio.sfx('error'); if (it.s != null) await toast('Use Equip.'); continue; }
     if (u.k == 'exit') { if (!F.canExit()) { await toast("You can't leave from here."); continue; } pay(); return 'exit'; }
     if (u.k == 'repel') { pay(); G.repel = 260; await toast('Fewer foes for a while.'); continue; }
     if (u.k == 'tent') { if (!F.canCamp()) { await toast("You can't camp here."); continue; } pay(); return 'tent'; }
@@ -105,16 +105,38 @@ export async function options() {
   setOpt(opt);
 }
 export const applyOpt = () => Audio.setVolume(opt.music / 10, opt.sfx / 10);
+async function diary(G, F) {
+  const L = push({ full: 1, draw: bg });
+  try { for (let k = 0; (k = await choose(['Story', 'Bestiary'], { x: 105, y: 90, w: 110, title: 'Journal', sel: k })) >= 0;) await (k ? bestiary(G) : storyLog(G, F)); } finally { pop(L); }
+}
+async function storyLog(G, F) {
+  // The first entry of a flag wins, so that each step appears once.
+  const list = DIARY.filter(([c], i) => cond(G, c) && !DIARY.slice(0, i).some(([p]) => p.split('&')[0] == c && cond(G, p))); if (!list.length) return toast('Nothing yet.');
+  const L = push({ full: 1, draw: bg }); let sel = list.length - 1;
+  try { while ((sel = await choose(list.map(([c, t, pic]) => ({ t, d: pic || c == 'journal' ? 'Confirm to look again.' : '' })), { x: 4, y: 6, w: 312, max: 15, title: 'Story', sel })) >= 0) {
+    const [c, , pic] = list[sel]; if (c == 'journal') await say(LASTPAGE); if (pic) { await F.scene(pic); await pressed(12); await F.scene(); }
+  } } finally { pop(L); }
+}
+async function bestiary(G) {
+  const ids = Object.keys(MON), rows = ids.map((id, i) => { const e = G.dex[id]; return { t: String(i + 1).padStart(2, '0') + ' ' + (e ? MON[id].n : '???'), off: !e, d: e && FOENOTES[id] || '' }; }), hp = id => newBattle([], [id], { hard: G.flags.hard }).foes[0].mhp;
+  const L = push({ full: 1, draw: bg }); let sel = Math.max(0, ids.findIndex(id => G.dex[id]));
+  const extra = i => {
+    win(158, 6, 158, 208); const id = ids[i], e = G.dex[id], o = MON[id]; if (!e) return text('???', 237, 80, DIM, .5);
+    const im = monImg(id); g.drawImage(im, Math.round(237 - im.width / 2), 148 - im.height); text(o.n, 237, 154, GOLD, .5); text('Beaten', 168, 168, DIM); text(e[0], 308, 168, WHITE, 1);
+    if (!e[1]) return text('Not scanned', 168, 180, DIM); text('HP', 168, 180, DIM); text(hp(id), 308, 180, WHITE, 1); text('Weak', 168, 191, DIM); text(els(o.w) || '-', 308, 191, WHITE, 1); text('Resists', 168, 202, DIM); text(els(o.r) || '-', 308, 202, WHITE, 1);
+  };
+  try { while ((sel = await choose(rows, { x: 4, y: 6, w: 152, max: 15, title: `Bestiary ${Object.keys(G.dex).length}/${ids.length}`, sel, extra })) >= 0); } finally { pop(L); }
+}
 export async function mainMenu(G, F) {
   Audio.sfx('confirm'); let sel = 0; const l = push({ full: 1, draw() { bg(); partyPanel(G, 116, 4, 200); win(4, 136, 110, 46); text('Gold', 12, 144, DIM); text(G.gold, 106, 144, GOLD, 1); text('Time', 12, 156, DIM); text(timeStr(G), 106, 156, WHITE, 1); G.hours.forEach((h, i) => { g.fillStyle = HCOL[h]; g.fillRect(14 + i * 14, 169, 9, 5); }); win(4, 184, 110, 32); text(F.place().replace(/^(Castle|The) |Citadel of /, ''), 59, 196, WHITE, .5); win(4, 217, 312, 20); const o = objective(G), w = tw(o); g.save(); g.beginPath(); g.rect(10, 218, 300, 18); g.clip(); text(o, w > 296 ? 12 - Math.max(0, Math.min(w - 292, (tick % (w + 120)) - 60)) : 12, 223, GOLD); g.restore(); } });
   let out = null;
   try {
     while (!out) {
-      const rows = ['Items', 'Magic', 'Equip', 'Status', 'Order', 'Map', { t: 'Save', off: !F.canSave() }, 'Options'];
-      const k = await choose(rows, { x: 4, y: 4, w: 110, rowH: 15, sel }); if (k < 0) break; sel = k;
+      const rows = ['Items', 'Magic', 'Equip', 'Status', 'Order', 'Map', 'Journal', { t: 'Save', off: !F.canSave() }, 'Options'];
+      const k = await choose(rows, { x: 4, y: 4, w: 110, rowH: 13, sel }); if (k < 0) break; sel = k;
       if (k == 0) out = await itemMenu(G, F); if (k == 1) out = await magicMenu(G, F); if (k == 2) await equipMenu(G); if (k == 3) await statusMenu(G);
       if (k == 4) { const a = await pickMember(G, { title: 'Move whom?' }); if (a >= 0) { const b = await pickMember(G, { title: 'Swap ' + G.party[a].name + ' with?', sel: a }); if (b >= 0) [G.party[a], G.party[b]] = [G.party[b], G.party[a]]; } }
-      if (k == 5) await mapView(G, F.world); if (k == 6) await journal(G, F); if (k == 7) await options();
+      if (k == 5) await mapView(G, F.world); if (k == 6) await diary(G, F); if (k == 7) await journal(G, F); if (k == 8) await options();
     }
   } finally { pop(l); } return out;
 }

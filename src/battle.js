@@ -4,6 +4,9 @@ import { push, pop, frame, wait, hit, nextKey, held, takeTap, choose, tick, opt,
 import { SPELLS, ITEMS, CLASSES, SKILLS, isWhite } from './data.js';
 import { newBattle, playRound, doRewind, alive, maxHp, maxMp, hourOf, covered, skillOf, HEALS, HOURS, HOUR_TIP, mpCost, rewards, gainXp, base } from './core.js';
 import { Audio } from './audio.js';
+const EL = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }; export const els = s => [...s].map(c => EL[c]).join(', ');
+// The bestiary entry of a foe: [times beaten, scanned].
+const note = (G, id) => G.dex[id] ||= [0, 0];
 export const HCOL = ['#ff9a5c', '#ffe35c', '#ff9ec7', '#8aa2ff'];
 const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff', '#4a9ae8'], bolt: ['#fff', '#ffef70', '#b9a0ff'], holy: ['#fff', '#fff3b0', '#ffd674'], dark: ['#d890ff', '#7038b8', '#281048'], quake: ['#e8c890', '#a07848', '#604028'], wind: ['#fff', '#b8f0d0', '#70c8a0'], star: ['#fff', '#ffe890', '#ff9ec7'], heal: ['#fff', '#b8ffb0', '#58d878'], buff: ['#fff', '#9fd8ff', '#5c8cff'], debuff: ['#e0b0ff', '#a060d0', '#604080'], poison: ['#d8ff90', '#80c040', '#406020'], revive: ['#fff', '#ffe890', '#ffb050'], rewind: ['#fff', '#ffd674', '#c9a052'] };
 export const drawIcon = (i, x, y) => IMG.icons && g.drawImage(IMG.icons, i * 8, 0, 8, 8, x, y, 8, 8);
@@ -117,7 +120,6 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   }
   const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
   const STN = { poison: 'Poison', blind: 'Blind', mute: 'Silence', sleep: 'Sleep', slow: 'Slow', stop: 'Stop', ward: 'Ward', haste: 'Haste', focus: 'Focus' };
-  const EL = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }, els = s => [...s].map(c => EL[c]).join(', ');
   const scanned = u => `${u.n}  ${u.hp}/${u.mhp}\n` + ([u.ref.w && 'Weak: ' + els(u.ref.w), u.ref.r && 'Resists: ' + els(u.ref.r)].filter(Boolean).join('   ') || 'No weakness');
   async function play(ev) {
     let actor = null, first = true;
@@ -143,7 +145,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
       else if (e.e == 'skip') { msg = e.u.foe || e.st == 'stop' ? `${e.u.name || e.u.n} cannot move.` : `${e.u.name} is asleep.`; msgT = 50; await pause(30); }
       else if (e.e == 'msg') { msg = e.m; msgT = 60; await pause(36); }
-      else if (e.e == 'scan') { msg = scanned(v.u); msgT = 170; await pause(150); }
+      else if (e.e == 'scan') { note(G, v.u.id)[1] = 1; msg = scanned(v.u); msgT = 170; await pause(150); }
       else if (e.e == 'fled') { Audio.sfx('flee'); for (const p of P) if (alive(p.u)) p.pose = 1; for (let i = 0; i < 18; i++) { P.forEach(p => { if (alive(p.u)) p.dx += 5; }); await frame(); } }
       first = false;
     }
@@ -222,6 +224,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     victory = true; P.forEach(p => { p.dx = 0; }); showDial = 0; const { xp, g: gold } = rewards(b); const live = b.party.filter(alive), each = xp;
     Audio.jingle('victory'); await wait(20); G.gold += gold; const ups = [];
     for (const c of live) { const h = maxHp(c), m = maxMp(c); if (gainXp(c, each)) ups.push([c, h, m]); }
+    b.foes.forEach(u => { const e = note(G, u.id); e[0] = Math.min(127, e[0] + 1); });
     const drop = !boss && Math.random() < .14 ? [1, 1, 5, 9, 4, 6][Math.floor(Math.random() * 6)] : 0; if (drop) G.inv[drop] = Math.min(99, (G.inv[drop] || 0) + 1);
     const box = async (ls, guard) => { const l = push({ draw() { const h = 14 + ls.length * 12; win(50, 24, 220, h); ls.forEach((t, i) => text(t, VW / 2, 33 + i * 12, i ? undefined : GOLD, .5)); more(257, 18 + h); } }); await pressed(guard); pop(l); };
     await box(['Victory!', `${each} experience ${live.length < 4 ? 'per survivor' : 'each'}`, `${gold} gold`, ...(drop ? [`Found: ${ITEMS[drop].n}`] : [])], boss ? 30 : 10);

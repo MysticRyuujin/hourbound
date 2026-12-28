@@ -154,7 +154,7 @@ const ECHO = [['mourne2', 'dusk'], ['solgarr2', 'noon'], ['thalassa2', 'dawn'], 
 
 export const objective = G => {
   const f = G.flags;
-  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Enter the Old Observatory.' : f.midnight ? 'Odile waits for the four Hours.'
+  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Follow Odile into the Old Observatory.' : f.midnight ? 'Odile waits for the four Hours.'
     : f.dusk && f.noon && f.dawn ? 'Midnight: the Clock Tower, eastern desert.' : f.airbell && !f.dawn ? 'Dawn: the Sunken Temple, in the southern sea.'
       : f.airship && !f.airbell ? 'Fly to Cloudrest, south-western mountains.' : f.skystone && !f.airship ? 'Take the Skystone to the desert skyport.' : f.noon && !f.skystone ? 'Find the Skystone, in the far north-west.'
         : f.boat && !f.noon ? 'Noon: take the Reed Boat to Mount Cinder.' : f.dusk && !f.boat ? 'Speak with the sages of Lumen, south-east.' : f.canal ? 'Dusk: the Long Barrow, in the far west.'
@@ -175,7 +175,7 @@ export const EVENTS = {
   },
   async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say("You open the journal at the last page.|Corvane's Journal: \"She has moved the pendulum again. I asked her what time it was. She said: one minute to. It is ALWAYS one minute to.\"|Corvane's Journal: \"The Fiends did not steal the Hours. She gave the Hours away. When she calls them back, no one will ever wake.\"|Corvane's Journal: \"I will take her far from here. They will hate me for it. So be it.\""); } },
   async brinejaw(F) {
-    const G = F.G; if (G.flags.ship) return;
+    const G = F.G; if (G.flags.ship || !(await yesNo('Fight Captain Brinejaw for the ship?'))) return;
     if (await F.battle(['pirate', 'brinejaw', 'pirate'], { boss: 1, bg: 'sea', music: 'boss' }) != 'win') return;
     G.flags.ship = 1; G.ship = F.dock(); await say("Capt. Brinejaw: Mercy! Mercy! My jaw has come unwound!|Capt. Brinejaw: Take her, then. The Second Wind. She is moored just outside the town."); Audio.sfx('ship_horn'); await toast('You have won a ship!');
   },

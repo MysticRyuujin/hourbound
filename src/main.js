@@ -35,12 +35,12 @@ async function title() {
 }
 async function create() {
   let hard = 0; const pick = [0, 1, 3, 4], names = []; const pool = [...NAMES].sort(() => Math.random() - .5); for (let i = 0; i < 4; i++) names[i] = pool[i];
-  let i = 0; const sel = [0, 1, 3, 4]; let cur = 0;
-  const L = push({ full: 1, draw() { fill('#0b0c22'); win(4, 4, 312, 20); text('Choose four travellers', VW / 2, 10, GOLD, .5); for (let k = 0; k < 4; k++) { const x = 4 + k * 78; win(x, 26, 76, 108); const c = pick[k]; portrait(c)(x + 14, 33); text(names[k], x + 38, 86, k == i ? GOLD : WHITE, .5); text(CLASSES[c].n, x + 38, 98, DIM, .5); if (k == i) cell(IMG.battlers, tick % 40 < 20 ? 0 : 4, c, 24, 32, x + 26, 104); } } });
+  let i = 0, end = 0; const sel = [0, 1, 3, 4]; let cur = 0;
+  const L = push({ full: 1, draw() { fill('#0b0c22'); win(4, 4, 312, 20); text('Choose four travellers', VW / 2, 10, GOLD, .5); for (let k = 0; k < 4; k++) { const x = 4 + k * 78; win(x, 26, 76, 108); const c = pick[k]; if (k > i) { g.fillStyle = '#4a4d6e'; g.fillRect(x + 13, 32, 50, 50); g.fillStyle = '#16183a'; g.fillRect(x + 14, 33, 48, 48); g.save(); g.translate(x + 38, 45); g.scale(3, 3); text('?', 0, 0, '#5a5e88', .5); g.restore(); continue; } portrait(c)(x + 14, 33); text(names[k], x + 38, 86, k == i ? GOLD : WHITE, .5); text(CLASSES[c].n, x + 38, 98, DIM, .5); if (k == i) cell(IMG.battlers, tick % 40 < 20 ? 0 : 4, c, 24, 32, x + 26, 104); } } });
   await fadeTo(0, 12);
   try { while (i < 5) {
     if (i < 0) return null;
-    if (i == 4) { const r = await choose([{ t: 'Begin the journey', d: 'Normal difficulty.' }, { t: 'Begin a hard journey', d: 'Tougher foes.' }, 'Choose again', 'New names'], { x: 80, y: 145, w: 160 }); if (r == 0 || r == 1) { hard = r; break; } if (r == 3) { pool.sort(() => Math.random() - .5); for (let k = 0; k < 4; k++) names[k] = pool[k]; continue; } i = r == 2 ? 0 : 3; continue; }
+    if (i == 4) { const r = await choose([{ t: 'Begin the journey', d: 'Normal difficulty.' }, { t: 'Begin a hard journey', d: 'Tougher foes.' }, 'Choose again', 'New names'], { x: 80, y: 145, w: 160, sel: end }); end = r == 3 ? 3 : 0; if (r == 0 || r == 1) { hard = r; break; } if (r == 3) { pool.sort(() => Math.random() - .5); for (let k = 0; k < 4; k++) names[k] = pool[k]; continue; } i = r == 2 ? 0 : 3; continue; }
     const now = i; const r = await choose(CLASSES.slice(0, 6).map(c => ({ t: c.n, d: c.d })), { x: 60, y: 140, w: 200, cols: 2, sel: pick[i], onSel: s => { pick[now] = s; } }); if (r < 0) { i--; continue; } pick[i] = r; i++;
   } } finally { await fadeTo(1, 12); pop(L); }
   const G = freshState(); G.party = pick.map((c, k) => newChar(c, names[k])); G.inv = { 1: 4 }; G.gold = 100; if (hard) G.flags.hard = 1; G.x = 53; G.y = 45;

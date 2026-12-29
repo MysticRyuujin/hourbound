@@ -33,6 +33,9 @@ node tools/pack.mjs
 This command writes `dist/index.html` and `dist/hourbound.zip`. It stops if
 the game is over 1 MiB or contains an external URL.
 
+Git tracks only `dist/index.html`. The contest checks the `dist/` folder of the
+repo, and a zip file there fails the check. Each release holds the zip.
+
 ## How it fits
 
 - The world and dungeons come from a small map and a seeded generator.

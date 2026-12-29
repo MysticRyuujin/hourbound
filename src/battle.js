@@ -134,7 +134,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       if (e.e == 'act') {
         actor = V(e.u); msg = e.m || ''; msgT = e.m ? 70 : 0;
         if (e.u.foe) { actor.white = 8; await pause(9); if (!e.still) { actor.pose = 1; for (let i = 0; i < 5; i++) { actor.dx += 2; await pause(1); } } }
-        else { actor.pose = 1; for (let i = 0; i < 6; i++) { actor.dx -= 3; await pause(1); } if (e.atk) { const w = ITEMS[e.u.eq[0]]; const wi = w ? [0, 2, 3, 4, 5, 6, 7, 8][[0, 1, 2, 3, 4, 5, 6, 7].indexOf(w.i)] ?? 0 : 3; actor.w = w && w.i == 0 && w.a > 30 ? 1 : wi; actor.pose = 2; await pause(7); actor.pose = 3; await pause(3); } else if (e.cast) { actor.pose = 4; await pause(14); } else await pause(12); }
+        else { actor.pose = 1; for (let i = 0; i < 6; i++) { actor.dx -= 3; await pause(1); } if (e.atk) { const w = ITEMS[e.u.eq[0]]; const wi = w ? [0, 2, 3, 4, 5, 6, 7, 8][[0, 1, 2, 3, 4, 5, 6, 7].indexOf(w.i)] ?? 0 : null; actor.w = w && w.i == 0 && w.a > 30 ? 1 : wi; actor.pose = 2; await pause(7); actor.pose = 3; await pause(3); } else if (e.cast) { actor.pose = 4; await pause(14); } else await pause(12); }
       } else if (e.e == 'fx') { const vs = e.ts.map(V); if (e.a == 'rewind') { flash = .7; flashCol = '#ffd674'; } fx(e.a, vs); await pause(26); }
       else if (e.e == 'dmg') {
         const hitS = e.a == 'hit'; if (hitS) { const [x, y] = center(v); parts.push({ k: 'slash', x: x + 4, y, s: e.crit ? 26 : 16, c: e.crit ? '#ffef70' : '#fff', t: 0, life: 12 }); Audio.sfx(e.crit ? 'crit' : v.u.foe ? 'hit' : 'hurt'); if (e.crit) { flash = .35; flashCol = '#fff'; msg = 'Critical'; msgT = 40; } } else if (e.a == 'poison') { fx('poison', [v]); }

@@ -11,7 +11,7 @@ class Bits { constructor(s) { this.b = []; this.i = 0; if (s) for (const c of s)
   str() { while (this.b.length % 6) this.b.push(0); let s = ''; for (let i = 0; i < this.b.length; i += 6) s += AB[parseInt(this.b.slice(i, i + 6).join(''), 2)]; return s; } }
 const crc = s => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h % 262144; };
 export function encode(G) {
-  const o = new Bits(); o.w(6, 4);
+  const o = new Bits(); o.w(7, 4);
   for (const f of FLAGS) o.w(G.flags[f] ? 1 : 0, 1);
   o.w(Math.min(G.gold, 1048575), 20); o.w(G.repel, 9); o.w(Math.min(G.time / 60 | 0, 1048575), 20); o.w(MAPIDS.indexOf(G.map), 5); o.w(G.floor, 3); o.w(G.x, 7); o.w(G.y, 7);
   for (const v of [G.ship, G.air]) { o.w(v ? 1 : 0, 1); if (v) { o.w(v.x, 7); o.w(v.y, 7); } }
@@ -28,7 +28,7 @@ export function encode(G) {
 export function decode(s) {
   const need = ok => { if (!ok) throw Error('range'); };
   need(s.length < 4000); s = s.replace(/[^A-Za-z0-9+*=?!$%@#&-]/g, ''); const body = s.slice(3); const c = new Bits(s.slice(0, 3)).r(18); if (c != crc(body)) throw Error('crc');
-  const i = new Bits(body); const v = i.r(4); if (v != 6) throw Error('version'); const G = freshState();
+  const i = new Bits(body); const v = i.r(4); if (v != 6 && v != 7) throw Error('version'); const G = freshState();
   for (const f of FLAGS) if (i.r(1)) G.flags[f] = 1;
   G.gold = i.r(20); G.repel = i.r(9); G.time = i.r(20) * 60; G.map = MAPIDS[i.r(5)]; G.floor = i.r(3); G.x = i.r(7); G.y = i.r(7);
   need(G.map && G.floor < (DUNGEONS[G.map]?.floors.length || 1)); if (G.map != 'world') { const m = getMap(G.map, G.floor); need(G.x < m.w && G.y < m.h); }
@@ -36,7 +36,7 @@ export function decode(s) {
   const h = i.r(3); for (let k = 0; k < h; k++) G.hours.push(i.r(2)); need(new Set(G.hours).size == h);
   for (let p = 0; p < 4; p++) { const cls = i.r(4); need(cls < 12); const c = newChar(cls % 6, ''); c.cls = cls; c.lv = i.r(6); need(c.lv > 0 && c.lv <= MAXLV); c.xp = i.r(20); c.hp = i.r(10); c.mp = i.r(9); if (i.r(1)) c.st.poison = 99; let n = ''; for (let k = 0; k < 7; k++) n += String.fromCharCode(i.r(7) + 32); c.name = n.replace(/[^ -~]/g, '').trim(); c.eq = c.eq.map((_, k) => { const e = i.r(9); need(!e || ITEMS[e]?.s == k); return e; }); c.sp = []; for (let k = 0; k < 40; k++) if (i.r(1)) { need(SPELLS[k]); c.sp.push(k); } c.hp = Math.min(c.hp, maxHp(c)); c.mp = Math.min(c.mp, maxMp(c)); G.party.push(c); }
   need(G.party.some(alive));
-  for (const id of ITEMIDS) if (i.r(1)) G.inv[id] = i.r(7);
+  for (const id of ITEMIDS) if ((v > 6 || id < 15 || id > 18) && i.r(1)) G.inv[id] = i.r(7); // A version 6 letter has no single cures (items 15 to 18).
   const n = i.r(7); for (let k = 0; k < n; k++) G.chests.add(MAPIDS[i.r(5)] + ':' + i.r(3) + ':' + i.r(3));
   for (const id of FOEIDS) if (i.r(1)) G.dex[id] = [i.r(7), i.r(1)];
   for (let n = i.r(5); n--;) { const s = G.seen[MAPIDS[i.r(5)] + ':' + i.r(3)] = []; for (let q = 0; q < 100; q++) if (i.r(1)) s[q] = 1; }

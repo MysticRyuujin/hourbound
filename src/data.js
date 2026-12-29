@@ -79,6 +79,10 @@ export const ITEMS = {
   11: { n: 'Exit Bell', p: 150, i: 14, u: { k: 'exit', t: 'x', a: 'buff' }, d: 'Leaves a dungeon at once.' },
   14: { n: 'Lens', p: 40, i: 13, u: { k: 'scan', t: 'e', a: 'buff' }, d: 'Shows HP and weakness of a foe.' },
   12: { n: 'Hush Oil', p: 60, i: 13, u: { k: 'repel', t: 'x' }, d: 'Fewer foes find you for a while.' },
+  15: { n: 'Antidote', p: 10, i: 13, u: { k: 'cure', t: '1', c: ['poison'], a: 'heal' }, d: 'Cures poison.' },
+  16: { n: 'Smelling Salts', p: 10, i: 13, u: { k: 'cure', t: '1', c: ['sleep', 'blind'], a: 'heal' }, d: 'Cures sleep and blindness.' },
+  17: { n: 'Honey Drop', p: 15, i: 13, u: { k: 'cure', t: '1', c: ['mute'], a: 'heal' }, d: 'Cures silence.' },
+  18: { n: 'Clock Oil', p: 15, i: 13, u: { k: 'cure', t: '1', c: ['slow', 'stop'], a: 'heal' }, d: 'Cures slow and stop.' },
   50: { n: 'Stopped Watch', i: 14, d: 'Once per battle, REWIND undoes a round.', key: 1 },
   51: { n: 'Mainspring', i: 14, d: 'Goes in the delver drill. Smells of toad.', key: 1 },
   52: { n: 'Reed Boat', i: 14, d: 'Walk onto a river to use it.', key: 1 },
@@ -231,14 +235,14 @@ export const STEAL = { corvane: 4, brinejaw: 2, bogmaw: 4, mourne: 10, solgarr: 
 export const STEALS = [[10, [1, 1, 5]], [20, [1, 5, 9, 4]], [30, [2, 4, 5, 10]], [99, [2, 2, 4, 6]]];
 // Shops: item ids per town and kind. A bed costs less than a Tent, which is 90 gold. late: [flag, kind, ids] is stock that arrives after a dungeon, so that no chest repeats the shop.
 export const SHOPS = {
-  vesper: { inn: 20, weapon: [100, 101, 102, 103, 104, 105, 106, 107, 108], armour: [200, 201, 202, 300, 350, 203, 204, 205], item: [1, 5, 7, 6, 12, 14], white: [0, 1, 16, 2, 3], black: [20, 21, 22, 23, 24] },
-  saltmere: { inn: 40, weapon: [104, 105, 106, 107, 108, 109, 110, 111], armour: [203, 204, 205, 301, 351, 352, 353], item: [1, 5, 6, 7, 8, 9, 11, 12, 14], white: [16, 2, 3, 4, 5], black: [23, 24, 25, 26, 27] },
-  fennick: { inn: 60, weapon: [109, 110, 111, 112, 113, 114], armour: [206, 207, 208, 301, 351, 352, 353], item: [1, 4, 5, 6, 7, 11, 14], white: [4, 5], black: [25, 26, 27] },
-  delver: { inn: 60, weapon: [110, 112, 114, 115], armour: [206, 301, 302, 400, 401], item: [1, 2, 5, 9, 11] },
-  harrowgate: { inn: 70, weapon: [115, 116, 117, 118, 119], armour: [206, 207, 208, 209, 210, 211, 302, 400, 401, 402], item: [1, 2, 4, 5, 6, 7, 9, 11, 12, 14], white: [6, 7], black: [28, 29] },
-  lumen: { inn: 75, weapon: [118, 120, 121, 124, 125], armour: [209, 210, 211, 354, 355, 402, 403, 404], item: [2, 4, 5, 6, 7, 10, 11, 12, 14], white: [6, 7, 8, 9], black: [28, 29, 30, 31, 32] },
-  frosthollow: { inn: 80, weapon: [120, 121, 122, 123, 124, 125], late: [['skystone', 'armour', [212, 213]]], armour: [214, 303, 354, 355], item: [2, 4, 5, 6, 7, 10, 11, 12, 14], white: [10, 11], black: [33, 34] },
-  cloudrest: { inn: 85, late: [['promoted', 'armour', [405]], ['dawn', 'armour', [215, 216, 217]], ['midnight', 'weapon', [131, 135]], ['midnight', 'armour', [304]]], weapon: [126, 127, 128, 129, 130, 132, 133, 134], armour: [356, 357], item: [2, 3, 4, 5, 6, 7, 10, 11, 12, 14], white: [10, 11, 12, 13, 14, 15], black: [33, 34, 35, 36, 37, 38] },
-  void: { item: [2, 3, 4, 5, 6, 10, 14] },
+  vesper: { inn: 20, weapon: [100, 101, 102, 103, 104, 105, 106, 107, 108], armour: [200, 201, 202, 300, 350, 203, 204, 205], item: [1, 15, 5, 7, 6, 12, 14], white: [0, 1, 16, 2, 3], black: [20, 21, 22, 23, 24] },
+  saltmere: { inn: 40, weapon: [104, 105, 106, 107, 108, 109, 110, 111], armour: [203, 204, 205, 301, 351, 352, 353], item: [1, 15, 5, 6, 7, 8, 9, 11, 12, 14], white: [16, 2, 3, 4, 5], black: [23, 24, 25, 26, 27] },
+  fennick: { inn: 60, weapon: [109, 110, 111, 112, 113, 114], armour: [206, 207, 208, 301, 351, 352, 353], item: [1, 4, 15, 16, 5, 6, 7, 11, 14], white: [4, 5], black: [25, 26, 27] },
+  delver: { inn: 60, weapon: [110, 112, 114, 115], armour: [206, 301, 302, 400, 401], item: [1, 2, 15, 5, 9, 11] },
+  harrowgate: { inn: 70, weapon: [115, 116, 117, 118, 119], armour: [206, 207, 208, 209, 210, 211, 302, 400, 401, 402], item: [1, 2, 4, 15, 17, 18, 5, 6, 7, 9, 11, 12, 14], white: [6, 7], black: [28, 29] },
+  lumen: { inn: 75, weapon: [118, 120, 121, 124, 125], armour: [209, 210, 211, 354, 355, 402, 403, 404], item: [2, 4, 15, 18, 5, 6, 7, 10, 11, 12, 14], white: [6, 7, 8, 9], black: [28, 29, 30, 31, 32] },
+  frosthollow: { inn: 80, weapon: [120, 121, 122, 123, 124, 125], late: [['skystone', 'armour', [212, 213]]], armour: [214, 303, 354, 355], item: [2, 4, 18, 5, 6, 7, 10, 11, 12, 14], white: [10, 11], black: [33, 34] },
+  cloudrest: { inn: 85, late: [['promoted', 'armour', [405]], ['dawn', 'armour', [215, 216, 217]], ['midnight', 'weapon', [131, 135]], ['midnight', 'armour', [304]]], weapon: [126, 127, 128, 129, 130, 132, 133, 134], armour: [356, 357], item: [2, 3, 4, 16, 17, 18, 5, 6, 7, 10, 11, 12, 14], white: [10, 11, 12, 13, 14, 15], black: [33, 34, 35, 36, 37, 38] },
+  void: { item: [2, 3, 4, 18, 5, 6, 10, 14] },
 };
 export const spellPrice = id => [0, 80, 200, 500, 1200, 2400, 5000, 9000, 16000][SPELLS[id].lv];

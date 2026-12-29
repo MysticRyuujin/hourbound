@@ -68,7 +68,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       win(0, 138, 116, 102); win(114, 138, 206, 102);
       const sel = u => targetSel?.some(v => v.u == u), up = F.filter(f => alive(f.u)), rh = Math.min(16, Math.floor(94 / (up.length || 1)));
       up.forEach((f, i) => { const Y = 143 + i * rh; if (sel(f.u)) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(4, Y - 2, 108, rh); } text(f.u.n, 9, Y, sel(f.u) ? GOLD : covered(b, f.u) ? '#a9b2ea' : WHITE); gauge(9, Y + 10, 98, f.hp, f.u.mhp, hpCol(f.hp, f.u.mhp)); });
-      b.party.forEach((c, i) => { const Y = 146 + i * 23, m = maxHp(c), v = P[i], hp = Math.round(v.hp), low = hp < m * .3; const on = targetSel ? sel(c) : menuFor == i; if (on) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(118, Y - 3, 198, 21); } text(c.name, 122, Y, on ? GOLD : !c.hp ? RED : WHITE); text(hp, 224, Y, !hp ? RED : low ? '#ffc26e' : WHITE, 1); text('/' + m, 225, Y, DIM); gauge(186, Y + 11, 66, v.hp, m, hpCol(v.hp, m)); const mm = maxMp(c); if (mm) { text(c.mp, 311, Y, BLUE, 1); text('MP', 262, Y, DIM); gauge(262, Y + 11, 49, c.mp, mm, '#5c9cff'); } const st = Object.keys(c.st)[0]; if (c.hp && st) text(st, 122, Y + 10, ['ward', 'haste', 'focus'].includes(st) ? GREEN : '#d8a0ff'); if (!c.hp) text('fallen', 122, Y + 10, RED); });
+      b.party.forEach((c, i) => { const Y = 146 + i * 23, m = maxHp(c), v = P[i], hp = Math.round(v.hp), low = hp < m * .3; const on = targetSel ? sel(c) : menuFor == i; if (on) { g.fillStyle = 'rgba(255,214,116,.14)'; g.fillRect(118, Y - 3, 198, 21); } text(c.name, 122, Y, on ? GOLD : !c.hp ? RED : WHITE); text(hp, 224, Y, !hp ? RED : low ? '#ffc26e' : WHITE, 1); text('/' + m, 225, Y, DIM); gauge(186, Y + 11, 66, v.hp, m, hpCol(v.hp, m)); const mm = maxMp(c); if (mm) { text(c.mp, 311, Y, BLUE, 1); text('MP', 262, Y, DIM); gauge(262, Y + 11, 49, c.mp, mm, '#5c9cff'); } const ks = Object.keys(c.st), st = ks[Math.floor(tick / 50) % ks.length]; if (c.hp && st) text(st == 'mute' ? 'silence' : st, 122, Y + 10, ['ward', 'haste', 'focus'].includes(st) ? GREEN : '#d8a0ff'); if (!c.hp) text('fallen', 122, Y + 10, RED); });
       if (showDial) dial();
       if (msg && msgT > 0) { const ls = msg.split('\n'), w = Math.max(90, ...ls.map(l => tw(l) + 24)); win((VW - w) / 2, 3, w, 7 + ls.length * 12); ls.forEach((l, i) => text(l, VW / 2, 9 + i * 12, undefined, .5)); }
     },
@@ -142,7 +142,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
         popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); if (v.u.foe && e.aff) note(G, v.u.id)[2] |= 1 << 'fibhde'.indexOf(e.el); if (v.u.foe && e.aff) pops.push({ v, s: e.aff > 0 ? 'Weak' : 'Resisted', x: center(v)[0], y: center(v)[1] + 13, t: 12, c: e.aff > 0 ? GOLD : DIM }); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
       } else if (e.e == 'heal') { if (e.v) popn(v, e.v, GREEN); await pause(6); }
       else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }
-      else if (e.e == 'miss') { popn(v, 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
+      else if (e.e == 'miss') { popn(v, e.m || 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
       else if (e.e == 'st') { if (!e.off) { popn(v, STN[e.st], ['ward', 'haste', 'focus'].includes(e.st) ? '#9fd8ff' : '#e0b0ff'); await pause(9); } }
       else if (e.e == 'cover') { popn(v, e.m || 'Cover', '#9fd8ff'); await pause(8); }
       else if (e.e == 'steal') { Audio.sfx('buy'); msg = e.m; msgT = 60; await pause(30); }

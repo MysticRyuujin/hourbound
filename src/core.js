@@ -134,7 +134,7 @@ export function applyEffect(b, ev, u, s, targets, foe) {
     else if (s.k == 'heal') { if (alive(t)) heal(ev, t, (s.n && s.lv ? s.p * (18 + D(u).mag) / 28 : s.p) * vary() * (b && hourOf(b) == 2 ? 1.5 : 1)); }
     else if (s.k == 'full') { heal(ev, t, 9999); t.mp = maxMp(t); }
     else if (s.k == 'mp') { const v = Math.min(s.p, maxMp(t) - t.mp); t.mp += v; ev.push({ e: 'mp', t, v }); }
-    else if (s.k == 'cure') { s.c.forEach(k => delete t.st[k]); ev.push({ e: 'cure', t }); }
+    else if (s.k == 'cure') { const had = s.c.filter(k => t.st[k]); had.forEach(k => delete t.st[k]); ev.push(had.length ? { e: 'cure', t } : { e: 'miss', t, m: 'No effect' }); }
     else if (s.k == 'revive') { if (!alive(t)) { t.hp = Math.max(1, Math.floor(maxHp(t) * s.p)); t.st = {}; ev.push({ e: 'rev', t, v: t.hp }); } else ev.push({ e: 'miss', t }); }
     else if (s.k == 'buff') { t.st[s.st] = 5; ev.push({ e: 'st', t, st: s.st }); }
     else if (s.k == 'status') inflict(b, ev, t, s.st, s.p);

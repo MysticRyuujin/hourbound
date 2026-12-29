@@ -61,4 +61,6 @@ const { MON } = await import('../src/data.js');
 { const { ZONES } = await import('../src/data.js'); assert.ok(ZONES.barrow2.length > 5 && ZONES.barrow2.every(e => e[1].length < 4)); }
 // A goal that comes by post stays off the map until the letter is read, and an unread letter stays in the save.
 { const { goal, objective } = await import('../src/story.js'), { tw } = await import('../src/gfx.js'), a = G(); a.flags.ship = a.mail = 1; assert.notEqual(goal(a), objective(a)); assert.ok(tw(goal(a)) <= 296); assert.equal(decode(encode(a)).mail, 1); a.mail = 0; assert.equal(goal(a), objective(a)); assert.equal(decode(encode(a)).mail, 0); }
+// A single cure takes only its own ailment, and a letter keeps the count.
+{ const { applyEffect } = await import('../src/core.js'), { ITEMS } = await import('../src/data.js'), a = G(), c = a.party[0], ev = []; c.st = { poison: 99, mute: 4 }; applyEffect(null, ev, c, ITEMS[15].u, [c], 0); assert.deepEqual(c.st, { mute: 4 }); applyEffect(null, ev, c, ITEMS[15].u, [c], 0); assert.equal(ev[ev.length - 1].e, 'miss'); a.inv[15] = 3; assert.equal(decode(encode(a)).inv[15], 3); }
 console.log('rules ok');

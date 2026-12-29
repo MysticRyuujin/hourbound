@@ -33,7 +33,7 @@ const effectText = ev => ev.filter(e => ['heal', 'mp', 'cure', 'rev'].includes(e
 async function useOnParty(G, u, s, again) {
   let sel = 0;
   for (;;) { const i = await pickMember(G, { title: s.n || 'Use on whom?', all: s.t == 'A', sel }); if (i < 0) return; sel = i; const ts = s.t == 'A' ? G.party.filter(alive) : [G.party[i]]; const c = ts[0], rev = s.k == 'revive';
-    if (!rev && !alive(c) || rev && alive(c) || s.k == 'heal' && ts.every(t => t.hp >= maxHp(t)) || s.k == 'mp' && c.mp >= maxMp(c) || s.k == 'full' && c.hp >= maxHp(c) && c.mp >= maxMp(c) || s.k == 'cure' && ts.every(t => !Object.keys(t.st).length)) { Audio.sfx('error'); continue; }
+    if (!rev && !alive(c) || rev && alive(c) || s.k == 'heal' && ts.every(t => t.hp >= maxHp(t)) || s.k == 'mp' && c.mp >= maxMp(c) || s.k == 'full' && c.hp >= maxHp(c) && c.mp >= maxMp(c) || s.k == 'cure' && ts.every(t => !s.c.some(k => t.st[k]))) { Audio.sfx('error'); continue; }
     const ev = []; ts.forEach(t => t.d = derive(t)); if (u) u.d = derive(u); applyEffect(null, ev, u || ts[0], s, ts, 0); G.party.forEach(t => delete t.d); again.pay(); Audio.sfx(s.a || 'heal'); const m = effectText(ev); if (m) await toast(m); if (!again.can()) return; }
 }
 export async function itemMenu(G, F) {

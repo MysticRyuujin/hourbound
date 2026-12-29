@@ -821,7 +821,40 @@ def objects():
     star(sparkle, 7, 7, 5, GOLD[1], WHITE[2])
     sparkle.dot(TEAL[2], 12, 3)
     sparkle.dot(GOLD[2], 3, 12)
-    strip("objects", [a.image for a in cells + [teleport, switch, boss, sparkle]])
+    # The delver drill fills two by two cells: 12 and 13 are its top row, 14 and 15 are its bottom row.
+    drill = Pixel(32, 32)
+    drill.r(INK, 2, 2, 8, 10)
+    drill.r(BROWN[1], 4, 5, 6, 10)
+    drill.r(GOLD[1], 3, 3, 7, 4)
+    drill.r(INK, 9, 5, 15, 11)
+    drill.r(BROWN[1], 10, 6, 14, 11)
+    drill.r(TEAL[2], 11, 7, 13, 9)
+    drill.r(INK, 0, 10, 15, 26)
+    drill.r(STEEL[1], 1, 11, 14, 25)
+    drill.l(STEEL[2], (1, 11), (14, 11))
+    drill.r(STEEL[0], 1, 23, 14, 25)
+    for x, y in ((2, 13), (13, 13), (2, 21), (13, 21)):
+        drill.dot(STEEL[2], x, y)
+    dial(drill, 7, 17, 4, GOLD[1], STEEL[0], GOLD[2])
+    drill.r(INK, 0, 25, 17, 31)
+    drill.r(STONE[0], 1, 26, 16, 30)
+    for x in (0, 17):
+        drill.dot(CLEAR, x, 31)
+    for x in (2, 7, 12):
+        drill.e(STEEL[1], x, 27, x + 3, 30)
+        drill.dot(STEEL[2], x + 1, 28)
+    drill.r(INK, 15, 9, 19, 25)
+    drill.r(GOLD[1], 16, 10, 18, 24)
+    drill.l(GOLD[2], (16, 10), (18, 10))
+    drill.l(GOLD[0], (16, 24), (18, 24))
+    drill.p(INK, (19, 6), (31, 16), (31, 18), (19, 28))
+    drill.p(STEEL[1], (20, 9), (30, 17), (20, 25))
+    drill.l(STEEL[2], (20, 9), (29, 16))
+    for x, top, bottom in ((21, 12, 23), (24, 13, 21), (27, 15, 19)):
+        drill.l(STEEL[0], (x, top), (x + 1, bottom))
+        drill.l(STEEL[2], (x + 1, top), (x + 2, bottom - 2))
+    quads = [drill.image.crop((x, y, x + 16, y + 16)) for y in (0, 16) for x in (0, 16)]
+    strip("objects", [a.image for a in cells + [teleport, switch, boss, sparkle]] + quads)
 
 
 def islet(a, colors=GREEN):
@@ -1528,7 +1561,7 @@ def portraits():
 LAYOUTS = {
     "chars": (16, 16, 6, 32), "overworld": (16, 16, 26, 1), "town": (16, 16, 42, 1),
     **{"dun_" + theme: (16, 16, 12, 1) for theme in DUNGEONS},
-    "objects": (16, 16, 12, 1), "sites": (32, 32, 16, 1), "battlers": (24, 32, 7, 12),
+    "objects": (16, 16, 16, 1), "sites": (32, 32, 16, 1), "battlers": (24, 32, 7, 12),
     "weapons": (24, 24, 9, 1), "icons": (8, 8, 36, 1), "vehicles": (24, 24, 10, 1),
     "title": (320, 240, 1, 1), "ending": (320, 160, 1, 1), "logo": (240, 48, 1, 1),
     "portraits": (48, 48, 12, 1),

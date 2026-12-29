@@ -78,6 +78,7 @@ export async function playField(G) {
       if (map.dial) tile(IMG.objects, 8, sx(map.dial[0]), sy(map.dial[1]));
       for (const [x, y, k] of map.lamps || []) { const X = sx(x) + 6, Y = sy(y); pt(X, Y, LAMP[k], 4); pt(X + 1, Y - 1, LAMP[k], 2); pt(X + 1, Y + 4, LAMP[k], 2); pt(X + 1, Y + 1, '#fff', 1); }
       for (const [x, y] of map.beds || []) tile(IMG.town, 35, sx(x), sy(y));
+      if (map.drill) for (let k = 0; k < 4; k++) tile(IMG.objects, 12 + k, sx(map.drill[0] + k % 2), sy(map.drill[1] - 1 + (k >> 1)));
       map.chests.forEach((c, i) => tile(IMG.objects, G.chests.has(ck(i)) ? 1 : 0, sx(c.x), sy(c.y)));
       if (map.altar) { tile(IMG.objects, 4 + Math.floor(tick / 30) % 2, sx(map.altar[0]), sy(map.altar[1])); }
       // A person on a bed tile lies in it: only the head shows, on the pillow.
@@ -200,6 +201,7 @@ export async function playField(G) {
     if (n) { if (n.s != 15) n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[G.dir]; const t = typeof n.t == 'string' ? n.t : n.t.find(e => cond(G, e[0]))[1]; await say(t, { port: PORTR[n.s] != null && PORTR[n.s] * 48 < IMG.portraits.width ? portrait(PORTR[n.s]) : null }); if (n.shop) { await shop(G, F, n.shop, map.id); music(); } if (n.f) await EVENTS[n.f](F); F.refresh(); return; }
     const c = map.chests.findIndex(c => c.x == x && c.y == y); if (c >= 0) { const k = ck(c), o = map.chests[c]; if (G.chests.has(k)) return; G.chests.add(k); Audio.sfx('chest'); if (o.g) { G.gold += o.g; await toast(`Found ${o.g} gold!`); } else { G.inv[o.it] = Math.min(99, (G.inv[o.it] || 0) + 1); await toast(`Found: ${ITEMS[o.it].n}!`); } return; }
     if (map.altar && map.altar[0] == x && map.altar[1] == y) { Audio.sfx('save'); await fadeTo(.8, 14, '#9fd8ff'); F.heal(); await fadeTo(0, 14, '#9fd8ff'); await EVENTS.watch(F); if (await yesNo('The clock altar heals you. Save?')) await journal(G, F); F.autosave(); return; }
+    if (map.drill && y == map.drill[1] && (x == map.drill[0] || x == map.drill[0] + 1)) return say(G.flags.canal ? 'The drill is still warm.' : 'The delver drill. The socket for its mainspring is empty.');
     if (bossAt(x, y)) { await EVENTS.boss(F, map.boss[2]); if (!dead) F.refresh(); return; }
     if (map.ev[x + ',' + y]?.lock) { if (G.flags.key && !G.flags.unlocked) { G.flags.unlocked = 1; Audio.sfx('door'); await say('The Winding Key turns by itself.'); } else if (!G.flags.unlocked) await say('A clock lock. There is no keyhole, just a winding post.'); return; }
     const pull = map.levers?.find(l => l[0] == x && l[1] == y); if (pull) { hand += pull[2]; Audio.sfx('door'); shake.v = 3; showBanner(`The great hand ${pull[2] > 1 ? 'swings half way round' : 'turns'} to ${HOURS[3 - hand % 4]}.`); return; }

@@ -210,6 +210,9 @@ export function getMap(id, floor = 0) {
   const bunk = (x, y) => { const i = y * w + x; if (m.beds.length < 3 && x > 0 && x < w && y > 1 && y < m.h && open(i) && m.base[i - w] > 2 && m.base[i - w] < 6 && around(open, i, w)) { m.solid[i] = 1; m.beds.push([x, y]); } };
   if (inn) { m.beds = []; for (let r = 1; r < 8; r++) for (let y = inn.y - r; y <= inn.y + r; y++) for (let x = inn.x - r; x <= inn.x + r; x++) if (!m.beds.length) bunk(x, y);
     const [bx, by] = m.beds[0] || []; for (let k = 0; k < 2 && bx; k++) for (let d = 1; d < 6; d++) { bunk(bx + d, by); bunk(bx - d, by); } }
+  // The delver drill stands two tiles wide at a wall, and closes no way. Its top half covers the wall. The Foreman stands beside it.
+  const fore = m.npcs.find(n => n.f == 'grubb'), wall = i => m.base[i] > 2 && m.base[i] < 6;
+  if (fore) for (let r = 1; r < 9; r++) for (let y = fore.y - r; y <= fore.y + r; y++) for (let x = fore.x - r; x <= fore.x + r; x++) { const i = y * w + x; if (m.drill || x < 1 || x > w - 3 || y < 2 || y >= m.h || !open(i) || !open(i + 1) || !wall(i - w) || !wall(i + 1 - w)) continue; m.solid[i] = m.solid[i + 1] = 1; const side = [i - 1, i + w, i + w + 1, i + 2].find(t => open(t) && around(open, t, w)); if (side && around(open, i, w) && around(open, i + 1, w)) { m.drill = [x, y]; fore.x = fore.hx = side % w; fore.y = fore.hy = Math.floor(side / w); } else m.solid[i] = m.solid[i + 1] = 0; }
   return built[key] = m;
 }
 function spotNear(m, X, Y) { for (let r = 1; r < 8; r++) for (let y = Y - r; y <= Y + r; y++) for (let x = X - r; x <= X + r; x++) if (x > 0 && y > 0 && x < m.w && y < m.h && !m.solid[y * m.w + x] && !m.ev[x + ',' + y] && !m.npcs.some(n => n.x == x && n.y == y)) return [x, y]; return [X, Y]; }

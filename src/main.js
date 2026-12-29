@@ -13,7 +13,7 @@ const NAMES = ['Rowan', 'Tamsin', 'Bram', 'Isolde', 'Piers', 'Wilhel', 'Edda', '
 const HELP = [
   'Arrow keys or WASD to move, Shift to run. You can also tap where you want to go. Gamepads work too.|Z, Enter or Space to talk and confirm. X or Esc to cancel. M, C or Tab for the menu.',
   'Doors with signs are shops. The menu shows your next goal.',
-  "In battle, give everyone an order and the round plays out. Hold confirm to speed it up.|Fire hurts rot and ice. Lightning hurts metal and things that swim. Holy light hurts the dead.|Weapons do half damage to the back row while the front row stands. Bows and magic do full damage.|Healing hurts the undead. Press left while picking a target to aim at them.",
+  "In battle, give everyone an order and the round plays out. Hold confirm to speed it up.|Fire hurts rot and ice. Lightning hurts metal and things that swim. Holy light hurts the dead.|Weapons do half damage to the back row while the front row stands. Bows and magic do full damage.|Healing hurts the undead. Press left while picking a target to aim at them.|When a boss readies a move, Guard. It blocks most of the blow.",
   'Once per battle the Stopped Watch can REWIND the last round.|The Hours you win take turns on the dial. They help the foes too.',
   "Save from the menu in towns and on the open road, or at a clock altar. If the browser can't save, copy the letter.",
 ];

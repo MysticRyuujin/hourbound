@@ -256,7 +256,7 @@ export const EVENTS = {
   // Echoes of the Fiends guard the stairs of the last dungeon.
   async echo(F, floor) { const [id, f] = ECHO[floor], k = 'echo' + floor; if (F.G.flags[k]) return true; await say(`An echo of the ${{ dusk: 'Fiend of Dusk', noon: 'Fiend of Noon', dawn: 'Fiend of Dawn', midnight: 'Fiend of Midnight' }[f]} blocks the stairs.`); if (await F.battle([id], { boss: 1, music: 'fiend' }) != 'win') return false; F.G.flags[k] = 1; return true; },
 };
-async function yesNoBoss(F, id) { return await yesNo(id == 'odile' ? 'Odile is standing in the middle of the ticking. Go on?' : 'Something is waiting here. Go on?'); }
+async function yesNoBoss(F, id) { return await yesNo(id == 'odile' ? 'Odile stands on the face of the great clock. Go on?' : 'Something is waiting here. Go on?'); }
 
 export const PROLOGUE = ["Four Hours turned the world of Aevum: Dawn, Noon, Dusk and Midnight.", "One evening the sun touched the hills and stopped.", "Night didn't come. Bread wouldn't rise. Children stopped growing.", "A hundred days later it was still that evening, and four travellers came to the gates of Vesperhold.", "Each of them had a watch. All four had stopped at the same minute."];
 export const EPILOGUE = [

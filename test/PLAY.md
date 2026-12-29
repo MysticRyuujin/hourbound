@@ -9,7 +9,7 @@ Stop the server with `touch stop`. A restart continues the journey from the last
 | `a` `b` `up` `down` `left` `right` `menu` | Real button presses. `=>` marks the cursor. `a` confirms, `b` cancels. The title and party screens need these |
 | `look` | The screen, the goal, and the places near you. `trek` also takes the name of a far place, on foot or from the ship. The skyport is `ruin`, the Citadel of Trials is `trial` |
 | `talk` | Reads an open conversation to its end |
-| `"trek <place>"` | Walks to a place and uses it: `person0`, `chest1`, `stairs-on`, `altar`, `boss`, `exit`, a town, `ship`, `air`. Your habits fight random battles, and it stops in danger. Repeat it to go on |
+| `"trek <place>"` | Walks to a place and uses it: `person0`, `chest1`, `stairs-on`, `altar`, `lever0`, `dial`, `boss`, `exit`, a town, `ship`, `air`. Your habits fight random battles, and it stops in danger. Repeat it to go on |
 | `"go <place>"` | The same, but every battle waits for your orders |
 | `"fly <place>"` | Uses the airship from take-off to landing, and enters |
 | `roam` | Walks about until one random battle ends |

@@ -12,6 +12,14 @@ for (const [id, f] of allMapKeys()) {
   const adj = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => seen.has(I(x + a, y + b))), miss = [];
   m.chests.forEach(c => adj(c.x, c.y) || miss.push(`chest ${c.x},${c.y}`)); m.npcs.forEach(n => adj(n.x, n.y) || seen.has(I(n.x, n.y)) || miss.push(`npc ${n.s}@${n.x},${n.y}`)); if (m.boss && !adj(m.boss[0], m.boss[1])) miss.push('boss'); if (m.altar && !adj(...m.altar)) miss.push('altar'); if ((id == 'void' || m.boss) && !m.altar) miss.push('no altar');
   for (const k in m.ev) if (!m.ev[k].lock && !seen.has(I(...k.split(',').map(Number)))) miss.push('exit ' + k);
+  // With the great hand, a state is a place and a hand position. From every state that the party can reach, both stairs and every chest must stay in reach.
+  if (m.gates) {
+    const gate = i => m.gates[i % W + ',' + Math.floor(i / W)], lever = i => m.levers.some(([x, y]) => Math.abs(x - i % W) + Math.abs(y - Math.floor(i / W)) == 1), E = I(m.end[0], m.end[1]);
+    const reach = s0 => { const r = new Set([s0]), q = [s0]; for (const s of q) { const i = s >> 2, h = s & 3; if (s != s0 && ev(i)) continue; const nx = [i + 1, i - 1, i + W, i - W].filter(n => ok(n) && (gate(n) == null || gate(n) == h)).map(n => n * 4 + h); if (lever(i)) nx.push(i * 4 + (h + 1) % 4); for (const n of nx) if (!r.has(n)) { r.add(n); q.push(n); } } return r; };
+    const all = new Set([...reach(S * 4), ...reach(E * 4)]), hands = new Set([...all].map(s => s & 3));
+    for (const s of all) { const r = reach(s), at = i => [0, 1, 2, 3].some(h => r.has(i * 4 + h)); if (!at(S) || !at(E) || !m.chests.every(c => [1, -1, W, -W].some(o => at(I(c.x, c.y) + o)))) { miss.push(`shut in at ${(s >> 2) % W},${Math.floor((s >> 2) / W)} with hand ${s & 3}`); break; } }
+    if (hands.size < 4) miss.push('the hand cannot reach every position');
+  }
   console.log(miss.length ? 'BAD ' : 'ok  ', id, f, `${m.w}x${m.h}`, `chests ${m.chests.length}`, miss.join('; ')); if (miss.length) { bad++; if (process.argv[2]) for (let y = 0; y < m.h; y++) console.log(Array.from({ length: W }, (_, x) => x == m.start[0] && y == m.start[1] ? 'S' : m.boss && x == m.boss[0] && y == m.boss[1] ? 'B' : m.chests.some(c => c.x == x && c.y == y) ? 'C' : m.altar && m.altar[0] == x && m.altar[1] == y ? 'A' : m.solid[I(x, y)] ? (m.over[I(x, y)] >= 0 ? 'o' : '#') : seen.has(I(x, y)) ? '.' : '?').join('')); }
 }
 { // With every person standing still, each door, stair, chest and person must be reachable.

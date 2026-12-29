@@ -100,6 +100,67 @@ export const DUNGEONS = {
   tower: D('tower', 'orrery', 'orrery', 'orrery', [[91, 38, 9, 'rooms', 'tower1', [2, 'g6000', 135, 4]], [93, 38, 10, 'rooms', 'tower1', [131, 3, 'g6000', 134]], [97, 36, 9, 'rooms', 'tower2', [407, 304, 6]]], { boss: 'nyxathor', hazard: 2 }),
   void: D('observatory', 'orrery', 'crypt', 'void', [[101, 38, 9, 'rooms', 'void1', [4, 137, 218]], [103, 38, 9, 'cave', 'void1', [140, 219, 6]], [107, 38, 10, 'rooms', 'void2', [138, 220, 3]], [109, 38, 9, 'cave', 'void2', [139, 3, 4]], [113, 28, 6, 'rooms', null, []]], { boss: 'odile', hue: [15, 1.5, 2.3], hazard: 2, name: 'The Thirteenth Hour' }),
 };
+// Floors drawn by hand, below two rows of wall. # wall, . floor, ~ pit, P pillar, D ornament, < way back, > way on, 0-9 chests in loot order, L lever, T dial, O centre of the great clock.
+// a to d are doors that open when the great hand points at Midnight, Dawn, Noon or Dusk.
+const DRAWN = {
+  tower1: `
+##........3.........####..0..
+##..>...............a........
+##..................####.....
+##..................
+###d##############a
+###.##############.
+##...L................
+##....................
+##....P.........P.....
+##....................
+##....................
+##.........O..........
+##....................
+##....................
+##....P.........P.....
+##..................2.
+##....................
+###########b
+###########.
+######...L.......####..1..
+######...........c........
+######...........####.....
+######...........
+######.....<.....`,
+  void4: `
+#####~~~~~~~~~~~~~~~~~
+#####~~~~~~~~~~~~~~~~~
+#####~~~~~~.....~~~~~~
+#####~~~~~.......~~~~~
+#####~~~~.........~~~~
+#####~~~~.........~~~~
+#####~~~~....>....~~~~
+#####~~~~.........~~~~
+#####~~~~.........~~~~
+#####~~~~~.......~~~~~
+#####~~~~~~.....~~~~~~
+#####~~~~~~~...~~~~~~~
+#####~~~~~~~...~~~~~~~
+############...
+############...
+########...D...D...
+########.P.......P.
+########...........
+########...........
+########.P..T....P.
+########.....<.....`,
+};
+function drawn(art, size) {
+  const rows = ['', '', ...art.slice(1).split('\n')], w = size, h = size, b = new Uint8Array(w * h).fill(3), o = { w, h, b, solid: new Map(), chests: [], levers: [], gates: {} };
+  rows.forEach((r, y) => [...r].forEach((c, x) => {
+    const i = y * w + x; b[i] = c == '#' ? 3 : c == '~' ? 7 : (x * 7 + y * 13) % 9 ? 0 : 1 + (x + y) % 2;
+    if (c == 'P' || c == 'D') o.solid.set(i, c == 'P' ? 8 : 9); if (c == '<') o.start = [x, y]; if (c == '>') o.end = [x, y]; if (c == 'O') o.clock = [x, y]; if (c == 'T') o.dial = [x, y]; if (c == 'L') o.levers.push([x, y]);
+    if (c >= '0' && c <= '9') o.chests[c] = [x, y]; if (c >= 'a' && c <= 'd') o.gates[x + ',' + y] = 'abcd'.indexOf(c);
+  }));
+  for (let i = 0; i < b.length - w; i++) if (b[i] == 3 && [0, 1, 2, 7].includes(b[i + w])) b[i] = i % 7 ? 4 : 5;
+  return o;
+}
 // True if the floor stays in one piece when (X, Y) is blocked. Stairs count as blocked, too.
 function whole(m, X, Y) {
   const wall = i => m.solid[i] || i == Y * m.w + X || m.ev[i % m.w + ',' + Math.floor(i / m.w)], cells = [...m.solid.keys()].filter(i => !wall(i)), seen = new Set([cells[0]]), q = [cells[0]];
@@ -107,7 +168,7 @@ function whole(m, X, Y) {
   return seen.size == cells.length;
 }
 function dungeon(id, f) {
-  const d = DUNGEONS[id], [seed, size, rooms, style, zone, loot] = d.floors[f], last = f == d.floors.length - 1, fl = makeFloor(seed, { size, rooms, style, hazard: d.hazard, chests: loot.length, boss: last }), { w, h } = fl;
+  const d = DUNGEONS[id], [seed, size, rooms, style, zone, loot] = d.floors[f], last = f == d.floors.length - 1, art = DRAWN[id + f], fl = art ? drawn(art, size) : makeFloor(seed, { size, rooms, style, hazard: d.hazard, chests: loot.length, boss: last }), { w, h } = fl;
   const m = blank(w, h, 0);
   for (let i = 0; i < w * h; i++) { const b = fl.b[i]; m.base[i] = b == 7 ? 6 : b; m.solid[i] = b >= 3 && b != 6 ? 1 : 0; if (fl.solid.has(i)) { m.base[i] = 0; m.over[i] = fl.solid.get(i); m.solid[i] = 1; } }
   const [sx, sy] = fl.start, [ex, ey] = fl.end, free = (x, y) => !m.solid[y * w + x] && m.base[y * w + x] != 6;
@@ -116,6 +177,14 @@ function dungeon(id, f) {
   fl.chests.forEach(([x, y], i) => { const l = loot[i]; m.chests.push({ x, y, it: typeof l == 'string' ? 0 : l, g: typeof l == 'string' ? +l.slice(1) : 0 }); });
   if (last && !d.town || id == 'void') for (const [a, b] of [[1, -1], [-1, -1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]]) if (free(sx + a, sy + b) && whole(m, sx + a, sy + b)) { m.altar = [sx + a, sy + b]; m.solid[(sy + b) * w + sx + a] = 1; break; }
   if (last && d.boss) m.boss = [ex, ey, d.boss];
+  // A lamp marks each room where three or more ways meet, so that the player knows the room again.
+  if (fl.rooms) {
+    let k = 0; const far = (x, y, [a, b], n) => Math.abs(x - a) + Math.abs(y - b) > n; for (const c of m.chests) m.solid[c.y * w + c.x] = 1;
+    for (const r of fl.rooms) if (r.n.length > 2) for (const [a, b] of [[0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = r.cx + a, y = r.cy + b; if (free(x, y) && far(x, y, fl.start, 3) && far(x, y, fl.end, 4) && m.chests.every(c => far(x, y, [c.x, c.y], 1)) && whole(m, x, y)) { m.solid[y * w + x] = 1; m.over[y * w + x] = 8; (m.lamps ||= []).push([x, y, k++ % 4]); break; } }
+    for (const c of m.chests) m.solid[c.y * w + c.x] = 0;
+  }
+  for (const [x, y] of [...fl.levers || [], ...fl.dial ? [fl.dial] : []]) m.solid[y * w + x] = 1;
+  if (art) Object.assign(m, { levers: fl.levers, gates: fl.levers[0] && fl.gates, dial: fl.dial, clock: fl.clock || last && [ex, ey], rate: .4 });
   Object.assign(m, { id, floor: f, name: d.name || SITES[d.site].n, start: [sx, sy, 'down'], end: [ex, ey, 'down'], exit: 'world', music: d.music, hue: d.hue || LIGHT[d.theme] && [0, 1, LIGHT[d.theme]], sheet: 'dun_' + d.theme, zone, backdrop: d.backdrop, dun: 1, town: d.town, dark: !d.town, hazard: d.theme, multi: d.floors.length > 1 });
   return m;
 }

@@ -158,6 +158,6 @@ export function makeFloor(seed, { size = 36, rooms = 9, style = 'rooms', hazard 
     for (let k = 0; k < rooms * 5; k++) { const r = rs[ri(0, rs.length - 1)], x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), i = y * w + x; if (at(x, y) || used.has(i) || block.has(i) || near(x, y) || block.has(i + w) || block.has(i - w) || spots.some(([a, c]) => Math.abs(a - x) + Math.abs(c - y) < 2)) continue; if (i == s1) continue; block.add(i); const d = bfs(s1 % w, Math.floor(s1 / w), block); let ok = true; for (let n = 0; n < b.length; n++) if (b[n] < 3 && !block.has(n) && d[n] < 0) { ok = false; break; } if (!ok) { block.delete(i); continue; } solid.set(i, k % 3 ? 8 : 9); }
     for (let i = w; i < b.length; i++) if (!b[i] && !used.has(i)) { const n = noise((i % w) / 3, Math.floor(i / w) / 3, seed + 5); b[i] = pits.has(i) ? 7 : hazard == 1 && n > .76 && !near(i % w, Math.floor(i / w)) ? 6 : R() < .1 ? 1 : R() < .06 ? 2 : 0; }
     for (let y = 1; y < h - 1; y++) for (let x = 0; x < w; x++) if (at(x, y) == 3 && [0, 1, 2, 6, 7].includes(at(x, y + 1))) b[y * w + x] = R() < .13 ? 5 : 4;
-    return { w, h, b, solid, start: [start.cx, start.cy], end: [end.cx, end.cy], chests: spots };
+    return { w, h, b, solid, start: [start.cx, start.cy], end: [end.cx, end.cy], chests: spots, rooms: rs };
   }
 }

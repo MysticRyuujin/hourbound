@@ -112,7 +112,7 @@ const magic = (u, p, foe) => foe ? p * (4 + u.mag * .62) : p * (12 + D(u).mag) /
 function spellHit(b, ev, u, t, s, foe, n) {
   const d = D(t), pow = s.flat ? s.p * 1.4 : magic(u, s.p, foe);
   let dmg = pow * (60 / (60 + d.mdef)) * vary() * elemMult(b, t, s.el);
-  if (t.guard) dmg *= .7; if (t.st.ward) dmg *= .75;
+  if (t.guard) dmg *= s.tell ? .3 : .7; if (t.st.ward) dmg *= .75;
   hurt(b, ev, t, dmg, { a: s.a, el: s.el, aff: affinity(t, s.el) });
 }
 const live = l => l.filter(alive);
@@ -165,9 +165,11 @@ const lastStand = u => u.ref.boss && u.ref.lv > 8 && u.hp < u.mhp / 3;
 function foeAct(b, ev, u) {
   const targets = live(b.party); if (!targets.length) return;
   if (lastStand(u) && !u.rage) { u.rage = 1; ev.push({ e: 'msg', m: `${u.n} is enraged.` }); }
+  // Every third round, the boss gives up one action to ready a heavy move. It uses the move in the next round, and Guard blocks most of it.
+  if (u.ref.tell && !u.tell && b.round % 3 == 1) { u.tell = 1; ev.push({ e: 'fx', a: 'buff', ts: [u], u }, { e: 'msg', m: `${u.n} readies ${u.ref.tell.n}.\nGuard!` }); return; }
   let r = Math.random(), act = null;
   for (const [c, a] of u.ref.ab) if ((r -= c) < 0) { act = a; break; }
-  if (u.tell) { u.tell = 0; act = { ...u.ref.tell, p: u.ref.tell.p * 1.3 }; }
+  if (u.tell && b.round % 3 == 2) { u.tell = 0; act = { ...u.ref.tell, p: u.ref.tell.p * 3, tell: 1 }; }
   if (act && u.st.mute && !act.k.startsWith('phys')) act = null;
   if (u.ref.rewind && !b.foeRewound && u.hp < u.mhp * .35 && b.foeSnap) {
     b.foeRewound = 1; const s = Math.max(0, b.foeSnap[0] - u.hp); u.hp += s; ev.push({ e: 'msg', m: 'Odile rewinds time.' }, { e: 'fx', a: 'rewind', ts: [u], u }, { e: 'heal', t: u, v: s }); return;
@@ -230,8 +232,6 @@ export function* playRound(b, cmds) {
     if (alive(u) && D(u).regen) heal(ev, u, maxHp(u) * D(u).regen / 100);
     for (const k in u.st) if (u.st[k] < 99 && --u.st[k] <= 0) { delete u.st[k]; if (k != 'ward' && k != 'haste') ev.push({ e: 'st', t: u, st: k, off: 1 }); }
   }
-  // Every third round, the boss uses the move that it announces here.
-  for (const u of b.foes) if (u.ref.tell && alive(u) && b.round % 3 == 1 && live(b.party).length && !b.fled) { u.tell = 1; ev.push({ e: 'msg', m: `${u.n} readies ${u.ref.tell.n}.` }); }
   b.round++;
   if (ev.length) yield ev;
 }

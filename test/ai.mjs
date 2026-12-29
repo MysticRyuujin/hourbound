@@ -16,7 +16,7 @@ export function ai(b, conserve) {
       if (h != null) { healed += SPELLS[h].t == 'A' ? 4 : 1; return { k: 'magic', id: h, t: low }; }
       const p = b.inv[2] ? 2 : b.inv[1] ? 1 : 0; if (p && low.hp < maxHp(low) * .35 && base(u) != 2) { healed++; return { k: 'item', id: p, t: low }; }
     }
-    if (foes.some(f => f.tell) && u.hp < maxHp(u) * .65) return { k: 'guard' };
+    if (foes.some(f => f.tell)) return { k: 'guard' };
     if (base(u) == 4 || base(u) == 5 && b.boss) {
       const d = can.filter(i => ['dmg', 'drain'].includes(SPELLS[i].k) && (b.boss || !conserve || total > 60 && u.mp > maxMp(u) * .2)).map(i => { const s = SPELLS[i]; const n = s.t == 'E' ? foes.length : 1; const w = foes[0].ref; return [s.p * n * ((w.w || '').includes(s.el) && s.el ? 1.6 : (w.r || '').includes(s.el) && s.el ? .45 : 1), i]; }).sort((a, c) => c[0] - a[0])[0];
       if (d) return { k: 'magic', id: d[1], t: foes[0] };

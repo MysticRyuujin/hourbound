@@ -198,11 +198,12 @@ export function* playRound(b, cmds) {
     if (u.st.sleep || u.st.stop) { ev.push({ e: 'skip', u, st: u.st.stop ? 'stop' : 'sleep' }); yield ev; continue; }
     if (u.foe) foeAct(b, ev, u);
     else if (c) {
-      const pickT = side => c.t && alive(c.t) && !!c.t.foe == side ? c.t : pick(live(side ? b.foes : b.party));
-      if (c.k == 'fight') { const f = u.st.focus; delete u.st.focus; ev.push({ e: 'act', u, atk: 1, m: '' }); strike(b, ev, u, pickT(true), f ? 2.5 : 1, { sure: f }); }
+      // When the chosen foe has fallen, a weapon blow goes to the front row. A bow or a spell goes to the back row, which a weapon hurts less.
+      const pickT = (side, far) => { if (c.t && alive(c.t) && !!c.t.foe == side) return c.t; const l = live(side ? b.foes : b.party), r = l.filter(f => side && covered(b, f) == !!far); return pick(r.length ? r : l); };
+      if (c.k == 'fight') { const f = u.st.focus; delete u.st.focus; ev.push({ e: 'act', u, atk: 1, m: '' }); strike(b, ev, u, pickT(true, D(u).bow), f ? 2.5 : 1, { sure: f }); }
       else if (c.k == 'cover') ev.push({ e: 'act', u, m: 'Cover', still: 1 });
       else if (c.k == 'focus') { ev.push({ e: 'act', u, m: 'Focus', cast: 1 }, { e: 'fx', a: 'buff', ts: [u], u }, { e: 'st', t: u, st: 'focus' }); u.st.focus = 99; }
-      else if (c.k == 'steal') { const t = pickT(true); ev.push({ e: 'act', u, m: 'Steal' }); steal(b, ev, u, t); strike(b, ev, u, t, u.cls > 5 ? 1 : .6); }
+      else if (c.k == 'steal') { const t = pickT(true, D(u).bow); ev.push({ e: 'act', u, m: 'Steal' }); steal(b, ev, u, t); strike(b, ev, u, t, u.cls > 5 ? 1 : .6); }
       else if (c.k == 'guard') ev.push({ e: 'act', u, m: 'Guard', still: 1 });
       else if (c.k == 'flee') {
         ev.push({ e: 'act', u, m: 'Flee', still: 1 });
@@ -219,7 +220,7 @@ export function* playRound(b, cmds) {
         if (s.k == 'smoke') { if (b.boss) ev.push({ e: 'msg', m: 'No effect.' }); else { b.fled = true; ev.push({ e: 'fled' }); } }
         else {
           const undead = c.t?.foe && HEALS.includes(s.k) && live(b.foes).filter(f => f.ref.un);
-          const ts = undead ? s.t == 'A' ? undead : undead.length ? [undead.includes(c.t) ? c.t : pick(undead)] : [] : s.t == 'E' ? live(b.foes) : s.t == 'e' ? [pickT(true)] : s.t == 'A' ? live(b.party) : [s.k == 'revive' ? c.t : pickT(false)];
+          const ts = undead ? s.t == 'A' ? undead : undead.length ? [undead.includes(c.t) ? c.t : pick(undead)] : [] : s.t == 'E' ? live(b.foes) : s.t == 'e' ? [pickT(true, 1)] : s.t == 'A' ? live(b.party) : [s.k == 'revive' ? c.t : pickT(false)];
           applyEffect(b, ev, u, s, ts, 0);
         }
       }

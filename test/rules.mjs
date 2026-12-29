@@ -5,6 +5,9 @@ const { newBattle, playRound, doRewind, newChar, covered, maxHp } = await import
 const { encode, decode, freshState, saveTo, loadFrom } = await import('../src/save.js');
 const { objective } = await import('../src/story.js');
 const party = () => [0, 1, 3, 4].map((c, i) => newChar(c, 'P' + i));
+// A blow at a fallen foe goes to the front row. A spell at a fallen foe goes to the back row.
+{ const hit = cmd => { const b = newBattle(party(), ['cultist', 'imp', 'imp'], {}); b.inv = {}; b.party.forEach(c => { c.hp = 9999; c.mp = 99; }); b.foes.forEach(f => { f.hp = f.mhp = 9999; f.agi = 0; }); const dead = b.foes[2]; dead.hp = 0; const cmds = [null, null, null, null]; cmds[cmd.k == 'magic' ? 3 : 0] = { ...cmd, t: dead }; for (const ev of playRound(b, cmds)) for (const e of ev) if (['dmg', 'miss'].includes(e.e) && e.t.foe) return e.t.rear ? 'back' : 'front'; };
+  for (let i = 0; i < 20; i++) { assert.equal(hit({ k: 'fight' }), 'front'); assert.equal(hit({ k: 'magic', id: 20 }), 'back'); } }
 const actors = back => { const b = newBattle(party(), ['imp', 'imp'], { back }); b.inv = {}; b.party.forEach(c => c.hp = 9999); b.foes.forEach(f => f.hp = 9999); const s = new Set(); for (const ev of playRound(b, b.party.map(() => ({ k: 'fight', t: b.foes[0] })))) for (const e of ev) if (e.e == 'act') s.add(e.u.foe ? 'foe' : 'party'); return [...s].sort().join(); };
 assert.equal(actors(1), 'party'); assert.equal(actors(-1), 'foe'); assert.equal(actors(0), 'foe,party');
 // A rewind repeats the first strike or the ambush. An ambushed party has no orders, so Guard and Cover do nothing.

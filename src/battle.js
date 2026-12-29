@@ -157,14 +157,14 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     await pause(6);
   }
   // heals: healing may also be aimed at the undead. Left and right then change sides.
-  async function pickTarget(foes, all, def, heals) {
+  async function pickTarget(foes, all, def, heals, far) {
     const undead = heals ? F.filter(f => alive(f.u) && f.u.ref.un) : [], side = () => foes ? heals ? undead : F.filter(f => alive(f.u)) : P;
-    let list = side(), i = list.findIndex(v => v.u == def); if (i < 0) i = Math.max(0, list.findIndex(v => !covered(b, v.u))); flush();
+    let list = side(), i = list.findIndex(v => v.u == def); if (i < 0) i = Math.max(0, list.findIndex(v => covered(b, v.u) == !!far)); flush();
     const next = (axis, d) => { const o = [...list].sort((a, c) => center(a)[axis] - center(c)[axis] || center(a)[1 - axis] - center(c)[1 - axis]); i = list.indexOf(o[(o.indexOf(list[i]) + d + o.length) % o.length]); Audio.sfx('cursor'); };
     try {
       for (;;) {
         const u = list[i].u; targetSel = all ? list.filter(v => alive(v.u)) : [list[i]];
-        msg = (!all && u.seen ? scanned(u) : (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : '')) + (undead.length ? foes ? '\nRight: aim at the party' : '\nLeft: aim at the undead' : ''); msgT = 9; await frame();
+        msg = (!all && u.foe && G.dex[u.id]?.[1] ? scanned(u) : (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : '')) + (undead.length ? foes ? '\nRight: aim at the party' : '\nLeft: aim at the undead' : ''); msgT = 9; await frame();
         const t = takeTap(); if (t) {
           if (t[1] > 138) { const k = Math.floor((t[1] - 143) / 23); if ((heals || !foes) && t[0] > 114 && P[k]) return P[k].u; return null; }
           const q = [...list, ...foes ? heals ? P : [] : undead].map(v => { const [x, y] = center(v); return [Math.hypot(x - t[0], (y - t[1]) * .8), v]; }).sort((a, c) => a[0] - c[0])[0]; if (q[0] < 70) { Audio.sfx('confirm'); return q[1].u; }
@@ -187,11 +187,11 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       if (b.rewind) rows.push({ t: 'Rewind', k: 'rewind', off: !b.snap, c: b.snap ? GOLD : undefined });
       const n = await choose(rows, { x: 0, y: 138, w: 116, rowH: Math.floor(91 / rows.length), max: 7, wrap: false, sel: mem.c || 0, onSel: i => { msg = rows[i].tip || ''; msgT = msg ? 1e9 : 0; } }); msgT = 0; if (n < 0) return null;
       const r = rows[n].k; mem.c = ['flee', 'rewind', 'steal', 'focus'].includes(r) ? 0 : n;
-      if (r == 'fight' || r == 'steal') { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null); if (t) { mem.t = t; return { k: r, t }; } }
+      if (r == 'fight' || r == 'steal') { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null, 0, c.d.bow); if (t) { mem.t = t; return { k: r, t }; } }
       else if (r == 'magic') {
         const sp = c.sp.filter(s => SPELLS[s].k != 'exit').sort((a, d) => a - d), hr = hourOf(b) == 3;
         const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(spellIcon(s), x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });
-        if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : s.k == 'revive' && fallen() || c, HEALS.includes(s.k)); if (t && !fits(s, t)) continue; if (t) return { k: 'magic', id: sp[k], t }; }
+        if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : s.k == 'revive' && fallen() || c, HEALS.includes(s.k), 1); if (t && !fits(s, t)) continue; if (t) { if (s.t == 'e') mem.t = t; return { k: 'magic', id: sp[k], t }; } }
       } else if (r == 'item') {
         const it = Object.keys(G.inv).map(Number).filter(k => k < 50 && !['tent', 'exit', 'repel', boss && 'smoke'].includes(ITEMS[k].u.k)); if (!it.length) { Audio.sfx('error'); continue; }
         const k = await choose(it.map(s => ({ t: ITEMS[s].n, r: G.inv[s], d: ITEMS[s].d, icon: (x, y) => drawIcon(ITEMS[s].i, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13 });

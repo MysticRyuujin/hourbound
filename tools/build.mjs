@@ -15,7 +15,8 @@ writeFileSync(root + 'src/art.gen.js', 'export const ART = ' + JSON.stringify(ar
 mkdirSync(root + 'dist', { recursive: true });
 const dev = process.argv.includes('--dev');
 const js = execFileSync('bun', ['build', root + 'src/main.js', '--target=browser', '--format=iife', ...(dev ? [] : ['--minify'])], { maxBuffer: 1 << 26 }).toString().trim().replace(/<\/script/g, '<\\/script');
-const html = readFileSync(root + 'src/index.html', 'utf8').replace('/*JS*/', () => js);
+// The title screen shows this code, so that a play report can name its build.
+const html = readFileSync(root + 'src/index.html', 'utf8').replace('/*JS*/', () => js.replace('__BUILD__', createHash('sha1').update(js).digest('hex').slice(0, 5)));
 writeFileSync(root + 'dist/index.html', html);
 const n = Buffer.byteLength(html), a = Object.values(art).reduce((s, v) => s + v.length, 0);
 console.log(`dist/index.html ${n} bytes (${(n / 10485.76).toFixed(1)}% of 1 MiB): art ${a}, code ${n - a}`);

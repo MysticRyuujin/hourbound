@@ -160,6 +160,7 @@
       }
       const vis = (x, y) => x >= xa && x <= xb && y >= ya && y <= yb && !(dark && Math.hypot(x - G.x, y - G.y) > 9.5);
       for (const [x, y, k] of map.lamps || []) if (vis(x, y)) { put(x, y, '*'); add(x, y, `*: a lamp with ${LAMP[k]} light`); }
+      for (const [x, y] of map.beds || []) if (vis(x, y)) { put(x, y, 'o'); add(x, y, 'o: a bed'); }
       map.chests.forEach((c, i) => { if (vis(c.x, c.y)) { const open = G.chests.has(`${G.map}:${G.floor}:${i}`); put(c.x, c.y, open ? 'c' : 'C'); add(c.x, c.y, open ? 'c: an open chest' : 'C: a closed chest'); } });
       if (map.altar && vis(...map.altar)) { put(map.altar[0], map.altar[1], 'A'); add(map.altar[0], map.altar[1], 'A: a small standing clock'); }
       for (const [x, y, n] of map.levers || []) if (vis(x, y)) { put(x, y, 'L'); add(x, y, `L: a lever with ${n} gold mark${n > 1 ? 's' : ''} under it`); }

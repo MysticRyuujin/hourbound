@@ -77,6 +77,7 @@ export async function playField(G) {
       for (const [x, y, n] of map.levers || []) { cell(IMG.objects, 9, 0, 16, 16, sx(x), sy(y), (hand >> n - 1) % 2); for (let k = 0; k < n; k++) pt(sx(x) + 9 - n * 2 + k * 4, sy(y) + 12, GOLD, 2); }
       if (map.dial) tile(IMG.objects, 8, sx(map.dial[0]), sy(map.dial[1]));
       for (const [x, y, k] of map.lamps || []) { const X = sx(x) + 6, Y = sy(y); pt(X, Y, LAMP[k], 4); pt(X + 1, Y - 1, LAMP[k], 2); pt(X + 1, Y + 4, LAMP[k], 2); pt(X + 1, Y + 1, '#fff', 1); }
+      for (const [x, y] of map.beds || []) tile(IMG.town, 35, sx(x), sy(y));
       map.chests.forEach((c, i) => tile(IMG.objects, G.chests.has(ck(i)) ? 1 : 0, sx(c.x), sy(c.y)));
       if (map.altar) { tile(IMG.objects, 4 + Math.floor(tick / 30) % 2, sx(map.altar[0]), sy(map.altar[1])); }
       // A person on a bed tile lies in it: only the head shows, on the pillow.

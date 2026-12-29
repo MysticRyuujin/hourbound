@@ -205,6 +205,11 @@ export function getMap(id, floor = 0) {
     if (m.solid[y * m.w + x] && !n.force) { const s = spotNear(m, x, y); [x, y] = s; }
     m.npcs.push({ ...n, x, y, hx: x, hy: y, px: 0, py: 0, dir: n.d || 'down', p: 0 });
   }
+  // An inn in a cave has no building. Its bunks stand together near the keeper, each with its head at a wall, and close no way.
+  const inn = m.dun && m.npcs.find(n => n.shop == 'inn'), w = m.w, open = i => !m.solid[i] && !m.ev[i % w + ',' + Math.floor(i / w)] && !m.chests.some(c => c.y * w + c.x == i) && !m.npcs.some(n => n.y * w + n.x == i);
+  const bunk = (x, y) => { const i = y * w + x; if (m.beds.length < 3 && x > 0 && x < w && y > 1 && y < m.h && open(i) && m.base[i - w] > 2 && m.base[i - w] < 6 && around(open, i, w)) { m.solid[i] = 1; m.beds.push([x, y]); } };
+  if (inn) { m.beds = []; for (let r = 1; r < 8; r++) for (let y = inn.y - r; y <= inn.y + r; y++) for (let x = inn.x - r; x <= inn.x + r; x++) if (!m.beds.length) bunk(x, y);
+    const [bx, by] = m.beds[0] || []; for (let k = 0; k < 2 && bx; k++) for (let d = 1; d < 6; d++) { bunk(bx + d, by); bunk(bx - d, by); } }
   return built[key] = m;
 }
 function spotNear(m, X, Y) { for (let r = 1; r < 8; r++) for (let y = Y - r; y <= Y + r; y++) for (let x = X - r; x <= X + r; x++) if (x > 0 && y > 0 && x < m.w && y < m.h && !m.solid[y * m.w + x] && !m.ev[x + ',' + y] && !m.npcs.some(n => n.x == x && n.y == y)) return [x, y]; return [X, Y]; }

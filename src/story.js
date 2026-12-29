@@ -3,7 +3,8 @@
 import { say, yesNo, toast, wait, fadeTo, shake, choose } from './ui.js';
 import { Audio } from './audio.js';
 
-export const cond = (G, c) => !c || c.split('&').every(k => k[0] == '!' ? !G.flags[k.slice(1)] : !!G.flags[k]);
+// "mail" is true while a letter waits at the rat post.
+export const cond = (G, c) => !c || c.split('&').every(k => { const f = k.replace('!', ''), v = f == 'mail' ? post(G) : G.flags[f]; return k[0] == '!' ? !v : !!v; });
 // Sprite rows in the character sheet
 const S = { king: 12, guard: 13, odile: 14, wren: 15, man: 16, woman: 17, old: 18, granny: 19, kid: 20, merchant: 21, sage: 22, delver: 23, pirate: 24, bard: 25, corvane: 26, cat: 27, marsh: 28, snow: 29, rat: 30, shade: 31 };
 const n = (x, y, s, t, o = {}) => ({ x, y, s: S[s], t, ...o });
@@ -44,7 +45,7 @@ export const NPCS = {
     n(20, 21, 'kid', [['midnight', 'Child: I stayed up until MIDNIGHT!'], [0, "Child: It's still evening, so it's not bedtime."]], mv),
   ],
   vesper: [
-    n(17, 16, 'rat', [['r_vesper', 'Pip: Post!'], [0, "Pip: Squeak! Watch your feet. I'm the post.|Pip: I pass a letter to the next hole, they pass it to the next. We can't read them. Only you can.|Pip: It's called ratspeak. If somebody writes to you, ask at any hole."]], { f: 'rat' }),
+    n(17, 16, 'rat', [['r_vesper&mail', 'Pip: Post!'], ['r_vesper', 'Pip: No post!'], [0, "Pip: Squeak! Watch your feet. I'm the post.|Pip: I pass a letter to the next hole, they pass it to the next. We can't read them. Only you can.|Pip: It's called ratspeak. If somebody writes to you, ask at any hole."]], { f: 'rat' }),
     n(14, 15, 'old', [['corvane', "Elder: The east pass is open again. That's the way to Saltmere, if you like fish."], [0, "Elder: People used to come to Vesper for the sunset. We're all sick of it now."]], mv),
     n(9, 9, 'woman', "Woman: You can save in any town, or out on the road. In a cave you'll want a clock altar.", mv),
     n(18, 13, 'man', "Man: I wanted to be a mage. My mother said there's no money in it. Have you seen their prices?", mv),
@@ -55,7 +56,7 @@ export const NPCS = {
   ],
   observatory: [],
   saltmere: [
-    n(21, 20, 'rat', [['r_saltmere', "Barnacle: Here. It's a bit damp."], [0, "Barnacle: Squeak. This hole stinks of rope, but it's a good line.|Barnacle: The harbour's shut, so the traders come to me for news now."]], { f: 'rat' }),
+    n(21, 20, 'rat', [['r_saltmere&mail', "Barnacle: Here. It's a bit damp."], ['r_saltmere', 'Barnacle: Nothing. Just damp.'], [0, "Barnacle: Squeak. This hole stinks of rope, but it's a good line.|Barnacle: The harbour's shut, so the traders come to me for news now."]], { f: 'rat' }),
     n(5, 12, 'pirate', [['ship', "Pirate: No hard feelings, eh? His jaw's still ticking."], [0, "Pirate: This is Captain Brinejaw's harbour. That's his ship. Keep walking."]], { d: 'right' }),
     n(6, 16, 'pirate', [['canal', "Capt. Brinejaw: So the canal's open. Now she'll go anywhere, if ye pull right."], ['ship', "Capt. Brinejaw: Second Wind, she's called. Pulls to the left.|Capt. Brinejaw: Ye won't get far. The canal's full of rock."], [0, "Capt. Brinejaw: Har! Broken watches! Mine works fine. I swallowed it.|Capt. Brinejaw: Ye want the ship? Come and take her!"]], { f: 'brinejaw', d: 'right' }),
     n(18, 13, 'woman', [['ship', 'Woman: You beat Brinejaw? We can have our boat back!'], [0, 'Woman: The tide stopped, so the boats stopped. Then the pirates moved in.']], mv),
@@ -65,7 +66,7 @@ export const NPCS = {
     n(17, 22, 'merchant', "Merchant: Fennick's across the bay, in the marsh. Pack some Remedies.", mv),
   ],
   fennick: [
-    n(9, 17, 'rat', [['r_fennick', 'Hopper: Letter! Dry, too.'], [0, "Hopper: Squeak! Mind the puddle. It's nine hops across this marsh. My cousin did it in eight."]], { f: 'rat' }),
+    n(9, 17, 'rat', [['r_fennick&mail', 'Hopper: Letter! Dry, too.'], ['r_fennick', 'Hopper: No letter. Still dry, though.'], [0, "Hopper: Squeak! Mind the puddle. It's nine hops across this marsh. My cousin did it in eight."]], { f: 'rat' }),
     n(14, 13, 'marsh', [['mainspring', "Reeve: Bogmaw's dead? You're sure? Oh, bless you."], [0, "Reeve: There's a beast called Bogmaw in Mire Cave, west of here. Eats anything shiny.|Reeve: It had a whole cart of brass off the delvers. We never found the driver."]], mv),
     n(9, 10, 'marsh', "Fennick man: No noon, so nothing dries. I've been in wet socks for a hundred days.|Fennick man: The bog in Mire Cave won't swallow you. Wade through it. It only stings.", mv),
     n(17, 9, 'granny', [['bogmaw', "Granny: Bogmaw's dead? Did you find any spoons in it? I'm missing six."], [0, "Granny: Toads and lizards can't take the cold. Bogmaw can't either, and it hates fire."]], mv),
@@ -75,7 +76,7 @@ export const NPCS = {
   ],
   mire: [],
   delver: [
-    n(0, 0, 'rat', [['r_delver', 'Tunnel: Letter for you.'], [0, "Tunnel: Squeak! This was our tunnel. They just made it bigger."]], { near: 28, f: 'rat' }),
+    n(0, 0, 'rat', [['r_delver&mail', 'Tunnel: Letter for you.'], ['r_delver', 'Tunnel: Nothing for you.'], [0, "Tunnel: Squeak! This was our tunnel. They just made it bigger."]], { near: 28, f: 'rat' }),
     n(0, 0, 'delver', [
       ['canal', "Foreman Grubb: Canal's open. South to the sea, then west for the Barrow or east for Lumen."],
       ['mainspring', "Foreman Grubb: That's her mainspring! Stinks of toad. Stand back, you lot!"],
@@ -89,7 +90,7 @@ export const NPCS = {
     n(0, 0, 'woman', "Bunk Keeper: The beds are short.", { near: 64, shop: 'inn' }),
   ],
   harrowgate: [
-    n(17, 9, 'rat', [['r_harrowgate', 'Hush: ...post.'], [0, "Hush: ...squeak. Keep your voice down. They come up if you're loud."]], { f: 'rat' }),
+    n(17, 9, 'rat', [['r_harrowgate&mail', 'Hush: ...post.'], ['r_harrowgate', 'Hush: ...nothing.'], [0, "Hush: ...squeak. Keep your voice down. They come up if you're loud."]], { f: 'rat' }),
     n(14, 14, 'old', [['dusk', "Sexton: They've all gone back down. I've got graves to fill in."], [0, "Sexton: The Long Barrow's south, in the dead wood. We buried a queen there. She got up.|Sexton: Mourne, her name is. Fire works. So does anything holy."]], mv),
     n(18, 13, 'woman', [['dusk', "Woman: Look at that sky. We used to sit on the wall and watch it."], [0, "Woman: We ring a bell for the dead every nightfall. There hasn't been a nightfall."]], mv),
     n(10, 10, 'man', "Man: Every Hour had a Warden, my gran said. She used to leave milk out for ours.", mv),
@@ -98,7 +99,7 @@ export const NPCS = {
   ],
   barrow: [],
   lumen: [
-    n(22, 18, 'rat', [['r_lumen', "Cipher: Yours. I didn't peek."], [0, "Cipher: Squeak. The sages want me to translate our letters. I can't read them either."]], { f: 'rat' }),
+    n(22, 18, 'rat', [['r_lumen&mail', "Cipher: Yours. I didn't peek."], ['r_lumen', 'Cipher: Nothing. I looked twice.'], [0, "Cipher: Squeak. The sages want me to translate our letters. I can't read them either."]], { f: 'rat' }),
     n(16, 13, 'sage', [
       ['dusk&!boat&!betrayed', "Sage Ione: Is that Dusk? Can I hold it? No. Better not.|Sage Ione: Take our Reed Boat. The river south-east of here runs into Mount Cinder.|Sage Ione: And have this Winding Key. Some steward left it at breakfast. It opens clock locks."],
       ['ended', "Sage Ione: You came back! Sit down. Start at the beginning."],
@@ -116,7 +117,7 @@ export const NPCS = {
   ],
   cinder: [],
   frosthollow: [
-    n(11, 18, 'rat', [['r_frosthollow', 'Drift: P-post.'], [0, "Drift: S-squeak. The next hole's miles off. We have to shout."]], { f: 'rat' }),
+    n(11, 18, 'rat', [['r_frosthollow&mail', 'Drift: P-post.'], ['r_frosthollow', 'Drift: N-nothing.'], [0, "Drift: S-squeak. The next hole's miles off. We have to shout."]], { f: 'rat' }),
     n(14, 14, 'snow', [['skystone', "Trapper: You killed the Warden? It might thaw, then. I haven't seen mud in ages."], [0, "Trapper: Frostfang's north-east, between the peaks. There's a stone in there that falls upwards. Something's guarding it."]], mv),
     n(10, 11, 'snow', "Woman: It doesn't thaw and it doesn't snow. My two have skated the same pond bare.", mv),
     n(17, 13, 'kid', 'Child: Use fire! Fire! FIRE!', mv),
@@ -124,7 +125,7 @@ export const NPCS = {
   ],
   frostfang: [],
   cloudrest: [
-    n(17, 17, 'rat', [['r_cloudrest', 'Zephyr: Airmail!'], [0, "Zephyr: Squeak! Highest hole there is. I can hear Pip from up here."]], { f: 'rat' }),
+    n(17, 17, 'rat', [['r_cloudrest&mail', 'Zephyr: Airmail!'], ['r_cloudrest', 'Zephyr: No mail! Just wind.'], [0, "Zephyr: Squeak! Highest hole there is. I can hear Pip from up here."]], { f: 'rat' }),
     n(15, 14, 'sage', [
       ['dawn', "Abbess Sael: The sea went pink this morning. Morning! Keep the bell. We'll cast another."],
       ['airbell', "Abbess Sael: The temple's in the sea, straight east. Look for the spire. You'll have to go by ship."],
@@ -245,7 +246,7 @@ export const EVENTS = {
   async rat(F) {
     const G = F.G, k = 'r_' + G.map, all = ['vesper', 'saltmere', 'delver', 'fennick', 'harrowgate', 'lumen', 'frosthollow', 'cloudrest'];
     if (!G.flags[k]) { G.flags[k] = 1; const c = all.filter(t => G.flags['r_' + t]).length; Audio.sfx('confirm'); await toast(`Whisker Relay: ${c} of 8 holes joined.`); }
-    else if (!post(G)) await say('No new letter. Your notes say: "' + objective(G) + '"');
+    else if (!post(G)) await say('Your notes say: "' + objective(G) + '"');
     const p = post(G); if (p) { G.mail = 0; Audio.sfx('confirm'); await say(`A letter from ${p[1]}.|${p[2]}`); F.autosave(); }
     if (!G.flags.relay && all.every(t => G.flags['r_' + t])) { G.flags.relay = 1; await say('Eight small voices squeak in the wall, one after another.|That\'s every hole! We all chipped in. Here.'); await F.give(408); }
   },

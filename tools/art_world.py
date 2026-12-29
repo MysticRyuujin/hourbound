@@ -1193,6 +1193,24 @@ ICON_PIXELS = [
     ("...l....", "...l....", "..lll...", "lllltll.", "..lll...", "...l....", "......l.", "........"),
     (".....t..", "..t.....", "...t.t..", "..tttr..", ".ttrrr..", "..trrr..", "...tt...", "........"),
     ("........", "...gg...", "..gllg..", "..gllg..", ".glmdlg.", ".lmdmlg.", "gggggggg", "........"),
+    ("...r....", "...or...", ".r.oo...", ".roooro.", ".rolyor.", ".royyor.", "..ror...", "........"),
+    ("...t....", ".t.l.t..", "..lll...", "ttlwltm.", "..lll...", ".t.l.t..", "...m....", "........"),
+    ("....yyg.", "...yyg..", "..yyg...", ".ywwwyg.", "....yg..", "...yg...", "..yg....", ".y......"),
+    ("........", "...l.l..", "..lg.lg.", ".lg.ggm.", ".lgm.gm.", "lgmm.mmm", "gmm.mmmm", "........"),
+    ("........", "..ll....", ".lt...l.", ".tr..lll", ".tr...l.", ".ttr..t.", "..tttr..", "........"),
+    ("......l.", ".....l..", "..l.l..g", "..w...g.", "lwwwl...", ".lwl....", ".g.g....", "........"),
+    ("...g....", ".l.w.l..", "..lwl...", "glwwwlg.", "..lwl...", ".l.w.l..", "...g....", "........"),
+    ("........", ".ll.ll..", "lwllllm.", "llllllm.", ".llllm..", "..llm...", "...m....", "........"),
+    ("......w.", "...t.www", "..lt..w.", "..ltm...", ".lwltm..", ".llttm..", "..tmm...", "........"),
+    ("......ll", "...llllm", "..llmm..", ".lllllm.", ".llmm...", ".lllm...", ".gm.....", "........"),
+    ("...ll...", ".llwwll.", ".wl..lt.", ".wl..lt.", ".lt..tm.", "..ltmt..", "...tm...", "........"),
+    ("........", ".t..l...", ".tt.ll..", "..tt.ll.", "..tt.ll.", ".tm.lm..", ".m..m...", "........"),
+    ("....llll", "......l.", ".....l..", "....tttt", "ttt.....", "..t.....", ".t......", "mmm....."),
+    ("......r.", "lllllrl.", "l...r.m.", "l..r..m.", "l.r...m.", "mrmmmmm.", "r...mm..", ".....m.."),
+    ("........", "........", "l.....l.", ".ll.ll..", "..mlm...", ".m.m.m..", "........", "........"),
+    (".gggggg.", ".l....l.", "..lyyl..", "...ll...", "...ll...", "..l..l..", ".l.yy.l.", ".gggggg."),
+    ("........", "..lll...", ".lwtwl..", "lwt.twl.", ".mwtwm..", "..mmm...", "........", "........"),
+    ("gggg....", "g..g.l..", "g....wl.", "g.lllwwl", "g....wl.", "g..g.t..", "gggg....", "........"),
 ]
 
 
@@ -1202,13 +1220,37 @@ def equipment():
     for index, rows in enumerate(ICON_PIXELS):
         a = Pixel(8, 8)
         colors = dict(l=STEEL[2], m=STEEL[1], g=GOLD[1], d=BROWN[0],
-                      t=TEAL[2], r=RED[2])
+                      t=TEAL[2], r=RED[2], w=WHITE[2], y="#ffe470")
         if index == 13:
             colors["t"] = "#f09a8f"
         elif index == 16:
             colors.update(t="#c29be3", r="#76518e")
         elif index == 17:
             colors.update(l=WHITE[2], m=BROWN[2])
+        elif index == 18:
+            colors.update(r="#e55751", o=ORANGE[2], l=WHITE[2])
+        elif index == 19:
+            colors.update(t="#8bdcf1", l="#d5faff", m="#65adcf", w="#ffffff")
+        elif index == 21:
+            colors.update(l=GOLD[2], m=BROWN[1])
+        elif index == 22:
+            colors.update(l="#e4caff", t="#b286e2", r="#76518e")
+        elif index in (23, 24):
+            colors.update(l=GOLD[2], w="#fff8e1")
+        elif index == 25:
+            colors.update(l="#8cde91", m="#49a874", w="#d8ffc0")
+        elif index in (26, 28):
+            colors.update(l="#a0e8ff", t="#58bdec", m="#4d8ec7", w="#ffffff")
+        elif index == 27:
+            colors.update(l=WHITE[2], m=GOLD[2])
+        elif index in (29, 35):
+            colors.update(l="#a8f4d1", t="#56c7ad", m="#449898", g=GOLD[2])
+        elif index in (30, 32):
+            colors.update(l="#e4caff", t="#b5a7ed", m=VIOLET[2])
+        elif index == 31:
+            colors.update(r="#ff7776")
+        elif index == 34:
+            colors.update(t="#56c7ad", w="#ffffff")
         for y, row in enumerate(rows):
             for x, key in enumerate(row):
                 if key != ".":
@@ -1487,7 +1529,7 @@ LAYOUTS = {
     "chars": (16, 16, 6, 32), "overworld": (16, 16, 26, 1), "town": (16, 16, 42, 1),
     **{"dun_" + theme: (16, 16, 12, 1) for theme in DUNGEONS},
     "objects": (16, 16, 12, 1), "sites": (32, 32, 16, 1), "battlers": (24, 32, 7, 12),
-    "weapons": (24, 24, 9, 1), "icons": (8, 8, 18, 1), "vehicles": (24, 24, 10, 1),
+    "weapons": (24, 24, 9, 1), "icons": (8, 8, 36, 1), "vehicles": (24, 24, 10, 1),
     "title": (320, 240, 1, 1), "ending": (320, 160, 1, 1), "logo": (240, 48, 1, 1),
     "portraits": (48, 48, 12, 1),
 }
@@ -1590,7 +1632,7 @@ def contact_sheet(destination=None):
         [("title", 1, 2), ("ending", 1, 2), ("logo", 1, 2),
          ("portraits", 5, 2), ("sites", 8, 2)],
         [("chars", 12, 2), ("battlers", 14, 2), ("weapons", 9, 2), ("vehicles", 10, 2),
-         ("icons", 18, 3), ("objects", 12, 2)],
+         ("icons", 36, 3), ("objects", 12, 2)],
         [("overworld", 10, 2), ("town", 14, 2),
          *[("dun_" + theme, 12, 2) for theme in DUNGEONS]],
     ]

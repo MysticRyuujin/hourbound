@@ -74,7 +74,7 @@ export async function playField(G) {
         else greatClock(X, Y, 66, [[6.18, 54, '#f4ecd8', 2], [6.26, 30, '#d9b45a', 3], [tick % 60 < 10 ? .1 : 0, 60, '#ff6a5c', 1]]);
       }
       for (const k in map.gates) { const [x, y] = k.split(',').map(Number), d = map.gates[k], X = sx(x), Y = sy(y); if (d != hand % 4) { tile(IMG.objects, 2, X, Y); pt(X + 5, Y + 6, '#10102c', 6); pt(X + 6, Y + 7, HCOL[3 - d], 4); } else { pt(X, Y + 6, HCOL[3 - d], 3); pt(X + 13, Y + 6, HCOL[3 - d], 3); } }
-      for (const [x, y] of map.levers || []) cell(IMG.objects, 9, 0, 16, 16, sx(x), sy(y), hand % 2);
+      for (const [x, y, n] of map.levers || []) { cell(IMG.objects, 9, 0, 16, 16, sx(x), sy(y), (hand >> n - 1) % 2); for (let k = 0; k < n; k++) pt(sx(x) + 9 - n * 2 + k * 4, sy(y) + 12, GOLD, 2); }
       if (map.dial) tile(IMG.objects, 8, sx(map.dial[0]), sy(map.dial[1]));
       for (const [x, y, k] of map.lamps || []) { const X = sx(x) + 6, Y = sy(y); pt(X, Y, LAMP[k], 4); pt(X + 1, Y - 1, LAMP[k], 2); pt(X + 1, Y + 4, LAMP[k], 2); pt(X + 1, Y + 1, '#fff', 1); }
       map.chests.forEach((c, i) => tile(IMG.objects, G.chests.has(ck(i)) ? 1 : 0, sx(c.x), sy(c.y)));
@@ -86,7 +86,7 @@ export async function playField(G) {
       list.push({ y: G.y * 16 + oy, d: () => charFrame(IMG.chars, lead.cls, G.dir, step, PX, PY - 3) }); list.sort((a, b) => a.y - b.y).forEach(o => o.d());
       if (map.dark) { const r = g.createRadialGradient(VW / 2, VH / 2, 30, VW / 2, VH / 2, 175 + Math.sin(tick / 24) * 3); r.addColorStop(0, 'rgba(6,6,24,0)'); r.addColorStop(.55, 'rgba(6,6,24,.28)'); r.addColorStop(1, 'rgba(6,6,24,.86)'); g.fillStyle = r; g.fillRect(0, 0, VW, VH); }
       g.globalCompositeOperation = 'lighter'; for (const [x, y, k] of map.lamps || []) { const X = sx(x) + 8, Y = sy(y) + 2, R = 46 + (opt.calm ? 0 : Math.sin(tick / 14 + k) * 2), r = g.createRadialGradient(X, Y, 1, X, Y, R); r.addColorStop(0, LAMP[k] + '70'); r.addColorStop(1, LAMP[k] + '00'); g.fillStyle = r; g.fillRect(X - R, Y - R, R * 2, R * 2); } g.globalCompositeOperation = 'source-over';
-      if (map.gates) { win(226, 218, 92, 18); text('Hand: ' + HOURS[3 - hand % 4], 310, 223, HCOL[3 - hand % 4], 1); }
+      if (map.gates) { const s = 'Hand: ' + HOURS[3 - hand % 4], w = tw(s) + 16; win(318 - w, 218, w, 18); text(s, 310, 223, HCOL[3 - hand % 4], 1); }
       if (town && !map.dark && !G.flags.ended) { const [c, a] = tintAt(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a * .6; g.fillStyle = c; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     }
     if (!G.flags.quest && !isW()) { const s = document.body.classList.contains('touch') ? 'Pad: walk    A: talk    Menu: menu' : 'Arrows: walk    Z: talk    M: menu', w = tw(s) + 20; win((VW - w) / 2, VH - 24, w, 20); text(s, VW / 2, VH - 18, WHITE, .5); }
@@ -192,7 +192,7 @@ export async function playField(G) {
     if (map.altar && map.altar[0] == x && map.altar[1] == y) { Audio.sfx('save'); await fadeTo(.8, 14, '#9fd8ff'); F.heal(); await fadeTo(0, 14, '#9fd8ff'); await EVENTS.watch(F); if (await yesNo('The clock altar heals you. Save?')) await journal(G, F); F.autosave(); return; }
     if (bossAt(x, y)) { await EVENTS.boss(F, map.boss[2]); if (!dead) F.refresh(); return; }
     if (map.ev[x + ',' + y]?.lock) { if (G.flags.key && !G.flags.unlocked) { G.flags.unlocked = 1; Audio.sfx('door'); await say('The Winding Key turns by itself.'); } else if (!G.flags.unlocked) await say('A clock lock. There is no keyhole, just a winding post.'); return; }
-    if (map.levers?.some(l => l[0] == x && l[1] == y)) { hand++; Audio.sfx('door'); shake.v = 3; showBanner(`The great hand turns to ${HOURS[3 - hand % 4]}.`); return; }
+    const pull = map.levers?.find(l => l[0] == x && l[1] == y); if (pull) { hand += pull[2]; Audio.sfx('door'); shake.v = 3; showBanner(`The great hand ${pull[2] > 1 ? 'swings half way round' : 'turns'} to ${HOURS[3 - hand % 4]}.`); return; }
     const d = map.gates?.[x + ',' + y]; if (d != null && d != hand % 4) return say(`The door has the mark of ${HOURS[3 - d]}. It's shut.`);
     if (map.dial && map.dial[0] == x && map.dial[1] == y) { if (await yesNo('A brass dial. It points down, to the Observatory door. Turn it?')) await F.leave(); return; }
     const ov = map.over[y * map.w + x]; if (map.town && !map.dun) { const S = { 34: 'Books on clocks, tides and bees. All of them stop at the same page.', 25: 'You drop a pebble. You wait. You are still waiting.', 39: 'The stone reads: "Resting until morning."', 36: 'The tea is still warm. It has been warm for a hundred days.', 35: 'The bed is made.' }[ov]; if (S) return say(S); }

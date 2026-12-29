@@ -22,7 +22,7 @@ The 21 indexed PNGs in `art/out/world/` use **147,311 bytes** of the **260,000-b
 | `sites.png` | 512 × 32 | 9,831 |
 | `objects.png` | 192 × 16 | 789 |
 | `weapons.png` | 216 × 24 | 748 |
-| `icons.png` | 144 × 8 | 441 |
+| `icons.png` | 288 × 8 | 858 |
 | `vehicles.png` | 240 × 24 | 956 |
 | `title.png` | 320 × 240 | 22,377 |
 | `ending.png` | 320 × 160 | 14,471 |

@@ -41,13 +41,13 @@ assert.match(objective({ flags: { midnight: 1, betrayed: 1, refused: 1 } }), /^S
 const { MON } = await import('../src/data.js');
 // A boss announces its heavy move at the end of one round and uses it first in the next. A rewind keeps the promise.
 { const b = newBattle(party(), ['mourne2'], { boss: 1, rewind: true }), u = b.foes[0], round = () => { b.party.forEach(c => c.hp = 9999); u.hp = u.mhp; return [...playRound(b, [])].flat(); }, uses = ev => ev.filter(e => e.e == 'act' && e.m == 'Last Light').length; b.inv = {};
-  assert.equal(uses(round()), 0); const said = round(); assert.ok(said.some(e => e.e == 'msg' && /readies Last Light/.test(e.m)) && u.tell); assert.equal(uses(round()), 1); assert.ok(!u.tell); assert.ok(doRewind(b) && u.tell); assert.equal(uses(round()), 1); assert.equal(uses(round()), 0); }
+  assert.equal(uses(round()), 0); const said = round(); assert.ok(said.some(e => e.e == 'charge' && /readies Last Light/.test(e.m)) && u.tell); assert.equal(uses(round()), 1); assert.ok(!u.tell); assert.ok(doRewind(b) && u.tell); assert.equal(uses(round()), 1); assert.equal(uses(round()), 0); }
 // The bestiary survives a save, also when every foe is in it.
 { const g = G(); for (const id in MON) g.dex[id] = [127, 1]; const s = encode(g); assert.deepEqual(decode(s).dex, g.dex); assert.ok(s.length < 1000, 'letter ' + s.length); }
 // A description has one line of 296 pixels. A shop adds the count to it.
-{ const { tw } = await import('../src/gfx.js'), { itemDesc } = await import('../src/menu.js'), { ITEMS, SPELLS } = await import('../src/data.js');
+{ const { tw } = await import('../src/gfx.js'), { itemDesc } = await import('../src/menu.js'), { ITEMS, SPELLS, CLASSES } = await import('../src/data.js');
   for (const i in ITEMS) { const o = ITEMS[i], d = itemDesc(+i) + (o.s == null && !o.key ? '  (have 99)' : ''); assert.ok(tw(d) <= 296, `${o.n}: ${tw(d)}`); for (const [k, w] of [['st', 'may'], ['rg', 'Regen'], ['im', 'blocks'], ['rs', 'resists']]) assert.ok(!o[k] || d.includes(w), o.n + ' ' + k); }
-  for (const s of Object.values(SPELLS)) assert.ok(tw(`Tier ${s.lv}, ${s.mp} MP. ${s.d}`) <= 296, s.n); }
+  for (const s of Object.values(SPELLS)) assert.ok(tw(`Tier ${s.lv}, ${s.mp} MP. ${s.d}`) <= 296, s.n); for (const c of CLASSES) for (const l of (c.d || '').split('\n')) assert.ok(tw(l) <= 296, l); }
 // Only the journey that came from the finished slot autosaves into it.
 { const a = G(), b = G(); a.flags.ended = b.flags.ended = 1; b.gold = 7; saveTo('save', a); assert.equal(loadFrom('save'), null); saveTo('auto', b); const w = loadFrom('won'); assert.equal(w.gold, 500); w.gold = 9; saveTo('auto', w); assert.equal(loadFrom('won').gold, 9); saveTo('save', b); b.gold = 8; saveTo('auto', b); assert.equal(loadFrom('won').gold, 8); }
 console.log('rules ok');

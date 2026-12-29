@@ -1,7 +1,7 @@
 // Menus: party, items, magic, equipment, status, map, journal, options, shops.
 import { g, IMG, VW, VH, win, text, tw, gauge, cell, wrapText, cursor, fill, mk, monImg, GOLD, DIM, RED, GREEN, BLUE, WHITE } from './gfx.js';
 import { push, pop, frame, wait, choose, say, yesNo, toast, hit, nextKey, takeTap, tick, opt, flush, fadeTo, setModal, pressed } from './ui.js';
-import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, MON, spellPrice, isWhite, expFor, MAXLV } from './data.js';
+import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, MON, spellPrice, spellIcon, expFor, MAXLV } from './data.js';
 import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive, newBattle } from './core.js';
 import { drawIcon, HCOL, els } from './battle.js';
 import { Audio } from './audio.js';
@@ -50,14 +50,14 @@ export async function itemMenu(G, F) {
 // Every effect of a piece of equipment is in its text. The flavour text is added only when the line still fits the window.
 export const itemDesc = i => {
   const o = ITEMS[i]; if (o.s == null) return o.d; const e = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }, ail = k => k == 'mute' ? 'silence' : k, p = [];
-  if (o.a) p.push('Atk ' + o.a); if (o.f) p.push('Def ' + o.f); if (o.g) p.push('Mag +' + o.g); if (o.r) p.push('MDef +' + o.r); if (o.g2) p.push('Agi +' + o.g2); if (o.c) p.push('Crit +' + o.c); if (o.el) p.push(e[o.el]); if (o.st) p.push('may ' + o.st);
+  if (o.a) p.push('Atk ' + o.a); if (o.f) p.push('Def ' + o.f); if (o.g) p.push('Mag +' + o.g); if (o.r) p.push('MDef +' + o.r); if (o.g2) p.push('Agi +' + o.g2); if (o.c) p.push('Crit +' + o.c); if (o.el) p.push(e[o.el]); if (o.st) p.push('may ' + o.st); if (o.i == 7) p.push('full damage to back row');
   if (o.rs) p.push(o.rs.length > 3 ? 'resists all but ' + Object.keys(e).filter(k => !o.rs.includes(k)).map(k => e[k]).join(', ') : 'resists ' + [...o.rs].map(k => e[k]).join(', '));
   if (o.rg) p.push(`Regen ${o.rg}%`); if (o.im) p.push('blocks ' + (o.im.length > 3 ? 'ailments' : o.im.map(ail).join(', ')));
   const s = p.join('  '); return o.d && tw(s + '  ' + o.d) <= 296 ? s + '  ' + o.d : s;
 };
 async function magicMenu(G, F) {
   const i = await pickMember(G, { title: 'Whose magic?', ok: c => c.sp.length }); if (i < 0) return; const c = G.party[i]; let sel = 0;
-  for (;;) { const sp = [...c.sp].sort((a, b) => a - b); const k = await choose(sp.map(s => { const o = SPELLS[s], f = ['heal', 'cure', 'revive', 'exit'].includes(o.k); return { t: o.n, r: o.mp, rc: BLUE, off: !f || c.mp < o.mp || !alive(c), d: o.d, icon: (x, y) => drawIcon(isWhite(s) ? 15 : 16, x, y) }; }), { x: 4, y: 30, w: 312, cols: 2, max: 12, title: 'Magic', sel, extra: () => { bg(); win(4, 4, 312, 20); text(`${c.name}   ${CLASSES[c.cls].n}`, 12, 10); text(`MP ${c.mp}/${maxMp(c)}`, 306, 10, BLUE, 1); } }); if (k < 0) return; sel = k; const s = SPELLS[sp[k]];
+  for (;;) { const sp = [...c.sp].sort((a, b) => a - b); const k = await choose(sp.map(s => { const o = SPELLS[s], f = ['heal', 'cure', 'revive', 'exit'].includes(o.k); return { t: o.n, r: o.mp, rc: BLUE, off: !f || c.mp < o.mp || !alive(c), d: o.d, icon: (x, y) => drawIcon(spellIcon(s), x, y) }; }), { x: 4, y: 30, w: 312, cols: 2, max: 12, title: 'Magic', sel, extra: () => { bg(); win(4, 4, 312, 20); text(`${c.name}   ${CLASSES[c.cls].n}`, 12, 10); text(`MP ${c.mp}/${maxMp(c)}`, 306, 10, BLUE, 1); } }); if (k < 0) return; sel = k; const s = SPELLS[sp[k]];
     if (s.k == 'exit') { if (!F.canExit()) { await toast("You can't leave from here."); continue; } c.mp -= s.mp; return 'exit'; }
     await useOnParty(G, c, s, { pay: () => c.mp -= s.mp, can: () => c.mp >= s.mp }); }
 }
@@ -83,7 +83,7 @@ async function equipMenu(G) {
 }
 async function statusMenu(G) {
   let i = await pickMember(G, { title: 'Whose status?' }); if (i < 0) return;
-  const l = push({ draw() { const c = G.party[i]; bg(); win(4, 4, 312, 64); portrait(base(c))(12, 12); text(c.name, 70, 14); text(CLASSES[c.cls].n, 70, 27, GOLD); text('Lv ' + c.lv, 306, 14, GOLD, 1); text(`HP ${c.hp}/${maxHp(c)}`, 70, 44); text(`MP ${c.mp}/${maxMp(c)}`, 170, 44, BLUE); const nx = c.lv < MAXLV ? expFor(c.lv + 1) - c.xp : 0; text(nx ? `Next ${nx}` : 'Max', 306, 27, DIM, 1); win(4, 70, 150, 92, 'Power'); statBlock(c, 14, 80); win(156, 70, 160, 92, 'Equipment'); c.eq.forEach((e, k) => { if (e) { drawIcon(ITEMS[e].i, 164, 80 + k * 15); text(ITEMS[e].n, 176, 80 + k * 15); } else text('-', 176, 80 + k * 15, DIM); }); win(4, 164, 312, 50, 'Body'); [['str', 'Strength'], ['agi', 'Agility'], ['mag', 'Magic'], ['vit', 'Vitality']].forEach(([k, n], q) => { text(n, 14 + (q % 2) * 150, 176 + (q >> 1) * 15, DIM); text(stat(c, k), 130 + (q % 2) * 150, 176 + (q >> 1) * 15, WHITE, 1); }); text(CLASSES[base(c)].d, VW / 2, 222, DIM, .5); } });
+  const l = push({ draw() { const c = G.party[i]; bg(); win(4, 4, 312, 64); portrait(base(c))(12, 12); text(c.name, 70, 14); text(CLASSES[c.cls].n, 70, 27, GOLD); text('Lv ' + c.lv, 306, 14, GOLD, 1); text(`HP ${c.hp}/${maxHp(c)}`, 70, 44); text(`MP ${c.mp}/${maxMp(c)}`, 170, 44, BLUE); const nx = c.lv < MAXLV ? expFor(c.lv + 1) - c.xp : 0; text(nx ? `Next ${nx}` : 'Max', 306, 27, DIM, 1); win(4, 70, 150, 92, 'Power'); statBlock(c, 14, 80); win(156, 70, 160, 92, 'Equipment'); c.eq.forEach((e, k) => { if (e) { drawIcon(ITEMS[e].i, 164, 80 + k * 15); text(ITEMS[e].n, 176, 80 + k * 15); } else text('-', 176, 80 + k * 15, DIM); }); win(4, 164, 312, 50, 'Body'); [['str', 'Strength'], ['agi', 'Agility'], ['mag', 'Magic'], ['vit', 'Vitality']].forEach(([k, n], q) => { text(n, 14 + (q % 2) * 150, 176 + (q >> 1) * 15, DIM); text(stat(c, k), 130 + (q % 2) * 150, 176 + (q >> 1) * 15, WHITE, 1); }); CLASSES[base(c)].d.split('\n').forEach((s, k) => text(s, VW / 2, 217 + k * 11, DIM, .5)); } });
   flush(); for (;;) { await frame(); if (hit('left') || hit('up')) { i = (i + 3) % 4; Audio.sfx('cursor'); } const t = takeTap(); if (hit('right') || hit('down')) { i = (i + 1) % 4; Audio.sfx('cursor'); } if (hit('a') || hit('b') || hit('menu') || t) break; } pop(l); Audio.sfx('cancel');
 }
 export async function mapView(G, world) {
@@ -164,7 +164,7 @@ export async function shop(G, F, kind, town) {
       const m = spell ? 0 : await choose(['Buy', 'Sell', 'Leave'], { x: 4, y: 28, w: 80, sel: mode }); if (m < 0 || m == 2) break; mode = m; let sel = 0;
       if (m == 0) for (;;) {
         const price = i => spell ? spellPrice(i) : ITEMS[i].p; let cur = 0;
-        const k = await choose(list.map(i => spell ? { t: SPELLS[i].n, r: price(i), off: G.gold < price(i), d: `Tier ${SPELLS[i].lv}, ${SPELLS[i].mp} MP. ${SPELLS[i].d}`, icon: (x, y) => drawIcon(isWhite(i) ? 15 : 16, x, y) } : { t: ITEMS[i].n, r: price(i), off: G.gold < price(i), d: itemDesc(i) + (ITEMS[i].s == null ? `  (have ${G.inv[i] || 0})` : ''), icon: (x, y) => drawIcon(ITEMS[i].i, x, y) }), { x: 4, y: 28, w: 194, max: 13, sel, extra: s => compat(list[s])() }); if (k < 0) break; sel = k; const id = list[k];
+        const k = await choose(list.map(i => spell ? { t: SPELLS[i].n, r: price(i), off: G.gold < price(i), d: `Tier ${SPELLS[i].lv}, ${SPELLS[i].mp} MP. ${SPELLS[i].d}`, icon: (x, y) => drawIcon(spellIcon(i), x, y) } : { t: ITEMS[i].n, r: price(i), off: G.gold < price(i), d: itemDesc(i) + (ITEMS[i].s == null ? `  (have ${G.inv[i] || 0})` : ''), icon: (x, y) => drawIcon(ITEMS[i].i, x, y) }), { x: 4, y: 28, w: 194, max: 13, sel, extra: s => compat(list[s])() }); if (k < 0) break; sel = k; const id = list[k];
         if (spell) { const ok = c => canLearn(c, id) && !c.sp.includes(id), q = await pickMember(G, { x: 130, title: 'Who learns ' + SPELLS[id].n + '?', ok, sel: Math.max(0, G.party.findIndex(ok)), info: c => c.sp.includes(id) ? ['knows it', DIM] : canLearn(c, id) ? ['can learn', GREEN] : ['cannot', RED] }); if (q >= 0) { G.gold -= price(id); G.party[q].sp.push(id); Audio.sfx('buy'); await toast(`${G.party[q].name} learned ${SPELLS[id].n}!`); } continue; }
         let n = 1; if (ITEMS[id].s == null) { const mx = Math.min(99 - (G.inv[id] || 0), Math.floor(G.gold / price(id))); if (mx < 1) { Audio.sfx('error'); continue; } const c = [1, 5, 10].filter(q => q <= mx); if (c.length > 1) { const r = await choose(c.map(q => ({ t: 'Buy ' + q, r: q * price(id) })), { x: 60, y: 80, w: 120 }); if (r < 0) continue; n = c[r]; } }
         if ((G.inv[id] || 0) + n > 99) { Audio.sfx('error'); continue; }

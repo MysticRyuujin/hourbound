@@ -119,7 +119,7 @@ export async function choose(rows, { x = 8, y = 8, w = 0, cols = 1, title, sel =
     extra?.(sel); win(x, y, w, h, title);
     for (let i = top * cols; i < Math.min(n, (top + vis) * cols); i++) { const r = rows[i], X = x + 8 + (i % cols) * cwid, Y = y + 7 + (Math.floor(i / cols) - top) * rowH; if (i == sel && !l.dim) cursor(X - 2, Y); r.icon != null && r.icon(X + 11, Y); text(r.t, X + (r.icon != null ? 21 : 12), Y, r.off ? DIM : r.c || undefined); if (r.r != null) text(r.r, X + cwid - 6, Y, r.off ? DIM : r.rc || GOLD, 1); }
     if (top > 0) text('^', x + w - 11, y + 4, GOLD); if (top + vis < lines) { g.fillStyle = GOLD; g.fillRect(x + w - 12, y + h - 8, 5, 1); g.fillRect(x + w - 11, y + h - 7, 3, 1); g.fillRect(x + w - 10, y + h - 6, 1, 1); }
-    const d = rows[sel].d ?? desc; if (d) { win(4, VH - 24, VW - 8, 20); text(d, 12, VH - 18); }
+    const d = rows[sel].d ?? desc; if (d) { const ls = d.split('\n'), n = ls.length; win(4, VH - 12 - n * 12, VW - 8, 8 + n * 12); ls.forEach((s, k) => text(s, 12, VH - 6 - (n - k) * 12)); }
   } });
   flush(); onSel?.(sel);
   const move = d => { sel = d; const L = Math.floor(sel / cols); if (L < top) top = L; if (L >= top + vis) top = L - vis + 1; Audio.sfx('cursor'); onSel?.(sel); };

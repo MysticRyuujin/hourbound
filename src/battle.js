@@ -1,7 +1,7 @@
 // Battle scene: animates the event lists from core.js.
 import { g, IMG, VW, VH, win, text, tw, gauge, cursor, cell, monImg, whiten, cached, mk, GOLD, DIM, RED, GREEN, BLUE, WHITE, fill } from './gfx.js';
 import { push, pop, frame, wait, hit, nextKey, held, takeTap, choose, tick, opt, shake, flush, fadeTo, more, pressed } from './ui.js';
-import { SPELLS, ITEMS, CLASSES, SKILLS, isWhite } from './data.js';
+import { SPELLS, ITEMS, CLASSES, SKILLS, spellIcon } from './data.js';
 import { newBattle, playRound, doRewind, alive, maxHp, maxMp, hourOf, covered, skillOf, HEALS, HOURS, HOUR_TIP, mpCost, rewards, gainXp, base } from './core.js';
 import { Audio } from './audio.js';
 const EL = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }; export const els = s => [...s].map(c => EL[c]).join(', ');
@@ -41,10 +41,11 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
           if (v.a <= 0) continue; const { width: w, height: hh } = v.img, X = Math.round(v.x + v.dx - w / 2), bob = v.u.st.stop || v.dead ? 0 : Math.round(Math.sin(tick / 26 + v.x) * (hh > 66 ? 1.4 : .9)), Y = Math.round(v.y - hh), hi = v.pose && v.hitImg;
           g.beginPath(); g.ellipse(v.x + v.dx, v.y - 2, w * .4, 4, 0, 0, 7); g.fill();
           if (v.dead) { const k = v.dead; g.globalAlpha = 1 - k; for (let r = 0; r < hh; r += 2) g.drawImage(v.wh ||= whiten(v.img, '#c9a0ff'), 0, r, w, 1, X + Math.sin(r + k * 9) * k * 14, Y + r - k * 8, w, 1); g.drawImage(v.img, 0, 0, w, hh * (1 - k), X, Y, w, hh * (1 - k)); g.globalAlpha = 1; continue; }
+          const au = v.u.tell && (v.wh4 ||= whiten(v.img, '#ff7a3c')), pulse = opt.calm ? .5 : .5 + .5 * Math.sin(tick / 6); if (au) { g.globalAlpha = .45 + .45 * pulse; for (const [a, c] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2], [0, -4]]) g.drawImage(au, X + a, Y + bob + c, w, hh - bob); g.globalAlpha = 1; }
           if (hi && !v.u.st.stop) g.drawImage(hi, Math.round(v.x + v.dx - hi.width / 2), Math.round(v.y - hi.height)); else g.drawImage(v.white > 0 && Math.floor(v.white) % 4 < 2 && !opt.calm ? v.wh2 ||= whiten(v.img) : v.img, X, Y + bob, w, hh - bob);
           if (v.u.st.stop) { g.globalAlpha = .5; g.drawImage(v.wh3 ||= whiten(v.img, '#7088c0'), X, Y); g.globalAlpha = 1; }
           stIcons(v.u, v.x + v.dx, Y - 6);
-          if (v.u.tell) { const s = 'Next: ' + v.u.ref.tell.n, y = Math.max(26, Y - 17); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(s, v.x + a, y + c, '#10102c', .5); text(s, v.x, y, '#ffb0a0', .5); }
+          if (au) { g.globalAlpha = .12 + .22 * pulse; g.drawImage(au, X, Y + bob, w, hh - bob); g.globalAlpha = 1; }
         } else {
           const X = Math.round(v.x + v.dx), Y = Math.round(v.y - 32); if (v.blink > 0 && Math.floor(v.blink) % 4 < 2 && !opt.calm) continue;
           let pose = v.pose; if (!alive(v.u)) pose = 6; else if (!pose && !victory && (v.u.hp < maxHp(v.u) * .25 || v.u.st.sleep || v.u.st.poison && tick % 60 < 30)) pose = 5; if (victory && alive(v.u)) pose = tick % 40 < 20 ? 4 : 0;
@@ -74,6 +75,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       for (const q of parts) { q.t += Math.min(1.7, s * .8); if (q.t > 0) { q.x += q.vx || 0; q.y += q.vy || 0; q.vy += q.g || 0; } } for (let i = parts.length; i--;) if (parts[i].t > parts[i].life) parts.splice(i, 1);
       for (const q of pops) q.t += Math.min(1.6, s * .7); while (pops.length && pops[0].t > 42) pops.shift();
       for (const v of [...F, ...P]) { v.white -= s; v.blink -= s; } flash -= .05 * s; if (msgT > 0) msgT -= s;
+      if (!opt.calm) for (const f of F) if (f.u.tell && alive(f.u)) { const { width: w, height: h } = f.img; parts.push({ x: f.x + R(-.45, .45) * w, y: f.y - R(0, .6) * h, vx: R(-.2, .2), vy: R(-2, -.8), s: R(2, 6), c: ECOL.fire[tick % 3], t: 0, life: 32 }); if (tick % 32 == 0) parts.push({ k: 'ring', x: f.x, y: f.y - h / 2, s: w * .8, inn: 1, c: '#ffb070', t: 0, life: 26 }); }
       for (const f of F) { const d = covered(b, f.u) || !f.u.rear ? -1 : 1; if (d > 0 ? f.step < 16 : f.step > 0) { f.step += d; f.x += d; } } // The back row steps up when the front falls.
       for (const p of [...P, ...F]) p.hp += Math.abs(p.u.hp - p.hp) < 1 ? p.u.hp - p.hp : (p.u.hp - p.hp) * .18;
       const h = b.hours.length ? (b.round % b.hours.length) : 0; const goal = b.hours.length ? b.hours[h] * Math.PI / 2 : -Math.PI / 2; let d = goal - dialA; d = Math.atan2(Math.sin(d), Math.cos(d)); dialA += d * .15;
@@ -85,7 +87,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     const x = 302, y = 19, h = hourOf(b); g.fillStyle = '#07081a'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); g.fillStyle = '#c9a052'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#1b1e4a'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, on = b.hours.includes(i); g.fillStyle = on ? HCOL[i] : '#3a3d66'; g.beginPath(); g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, i == h ? 3.4 : 2.2, 0, 7); g.fill(); }
     g.strokeStyle = '#fff6cf'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(dialA) * 8, y + Math.sin(dialA) * 8); g.stroke(); g.lineWidth = 1; g.fillStyle = GOLD; g.fillRect(x - 1, y - 1, 2, 2);
-    if (h >= 0) { text(HOURS[h], 282, 6, HCOL[h], 1); if (menuFor >= 0 && msgT <= 0) { text(HOUR_TIP[h], 282, 16, WHITE, 1); const n = b.hours[(b.round + 1) % b.hours.length]; if (n != h) text('next: ' + HOURS[n], 282, 26, HCOL[n], 1); } }
+    if (h >= 0) { if (!(msg && msgT > 0 && Math.max(...msg.split('\n').map(tw)) > 2 * (110 - tw(HOURS[h])))) text(HOURS[h], 282, 6, HCOL[h], 1); if (menuFor >= 0 && msgT <= 0) { text(HOUR_TIP[h], 282, 16, WHITE, 1); const n = b.hours[(b.round + 1) % b.hours.length]; if (n != h) text('next: ' + HOURS[n], 282, 26, HCOL[n], 1); } }
     if (b.rewind && b.round && menuFor >= 0) text('Rewind ready', 316, 37, GOLD, 1);
   }
   function drawPart(q) {
@@ -146,6 +148,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; if (k % 4 == 0) flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
       else if (e.e == 'skip') { msg = e.u.foe || e.st == 'stop' ? `${e.u.name || e.u.n} cannot move.` : `${e.u.name} is asleep.`; msgT = 50; await pause(30); }
       else if (e.e == 'msg') { msg = e.m; msgT = 60; await pause(36); }
+      else if (e.e == 'charge') { const [x, y] = center(V(e.u)); Audio.sfx('quake'); shake.v = 6; flash = .4; flashCol = '#ff7a3c'; for (let i = 0; i < 36; i++) { const q = R(0, 6.3), r = R(40, 70); parts.push({ x: x + Math.cos(q) * r, y: y + Math.sin(q) * r, vx: -Math.cos(q) * r / 28, vy: -Math.sin(q) * r / 28, s: R(2, 6), c: ECOL.fire[i % 3], t: -R(0, 20), life: 28 }); } msg = e.m; msgT = 1e9; for (let i = 0; i < 100; i++) await frame(); msgT = 0; }
       else if (e.e == 'scan') { note(G, v.u.id)[1] = 1; msg = scanned(v.u); msgT = 170; await pause(150); }
       else if (e.e == 'fled') { Audio.sfx('flee'); for (const p of P) if (alive(p.u)) p.pose = 1; for (let i = 0; i < 18; i++) { P.forEach(p => { if (alive(p.u)) p.dx += 5; }); await frame(); } }
       first = false;
@@ -180,14 +183,14 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     for (;;) {
       menuFor = i; const sk = skillOf(c), mage = CLASSES[c.cls].w || CLASSES[c.cls].b, rows = [{ t: 'Fight', k: 'fight' }];
       if (sk) rows.push({ t: SKILLS[sk].n, k: sk, off: sk == 'focus' && !!c.st.focus, tip: SKILLS[sk].d }); if (mage) rows.push({ t: 'Magic', k: 'magic', off: !c.sp.length || !!c.st.mute });
-      rows.push({ t: 'Item', k: 'item' }, { t: 'Guard', k: 'guard' }, { t: 'Flee', k: 'flee', off: boss });
+      const ch = b.foes.find(f => f.tell && alive(f)); rows.push({ t: 'Item', k: 'item' }, { t: 'Guard', k: 'guard', c: ch && '#ff9a70', tip: ch && `${ch.n} readies ${ch.ref.tell.n}.\nGuard blocks most of it.` }, { t: 'Flee', k: 'flee', off: boss });
       if (b.rewind) rows.push({ t: 'Rewind', k: 'rewind', off: !b.snap, c: b.snap ? GOLD : undefined });
       const n = await choose(rows, { x: 0, y: 138, w: 116, rowH: Math.floor(91 / rows.length), max: 7, wrap: false, sel: mem.c || 0, onSel: i => { msg = rows[i].tip || ''; msgT = msg ? 1e9 : 0; } }); msgT = 0; if (n < 0) return null;
       const r = rows[n].k; mem.c = ['flee', 'rewind', 'steal', 'focus'].includes(r) ? 0 : n;
       if (r == 'fight' || r == 'steal') { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null); if (t) { mem.t = t; return { k: r, t }; } }
       else if (r == 'magic') {
         const sp = c.sp.filter(s => SPELLS[s].k != 'exit').sort((a, d) => a - d), hr = hourOf(b) == 3;
-        const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(isWhite(s) ? 15 : 16, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });
+        const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(spellIcon(s), x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });
         if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : c, HEALS.includes(s.k)); if (t && !fits(s, t)) continue; if (t) return { k: 'magic', id: sp[k], t }; }
       } else if (r == 'item') {
         const it = Object.keys(G.inv).map(Number).filter(k => k < 50 && !['tent', 'exit', 'repel', boss && 'smoke'].includes(ITEMS[k].u.k)); if (!it.length) { Audio.sfx('error'); continue; }

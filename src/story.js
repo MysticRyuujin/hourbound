@@ -140,7 +140,7 @@ export const NPCS = {
   ],
 };
 
-const hourNames = { mourne: ['dusk', 55, 'Dusk'], solgarr: ['noon', 56, 'Noon'], thalassa: ['dawn', 57, 'Dawn'], nyxathor: ['midnight', 58, 'Midnight'] };
+const hourNames = { mourne: ['dusk', 55, 'Dusk', 'dark magic and ailments are stronger'], solgarr: ['noon', 56, 'Noon', 'weapons and fire are stronger'], thalassa: ['dawn', 57, 'Dawn', 'healing and holy light are stronger'], nyxathor: ['midnight', 58, 'Midnight', 'spells cost half and critical hits come easier'] };
 const HOUR_IDX = { dusk: 0, noon: 1, dawn: 2, midnight: 3 };
 const BOSS = {
   corvane: { pre: "Corvane: That's far enough. You don't know what she's done.|Odile: Help me! He's gone mad!|Corvane: Give her what she wants and there won't be another morning. Go home!|Corvane: ...No? Then I'm sorry.", post: "Corvane: You're good. Listen... ask her what time it is. For the girl. Just ask her...|The watch in his hand has stopped.|Odile: Is he...? He was a good man, once.|Odile: Wait. Your watch, it ticked. We have to tell the King." },
@@ -260,8 +260,8 @@ export const EVENTS = {
     if (id == 'rimewarden') { G.flags.skystone = 1; await F.give(53); await F.leave(); }
     if (id == 'hourwyrm') { G.flags.promoted = 1; await F.promote(); await F.leave(); }
     if (fiend) {
-      const [fl, it, name] = hourNames[id]; await fadeTo(1, 40, '#fff'); await F.scene(fl); G.flags[fl] = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
-      await F.give(it, true); await say(`The Hour of ${name} is free.`);
+      const [fl, it, name, does] = hourNames[id]; await fadeTo(1, 40, '#fff'); await F.scene(fl); G.flags[fl] = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
+      await F.give(it, true); await say(`The Hour of ${name} is free.|` + (G.hours.length < 2 ? `It goes with you now. Odile needs all four.|In battle, the Hours you carry take turns on the dial. For now, every round is a round of ${name}.|` : '') + `In a round of ${name}, ${does}. That holds for the foes too.`);
       if (fl == 'midnight') await say('The sky turns, for the first time in a hundred days.');
       await F.scene();
     }

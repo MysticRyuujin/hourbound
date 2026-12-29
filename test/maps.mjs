@@ -14,8 +14,8 @@ for (const [id, f] of allMapKeys()) {
   for (const k in m.ev) if (!m.ev[k].lock && !seen.has(I(...k.split(',').map(Number)))) miss.push('exit ' + k);
   // With the great hand, a state is a place and a hand position. From every state that the party can reach, both stairs and every chest must stay in reach.
   if (m.gates) {
-    const gate = i => m.gates[i % W + ',' + Math.floor(i / W)], lever = i => m.levers.some(([x, y]) => Math.abs(x - i % W) + Math.abs(y - Math.floor(i / W)) == 1), E = I(m.end[0], m.end[1]);
-    const reach = s0 => { const r = new Set([s0]), q = [s0]; for (const s of q) { const i = s >> 2, h = s & 3; if (s != s0 && ev(i)) continue; const nx = [i + 1, i - 1, i + W, i - W].filter(n => ok(n) && (gate(n) == null || gate(n) == h)).map(n => n * 4 + h); if (lever(i)) nx.push(i * 4 + (h + 1) % 4); for (const n of nx) if (!r.has(n)) { r.add(n); q.push(n); } } return r; };
+    const gate = i => m.gates[i % W + ',' + Math.floor(i / W)], lever = i => m.levers.filter(([x, y]) => Math.abs(x - i % W) + Math.abs(y - Math.floor(i / W)) == 1), E = I(m.end[0], m.end[1]);
+    const reach = s0 => { const r = new Set([s0]), q = [s0]; for (const s of q) { const i = s >> 2, h = s & 3; if (s != s0 && ev(i)) continue; const nx = [i + 1, i - 1, i + W, i - W].filter(n => ok(n) && (gate(n) == null || gate(n) == h)).map(n => n * 4 + h); for (const l of lever(i)) nx.push(i * 4 + (h + l[2]) % 4); for (const n of nx) if (!r.has(n)) { r.add(n); q.push(n); } } return r; };
     const all = new Set([...reach(S * 4), ...reach(E * 4)]), hands = new Set([...all].map(s => s & 3));
     for (const s of all) { const r = reach(s), at = i => [0, 1, 2, 3].some(h => r.has(i * 4 + h)); if (!at(S) || !at(E) || !m.chests.every(c => [1, -1, W, -W].some(o => at(I(c.x, c.y) + o)))) { miss.push(`shut in at ${(s >> 2) % W},${Math.floor((s >> 2) / W)} with hand ${s & 3}`); break; } }
     if (hands.size < 4) miss.push('the hand cannot reach every position');

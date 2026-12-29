@@ -166,7 +166,7 @@ function foeAct(b, ev, u) {
   const targets = live(b.party); if (!targets.length) return;
   if (lastStand(u) && !u.rage) { u.rage = 1; ev.push({ e: 'msg', m: `${u.n} is enraged.` }); }
   // Every third round, the boss gives up one action to ready a heavy move. It uses the move in the next round, and Guard blocks most of it.
-  if (u.ref.tell && !u.tell && b.round % 3 == 1) { u.tell = 1; ev.push({ e: 'fx', a: 'buff', ts: [u], u }, { e: 'msg', m: `${u.n} readies ${u.ref.tell.n}.\nGuard!` }); return; }
+  if (u.ref.tell && !u.tell && b.round % 3 == 1) { u.tell = 1; ev.push({ e: 'charge', u, m: `${u.n} readies ${u.ref.tell.n}.\nGuard!` }); return; }
   let r = Math.random(), act = null;
   for (const [c, a] of u.ref.ab) if ((r -= c) < 0) { act = a; break; }
   if (u.tell && b.round % 3 == 2) { u.tell = 0; act = { ...u.ref.tell, p: u.ref.tell.p * 3, tell: 1 }; }
@@ -202,7 +202,7 @@ export function* playRound(b, cmds) {
       if (c.k == 'fight') { const f = u.st.focus; delete u.st.focus; ev.push({ e: 'act', u, atk: 1, m: '' }); strike(b, ev, u, pickT(true), f ? 2.5 : 1, { sure: f }); }
       else if (c.k == 'cover') ev.push({ e: 'act', u, m: 'Cover', still: 1 });
       else if (c.k == 'focus') { ev.push({ e: 'act', u, m: 'Focus', cast: 1 }, { e: 'fx', a: 'buff', ts: [u], u }, { e: 'st', t: u, st: 'focus' }); u.st.focus = 99; }
-      else if (c.k == 'steal') { const t = pickT(true); ev.push({ e: 'act', u, m: 'Steal' }); steal(b, ev, u, t); if (u.cls > 5) strike(b, ev, u, t, .8); }
+      else if (c.k == 'steal') { const t = pickT(true); ev.push({ e: 'act', u, m: 'Steal' }); steal(b, ev, u, t); strike(b, ev, u, t, u.cls > 5 ? 1 : .6); }
       else if (c.k == 'guard') ev.push({ e: 'act', u, m: 'Guard', still: 1 });
       else if (c.k == 'flee') {
         ev.push({ e: 'act', u, m: 'Flee', still: 1 });

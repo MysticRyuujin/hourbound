@@ -1,19 +1,19 @@
 // Classes: base stats at level 1 and growth per level.
 export const STATS = ['str', 'agi', 'mag', 'vit'];
 export const CLASSES = [
-  { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, sk: 'cover', d: 'Heavy arms. Covers allies and strikes back.', eq: [100, 200, 0] },
-  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.45], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast. Steals, and uses bows.', eq: [101, 201, 0] },
-  { n: 'Monk', hp: [36, 14], mp: [0, 0], str: [9, 1.5], agi: [9, 1], mag: [3, .4], vit: [9, 1.2], w: 0, b: 0, sk: 'focus', d: 'Strikes twice. Focus powers up the next Fight.', eq: [0, 201, 0] },
-  { n: 'Cleric', hp: [30, 10], mp: [12, 3.4], str: [6, .9], agi: [6, .8], mag: [9, 1.2], vit: [7, .9], w: 6, b: 0, d: 'White magic: heals, wards, and holy light.', eq: [102, 201, 0], sp: [0] },
-  { n: 'Mage', hp: [24, 8], mp: [14, 3.8], str: [4, .5], agi: [7, .9], mag: [11, 1.5], vit: [5, .7], w: 0, b: 6, d: 'Black magic: fire, ice, storm, and sleep.', eq: [103, 202, 0], sp: [20] },
-  { n: 'Spellblade', hp: [32, 11], mp: [8, 2.3], str: [8, 1.2], agi: [8, 1], mag: [7, 1], vit: [7, 1], w: 4, b: 4, d: 'Sword and some of both magics.', eq: [100, 201, 0], sp: [0] },
+  { n: 'Knight', hp: [40, 15], mp: [0, 0], str: [10, 1.5], agi: [6, .7], mag: [2, .4], vit: [10, 1.3], w: 0, b: 0, sk: 'cover', d: 'Heavy arms. Covers allies and strikes back.\nCover takes the weapon blows aimed at allies.', eq: [100, 200, 0] },
+  { n: 'Rogue', hp: [32, 12], mp: [0, 0], str: [8, 1.45], agi: [12, 1.5], mag: [4, .5], vit: [7, .9], w: 0, b: 0, sk: 'steal', d: 'Fast. Many critical hits. Steal also strikes.\nBows do full damage to the back row.', eq: [101, 201, 0] },
+  { n: 'Monk', hp: [36, 14], mp: [0, 0], str: [9, 1.5], agi: [9, 1], mag: [3, .4], vit: [9, 1.2], w: 0, b: 0, sk: 'focus', d: 'Strikes twice. Strong with bare hands.\nFocus: the next Fight is far stronger and sure.', eq: [0, 201, 0] },
+  { n: 'Cleric', hp: [30, 10], mp: [12, 3.4], str: [6, .9], agi: [6, .8], mag: [9, 1.2], vit: [7, .9], w: 6, b: 0, d: 'White magic: heals, wards, and holy light.\nStarts with Mend, and Scan to find a weakness.', eq: [102, 201, 0], sp: [0, 16] },
+  { n: 'Mage', hp: [24, 8], mp: [14, 3.8], str: [4, .5], agi: [7, .9], mag: [11, 1.5], vit: [5, .7], w: 0, b: 6, d: 'Black magic: fire, ice, storm, and sleep.\nStarts with Spark. Magic hits both rows in full.', eq: [103, 202, 0], sp: [20] },
+  { n: 'Spellblade', hp: [32, 11], mp: [8, 2.3], str: [8, 1.2], agi: [8, 1], mag: [7, 1], vit: [7, 1], w: 4, b: 4, d: 'Sword and some of both magics.\nStarts with Mend. Learns spells up to tier 4.', eq: [100, 201, 0], sp: [0] },
   { n: 'Vanguard', w: 3, b: 0 }, { n: 'Nightblade', w: 0, b: 3 }, { n: 'Ascetic', w: 0, b: 0 },
   { n: 'Hierophant', w: 8, b: 0 }, { n: 'Archmage', w: 0, b: 8 }, { n: 'Runeblade', w: 6, b: 6 },
 ];
 // Free commands of the classes without early magic.
 export const SKILLS = {
   cover: { n: 'Cover', d: 'Guard allies and counter' },
-  steal: { n: 'Steal', d: 'Take gold or an item, once per foe' },
+  steal: { n: 'Steal', d: 'Take gold or an item, and strike' },
   focus: { n: 'Focus', d: 'Next Fight hits hard and never misses' },
 };
 // Total experience needed to reach level l.
@@ -61,7 +61,7 @@ export const SPELLS = {
   37: S('Starfall', 8, 46, 'dmg', 'E', 112, { el: '', a: 'star' }, 'Stars crash upon all foes.'),
   38: S('Standstill', 8, 30, 'status', 'E', .7, { st: 'stop', a: 'debuff' }, 'Stops time for all foes.'),
 };
-export const isWhite = id => id < 20;
+export const spellIcon = id => { const o = SPELLS[id]; return { heal: 25, cure: 26, revive: 27, scan: 34, exit: 35 }[o.k] || { ward: 28, haste: 29, sleep: 30, mute: 31, blind: 32, slow: 33, stop: 33 }[o.st] || { f: 18, i: 19, b: 20, e: 21, d: 22, h: 24 }[o.el] || 23; };
 
 // Items: id < 100 usable or key; 100-199 weapons; 200-299 body; 300-349 shields; 350-399 helms; 400+ accessories
 const K = 1, R = 2, M = 4, C = 8, W = 16, B = 32, ALL = 63;
@@ -84,10 +84,10 @@ export const ITEMS = {
   52: { n: 'Reed Boat', i: 14, d: 'Walk onto a river to use it.', key: 1 },
   53: { n: 'Skystone', i: 14, d: 'Falls upwards. Hold the string.', key: 1 },
   54: { n: 'Air Bell', i: 14, d: 'Lets you breathe under the sea.', key: 1 },
-  55: { n: 'Hour of Dusk', i: 14, d: 'Hums like a beehive.', key: 1 },
-  56: { n: 'Hour of Noon', i: 14, d: 'Hurts to look at.', key: 1 },
-  57: { n: 'Hour of Dawn', i: 14, d: 'Smells of rain and bread.', key: 1 },
-  58: { n: 'Hour of Midnight', i: 14, d: 'Heavier than the others.', key: 1 },
+  55: { n: 'Hour of Dusk', i: 14, d: 'Hums like a beehive. Its rounds: dark, ailments +', key: 1 },
+  56: { n: 'Hour of Noon', i: 14, d: 'Hurts to look at. Its rounds: weapons, fire +', key: 1 },
+  57: { n: 'Hour of Dawn', i: 14, d: 'Smells of rain. Its rounds: healing, holy +', key: 1 },
+  58: { n: 'Hour of Midnight', i: 14, d: 'Heavy. Its rounds: spells cost half, crits +', key: 1 },
   59: { n: "Corvane's Journal", i: 14, d: 'The last page is the worst.', key: 1 },
   60: { n: 'Winding Key', i: 14, d: 'Opens doors with a clock lock.', key: 1 },
 };

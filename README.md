@@ -24,7 +24,7 @@ gives you a short letter in ratspeak. Paste it at the title to continue.
 
 ## Build
 
-You need Node.js, Bun and `zip`.
+You need Node.js, Bun, ImageMagick and `zip`.
 
 ```sh
 node tools/pack.mjs
@@ -38,7 +38,7 @@ the game is over 1 MiB or contains an external URL.
 - The world and dungeons come from a small map and a seeded generator.
 - One sprite makes many monsters, towns and dungeons through palette swaps.
 - All music and sound come from note data and a synthesiser in the code.
-- Images are indexed PNGs with small palettes.
+- Images have small palettes and are stored as lossless WebP.
 
 ## Tests
 

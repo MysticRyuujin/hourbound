@@ -8,7 +8,7 @@ g.imageSmoothingEnabled = false;
 export const IMG = {};
 export async function loadArt(progress) {
   let n = 0; const names = Object.keys(ART);
-  await Promise.all(names.map(k => new Promise((ok, bad) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); IMG[k] = c; progress(++n / names.length); ok(); }; i.onerror = () => bad(new Error('art ' + k)); i.src = 'data:image/png;base64,' + ART[k]; })));
+  await Promise.all(names.map(k => new Promise((ok, bad) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); IMG[k] = c; progress(++n / names.length); ok(); }; i.onerror = () => bad(new Error('art ' + k)); i.src = 'data:image/webp;base64,' + ART[k]; })));
 }
 // Hue rotation, saturation and lightness: one drawing, many foes and many dungeons.
 export function recolor(src, [deg, sat, li]) {

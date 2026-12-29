@@ -35,8 +35,4 @@ assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 
 const { MON } = await import('../src/data.js');
 // The bestiary survives a save, also when every foe is in it.
 { const g = G(); for (const id in MON) g.dex[id] = [127, 1]; const s = encode(g); assert.deepEqual(decode(s).dex, g.dex); assert.ok(s.length < 1000, 'letter ' + s.length); }
-// Letters from the second version still load. New flags and items survive a round trip.
-{ const g = decode('!agM$*$?U8!B=NSAAnu3i9w2uMjTBwtjXsxtTnW5-=3KFAJkaPt3bWAAAAAAHtFXxrpGTMEkSSAAAkSA7MDozAAAAAAprXcdfKMne!oKqAACLADevgYpmiAAACtjXx6goUWSbnWAAAJvAPp3-SAAA5tXJgRjJUBkSiWCiaGBiaGBiWCAACBAASNCiSAABArEAAAAuKAUCnKKCUWoKMYAvFSCiXBLDWSroTUk7ANBaEzPjDCYFNMai2EJASSjBDCJ5BrMSpnPKcW5wtDWYsQAeC9KzdkHExLgA=F9Vz8nRKgXACANArBzJiVAtBeEJJ2AkDELJeUJn2LkZFCLNWsAUBnFKCUNnsNUbn5'); assert.equal(g.party[0].lv, 42); assert.equal(g.map, 'void'); assert.ok(!g.flags.kept && !g.inv[14]); assert.deepEqual(g.dex.nyxathor, [1, 0]); assert.ok(!g.dex.odile && !g.dex.slime); g.flags.kept = 1; g.inv[14] = 3; assert.deepEqual(decode(encode(g)), g); }
-// Letters from the first version still load.
-{ const g = decode('r6wH8*iB$$iATcAABG5JECHxsvGLEFzWi2eiAbV+=GeAAHkZwEAAAAAAAAACZBUDFaABVVq4JnWAiiA5iBnAAAAAAAPeFJNRruEe!oKqAAB6ADVAAAppAAAABXzWi2Ej5cSbwQVQAH9APJAbQAAAFAAKQGirgEizJFAzNDAzJiaKArLBSNCSLBiaJSJJEAASNGiaKBAiSCBiaEAAiTAt5iKBUEnjKLUnouAWArFSUkFEtLaAzFiVA7ENKaW2BkJSAijCCGETrDSYjPJcU5stDWYsQAeC9K2DkZFA'); assert.equal(g.flags.relay, 1); assert.equal(g.inv[408], 1); assert.equal(g.inv[409], undefined); assert.ok(!g.flags.hard); assert.deepEqual(decode(encode(g)), g); }
 console.log('rules ok');

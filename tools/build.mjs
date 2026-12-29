@@ -1,8 +1,15 @@
 // Build: embeds the art, bundles and minifies the code into one HTML file.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-const root = new URL('..', import.meta.url).pathname, art = {};
-const add = (dir, pre) => { for (const f of readdirSync(root + dir).filter(f => f.endsWith('.png')).sort()) art[pre + f.slice(0, -4)] = readFileSync(root + dir + '/' + f).toString('base64'); };
+const root = new URL('..', import.meta.url).pathname, art = {}, cache = root + 'node_modules/.cache/webp/'; mkdirSync(cache, { recursive: true });
+// Lossless WebP is about 10% smaller than the best PNG. The cache keeps later builds fast.
+const webp = f => {
+  const png = readFileSync(f), out = cache + createHash('sha1').update(png).digest('hex') + '.webp';
+  if (!existsSync(out)) writeFileSync(out, execFileSync('magick', [f, '-quality', '100', '-define', 'webp:lossless=true', '-define', 'webp:method=6', '-define', 'webp:exact=true', 'webp:-'], { maxBuffer: 1 << 24 }));
+  return readFileSync(out).toString('base64');
+};
+const add = (dir, pre) => { for (const f of readdirSync(root + dir).filter(f => f.endsWith('.png')).sort()) art[pre + f.slice(0, -4)] = webp(root + dir + '/' + f); };
 add('art/out/monsters', 'm_'); add('art/out/backdrops', 'b_'); add('art/out/world', ''); add('art/out/scenes', 's_');
 writeFileSync(root + 'src/art.gen.js', 'export const ART = ' + JSON.stringify(art) + ';\n');
 mkdirSync(root + 'dist', { recursive: true });

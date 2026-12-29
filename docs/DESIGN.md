@@ -12,9 +12,7 @@ A complete, original, turn-based JRPG in the tradition of 1987 console RPGs. Ent
 ## Premise
 The world of Aevum was turned by four Hours: Dawn, Noon, Dusk, Midnight. One evening the sun stopped.
 A pale stillness covers the world. Four strangers arrive, each with a stopped watch.
-Clockwright ODILE sends them to win back the Hours from four Fiends. Twist: Odile stopped time herself, to save
-her daughter WREN from dying at midnight. She needs all four Hours to forge a Thirteenth Hour that never ends.
-Captain CORVANE, the first "villain", had kidnapped her to stop her.
+Clockwright ODILE sends them to win back the Hours from four Fiends.
 Tone: melancholy, warm, a little wry.
 
 ## Palette mood

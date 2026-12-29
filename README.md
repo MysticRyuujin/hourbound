@@ -56,7 +56,8 @@ The browser tests need Node 22 or later and an installed Chrome, Chromium, Brave
 or Edge. `BROWSER_BIN` selects another program file. They run `dist/index.html`.
 `SRC=1` runs the files in `src` without a build.
 `PW=<folder with playwright-core>` uses Playwright and bun, and puts the game in
-a sandboxed iframe. `maps.mjs` and `rules.mjs` need a build first.
+a sandboxed iframe. With `PW`, `ENGINE=webkit` or `ENGINE=firefox` selects
+another engine. `maps.mjs` and `rules.mjs` need a build first.
 
 ## Licence
 

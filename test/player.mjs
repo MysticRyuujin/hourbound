@@ -46,7 +46,7 @@ const state = () => { if (!F()) return ''; const g = G(); return `\n[${g.map} fl
 const cast = (u, s, ts) => { G().party.forEach(t => { t.d = D.derive(t); }); D.applyEffect(null, [], u || ts[0], s, ts, 0); G().party.forEach(t => delete t.d); };
 const spend = i => { const v = G().inv; if (!--v[i]) delete v[i]; };
 const idle = (s, ts) => { const c = ts[0], full = t => t.hp >= D.maxHp(t), rev = s.k == 'revive'; return !['heal', 'full', 'mp', 'cure', 'revive'].includes(s.k) || !c || rev == c.hp > 0 || s.k == 'heal' && ts.every(full) || s.k == 'mp' && c.mp >= D.maxMp(c) || s.k == 'full' && full(c) && c.mp >= D.maxMp(c) || s.k == 'cure' && ts.every(t => !Object.keys(t.st).length); };
-const useItem = (i, m) => { const u = ITEMS[i]?.u, g = G(); if (!g.inv[i]) return 'none left'; if (u?.k == 'tent') { if (!F().canCamp()) return 'cannot camp here'; F().heal(); spend(i); return 'rested'; } if (!u || idle(u, [m])) return 'no effect'; cast(null, u, [m]); spend(i); return `${ITEMS[i].n} on ${m.name}`; };
+const useItem = (i, m) => { const u = ITEMS[i]?.u, g = G(); if (!g.inv[i]) return 'none left'; if (u?.k == 'tent') { if (!F().canCamp()) return 'cannot camp here'; F().heal(); spend(i); F().autosave(); return 'rested'; } if (!u || idle(u, [m])) return 'no effect'; cast(null, u, [m]); spend(i); return `${ITEMS[i].n} on ${m.name}`; };
 const tend = p => { const g = G(), out = [], alive = () => g.party.filter(c => c.hp > 0); for (const c of g.party) if (!(c.hp > 0) && g.inv[6]) out.push(useItem(6, c));
   for (let n = 0; n < 40; n++) { const hurt = alive().filter(c => pct(c) * 100 < p).sort((x, y) => pct(x) - pct(y)), c = hurt[0]; if (!c) break; const miss = D.maxHp(c) - c.hp, can = (u, i) => u.sp.includes(i) && u.mp >= SPELLS[i].mp; let u, id;
     for (const i of [...(hurt.length > 2 ? [6] : []), ...(miss > 180 ? [10] : []), ...(miss > 45 ? [4] : []), 0, 4]) if (u = alive().find(q => can(q, i))) { id = i; break; }
@@ -69,7 +69,7 @@ async function trek(name, hand) {
   const start = G().map + G().floor, notes = []; if (dbg().busy) { if (!give || B.boss || hand) return 'finish the open window or battle first'; answer(habitOrders(B)); const w = await ride(); if (w && !w.includes('experience')) return w; notes.push(`(${B.rec.foes})`); }
   for (let i = 0; i < 400; i++) { let t = null, r;
     if (name == 'roam') { if (notes.length) return notes.join(' '); const o = DIR.filter(([, x, y]) => { const X = G().x + x, Y = G().y + y; return !dbg().blocked(X, Y) && !(dbg().map ? dbg().map.ev[X + ',' + Y] : dbg().siteAt[((Y + 128) % 128) * 128 + (X + 128) % 128]); }), d = o[Math.random() * o.length | 0]; U.press(d[0]); await step(2); U.release(d[0]); while (dbg().moving) await step(1); await step(1); r = dbg().busy ? 'interrupted' : ''; if (!r) continue; }
-    else { t = name.includes(',') ? [name, ...name.split(',').map(Number), 0] : things().find(t => t[0] == name); if (!t) return notes.join(' ') + 'no such place'; r = await walk(t[1], t[2], t[3]); }
+    else { t = name.includes(',') ? [name, ...name.split(',').map(Number), 0] : things().find(t => t[0] == name); if (!t) return notes.join(' ') + 'no such place'; if (!i && !t[3] && t[1] == G().x && t[2] == G().y) return 'you already stand there. Step away and come back.'; r = await walk(t[1], t[2], t[3]); }
     if (r == 'arrived' && t[3]) { const g = G(); g.dir = t[1] > g.x ? 'right' : t[1] < g.x ? 'left' : t[2] > g.y ? 'down' : 'up'; await press('a'); await still(300); const s = screen(); if (/Found/.test(s)) { notes.push(s.match(/Found.*/)[0]); await press('a'); await step(6); } }
     if (r != 'interrupted') return notes.concat(r).join(' ');
     const q = B; for (let j = 0; j < 60 && q == B && dbg().busy; j++) await step(10); if (q == B) { if (dbg().busy) return notes.concat('something happens').join(' '); if (G().map + G().floor != start) return notes.concat('entered').join(' '); continue; }
@@ -80,7 +80,7 @@ async function fly(site) { const g = G(); if (g.mode != 'air') { const r = await
 
 window.__cmd = async line => {
   const [c, ...a] = line.trim().split(/\s+/); want = a[0]; let note = ''; const box = document.getElementById('box'); window.__halt = 0;
-  if (!F() && !KEY[c] && c != 'look') return 'Start a journey first, with the keys a, b, up, down.\n' + screen();
+  if (!F() && !KEY[c] && c != 'look') return 'The opening is not over. Use the keys a, b, up, down.\n' + screen();
   if (KEY[c]) for (const k of [c, ...a]) { if (!KEY[k]) { note = 'unknown key ' + k; break; } if (give) { note = 'the battle waits for orders'; window.__halt = 1; break; } await press(KEY[k]); await still(400); }
   else if (c == 'look' && !F()) note = '';
   else if (INFO[c]) note = INFO[c](a);

@@ -77,7 +77,7 @@ export const ITEMS = {
   9: { n: 'Fire Flask', p: 90, i: 13, u: { k: 'dmg', t: 'E', p: 34, el: 'f', a: 'fire', flat: 1 }, d: 'Burns all foes.' },
   10: { n: 'Storm Flask', p: 260, i: 13, u: { k: 'dmg', t: 'E', p: 95, el: 'b', a: 'bolt', flat: 1 }, d: 'Shocks all foes.' },
   11: { n: 'Exit Bell', p: 150, i: 14, u: { k: 'exit', t: 'x', a: 'buff' }, d: 'Leaves a dungeon at once.' },
-  14: { n: 'Lens', p: 40, i: 13, u: { k: 'scan', t: 'e', a: 'buff' }, d: 'Shows HP, weakness and resistance of a foe.' },
+  14: { n: 'Lens', p: 40, i: 13, u: { k: 'scan', t: 'e', a: 'buff' }, d: 'Shows HP and weakness of a foe.' },
   12: { n: 'Hush Oil', p: 60, i: 13, u: { k: 'repel', t: 'x' }, d: 'Fewer foes find you for a while.' },
   50: { n: 'Stopped Watch', i: 14, d: 'Once per battle, REWIND undoes a round.', key: 1 },
   51: { n: 'Mainspring', i: 14, d: 'Goes in the delver drill. Smells of toad.', key: 1 },
@@ -174,7 +174,7 @@ b('mourne2', 'Echo of Dusk', 34, 9, 1.2, 1.1, 1.2, { s: 'mourne', w: 'fh', r: 'd
 b('solgarr2', 'Echo of Noon', 34, 9, 1.25, 1.1, 1.1, { s: 'solgarr', w: 'i', r: 'f', ab: ab([.35, 'sun'], [.25, 'sweep']) });
 b('thalassa2', 'Echo of Dawn', 35, 9, 1.2, 1.1, 1.2, { s: 'thalassa', w: 'b', r: 'i', ab: ab([.35, 'tide'], [.2, 'ink'], [.2, 'sweep']) });
 b('nyxathor2', 'Echo of Midnight', 35, 9, 1.25, 1.1, 1.2, { s: 'nyxathor', w: 'h', r: 'db', ab: ab([.35, 'stars'], [.2, 'bolt']) });
-b('odile', 'Odile', 36, 7, 1.1, 1.1, 1.4, { nd: [1.1, 1.4], hd: [1.1, 1.7], acts: 2, r: 'fib', rewind: 1, ab: ab([.2, 'stars'], [.2, 'slow'], [.2, 'bolt'], [.15, 'stone'], [.1, 'haste']) });
+b('odile', 'Odile', 36, 7, 1.1, 1.1, 1.4, { nd: [1.5, 1.4], hd: [1.5, 1.6], acts: 2, r: 'fib', rewind: 1, ab: ab([.2, 'stars'], [.2, 'slow'], [.2, 'bolt'], [.15, 'stone'], [.1, 'haste']) });
 b('gerald', 'Gerald', 48, 20, 1.5, 1, 1, { s: 'slime', big: 1, h: [265, 1.7, 1.15], acts: 2, r: 'id', ab: ab([.2, 'quake'], [.15, 'sleepgas'], [.2, 'stars'], [.1, 'crush'], [.05, 'stone']) });
 b('thirteenth', 'Thirteenth Hour', 38, 10, 1.2, 1.05, 1.3, { hd: [1, 1.06], r: 'd', acts: 2, ab: ab([.2, 'toll'], [.15, 'dark'], [.15, 'sweep'], [.15, 'leech'], [.1, 'slow']) });
 

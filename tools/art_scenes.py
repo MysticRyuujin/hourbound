@@ -1,6 +1,6 @@
 """Build the story PNGs and contact sheet from raw/.
 
-Run with uv run --with pillow --with numpy --with zopfli build_scenes.py.
+Run with uv run --with pillow --with numpy --with zopfli tools/art_scenes.py.
 """
 
 from pathlib import Path

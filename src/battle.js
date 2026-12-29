@@ -120,7 +120,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   }
   const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
   const STN = { poison: 'Poison', blind: 'Blind', mute: 'Silence', sleep: 'Sleep', slow: 'Slow', stop: 'Stop', ward: 'Ward', haste: 'Haste', focus: 'Focus' };
-  const scanned = u => `${u.n}  ${u.hp}/${u.mhp}\n` + ([u.ref.w && 'Weak: ' + els(u.ref.w), u.ref.r && 'Resists: ' + els(u.ref.r)].filter(Boolean).join('   ') || 'No weakness');
+  const scanned = u => `${u.n}  ${u.hp}/${u.mhp}${covered(b, u) ? ' (back row)' : ''}\n` + ([u.ref.w && 'Weak: ' + els(u.ref.w), u.ref.r && 'Resists: ' + els(u.ref.r)].filter(Boolean).join('   ') || 'No weakness');
   async function play(ev) {
     let actor = null, first = true;
     for (const e of ev) {

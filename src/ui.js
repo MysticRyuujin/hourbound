@@ -138,7 +138,7 @@ export async function choose(rows, { x = 8, y = 8, w = 0, cols = 1, title, sel =
     }
   } finally { if (keep) l.dim = true; else pop(l); choose.last = l; }
 }
-export const yesNo = async (q, no = false) => { const lines = wrapText(q, 230), h = 16 + lines.length * 11, l = push({ draw() { win(30, 70, 260, h); lines.forEach((t, i) => text(t, 42, 79 + i * 11)); } }); const r = await choose(['Yes', 'No'], { x: 220, y: 72 + h, sel: no ? 1 : 0 }); pop(l); return r == 0; };
+export const yesNo = async (q, no = false, cancel = true) => { const lines = wrapText(q, 230), h = 16 + lines.length * 11, l = push({ draw() { win(30, 70, 260, h); lines.forEach((t, i) => text(t, 42, 79 + i * 11)); } }); const r = await choose(['Yes', 'No'], { x: 220, y: 72 + h, sel: no ? 1 : 0, cancel }); pop(l); return r == 0; };
 // Stays open until the player presses a button. Presses in the first frames do not count.
 export async function toast(s, guard = 12) { const ls = wrapText(s, 250), w = Math.max(...ls.map(tw)) + 24, h = 14 + ls.length * 11, l = push({ draw() { win((VW - w) / 2, 60, w, h + 4); ls.forEach((t, i) => text(t, VW / 2, 68 + i * 11, undefined, .5)); more((VW + w) / 2 - 13, 58 + h); } }); await pressed(guard); pop(l); }
 export const more = (x, y) => { if (tick % 40 < 26) { g.fillStyle = GOLD; g.fillRect(x, y, 7, 1); g.fillRect(x + 1, y + 1, 5, 1); g.fillRect(x + 2, y + 2, 3, 1); g.fillRect(x + 3, y + 3, 1, 1); } };

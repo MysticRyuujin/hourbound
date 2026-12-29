@@ -28,20 +28,20 @@ export const NPCS = {
       ['dusk', "Odile: Noon's in Mount Cinder, south-east. The sages in Lumen know the river."],
       [0, "Odile: Start with Dusk. It's in the Long Barrow, out west. You'll need a ship."],
     ], { if: 'corvane&!betrayed', f: 'odile', d: 'right' }),
-    n(28, 3, 'wren', "The girl isn't breathing. She isn't cold, though.", { if: 'corvane&!betrayed', d: 'down' }),
+    n(28, 3, 'wren', [['noon', "The girl isn't breathing. Her forehead's cooler than it was."], [0, "The girl isn't breathing. Her forehead's hot."]], { if: 'corvane&!betrayed', d: 'down' }),
     n(28, 3, 'wren', 'Wren: Mama says I slept all winter. I dreamed about a big clock.', { if: 'ended', d: 'down' }),
     n(3, 4, 'sage', [['journal', "Librarian: Did you read the last page?"], ['noon', "Librarian: The guards found this behind a stone in the Captain's room. It's his journal. I haven't shown the King."], [0, "Librarian: \"When the clock stands still, four shall come with watches that do not turn.\" Rats ate the rest. They say they didn't."]], { f: 'librarian' }),
     n(23, 16, 'woman', [['betrayed', "Maid: I never stripped the Captain's bed. I keep meaning to."], [0, "Maid: That's Captain Corvane's room. He used to sit up all hours, writing."]], mv),
     n(6, 10, 'old', [['key', "Steward: That's my key! Well, go on, help yourselves. He never counts it."], [0, "Steward: I've lost the key to the treasury. I know I had it in Lumen, at breakfast."]]),
     n(26, 11, 'bard', [['ended', "Bard: Great. Now I have to rewrite the ending."], [0, "Bard: Dusk for the dying, and Noon for the strong. Dawn for the healer, and Midnight for song.|Bard: It's an old battle rhyme. Win an Hour and it turns up on the dial when you fight."]], mv),
-    n(12, 21, 'guard', "Guard: Hold Shift or B to run. Not in here, though.", {}),
+    n(12, 21, 'guard', "Guard: No running in the castle.", {}),
     n(20, 21, 'kid', [['midnight', 'Child: I stayed up until MIDNIGHT!'], [0, "Child: It's still evening, so it's not bedtime."]], mv),
   ],
   vesper: [
     n(17, 16, 'rat', [['r_vesper', 'Pip: Post!'], [0, "Pip: Squeak! Watch your feet. I'm the post.|Pip: I pass a letter to the next hole, they pass it to the next. We can't read them. Only you can.|Pip: It's called ratspeak."]], { f: 'rat' }),
     n(14, 15, 'old', [['corvane', "Elder: The east pass is open again. That's the way to Saltmere, if you like fish."], [0, "Elder: People used to come to Vesper for the sunset. We're all sick of it now."]], mv),
     n(9, 9, 'woman', "Woman: You can save in any town, or out on the road. In a cave you'll want a clock altar.", mv),
-    n(18, 13, 'man', "Man: White magic heals, black magic burns. Spellblades can learn a bit of both.", mv),
+    n(18, 13, 'man', "Man: I wanted to be a mage. My mother said there's no money in it. Have you seen their prices?", mv),
     n(10, 14, 'kid', [['noon', 'Boy: My shadow moved!'], [0, "Boy: My shadow's stuck."]], mv),
     n(20, 21, 'granny', [['ended', 'Granny: The bread rose! Come and look!'], [0, "Granny: Dough won't rise. Hens won't lay. It's been turnips for a hundred days."]]),
     n(8, 16, 'cat', "Cat: Mrrow. (It's waiting for the sun to move.)", mv),
@@ -75,7 +75,7 @@ export const NPCS = {
       ['mainspring', "Foreman Grubb: That's her mainspring! Stinks of toad. Stand back, you lot!"],
       [0, "Foreman Grubb: See that drill? Biggest there is. She'd clear that canal in no time.|Foreman Grubb: But we sent her mainspring to Fennick for mending, and something in the marsh ate the cart."],
     ], { near: 45, f: 'grubb' }),
-    n(0, 0, 'delver', "Delver: We go by lamps down here. It's forty lamps past Tuesday.", { near: 22, mv: 1 }),
+    n(0, 0, 'delver', "Delver: We go by lamps down here. I've burned forty since the sun stuck.", { near: 22, mv: 1 }),
     n(11, 8, 'delver', "Delver: My great-grandad worked on the Clock Tower. He hated heights.", { mv: 1 }),
     n(0, 0, 'merchant', 'Delver Trader: Steel and rings. Forged here.', { near: 34, shop: 'weapon' }),
     n(0, 0, 'merchant', 'Delver Trader: Plate and shields. No refunds.', { near: 38, shop: 'armour' }),
@@ -87,7 +87,7 @@ export const NPCS = {
     n(14, 14, 'old', [['dusk', "Sexton: They've all gone back down. I've got graves to fill in."], [0, "Sexton: The Long Barrow's south, in the dead wood. We buried a queen there. She got up.|Sexton: Mourne, her name is. Fire works. So does anything holy."]], mv),
     n(18, 13, 'woman', [['dusk', "Woman: Look at that sky. We used to sit on the wall and watch it."], [0, "Woman: We ring a bell for the dead every nightfall. There hasn't been a nightfall."]], mv),
     n(10, 10, 'man', "Man: Every Hour had a Warden, my gran said. She used to leave milk out for ours.", mv),
-    n(21, 21, 'kid', "Child: I'm not scared. YOU'RE scared.", mv),
+    n(21, 21, 'kid', "Child: I'm allowed on the wall now. The dead can't climb.", mv),
     n(13, 8, 'guard', "Guard: Going down the Barrow? Take Phoenix Ash. Take two."),
   ],
   barrow: [],
@@ -129,7 +129,7 @@ export const NPCS = {
   void: [
     n(0, 0, 'shade', [
       ['oath', 'Shade of Corvane: Go on. Be kind to her, if you can.'],
-      [0, "Shade of Corvane: You came. Good.|Shade of Corvane: I found out what she was building, so I dragged her off. I should have told someone why.|Shade of Corvane: I've known her twenty years. She used to fix my watch for nothing. Here, take my sword."],
+      [0, "Shade of Corvane: You came. Good.|Shade of Corvane: I found out what she was building, so I dragged her off. I told nobody why. That was stupid.|Shade of Corvane: I've known her twenty years. She used to fix my watch for nothing. Here, take my sword."],
     ], { fl: 0, near: 14, f: 'oath' }),
     n(0, 0, 'rat', "Thirteen: Squeak. Yes, even here. Letters are free. This lot isn't.", { fl: 2, near: 5, shop: 'item' }),
     n(0, 0, 'wren', "Wren: Are you in my dream too? It's so loud. Can you tell Mama to stop? I'm not scared of the dark.", { fl: 4, near: 12 }),
@@ -145,8 +145,8 @@ const BOSS = {
   solgarr: { pre: "Solgarr: WHO'S THERE? NOTHING CASTS A SHADOW IN HERE!|Solgarr: A WOMAN PUT THE NOON IN MY MOUTH. SHE WAS CRYING. IT BURNS! IT WON'T STOP BURNING!", post: "Solgarr: Oh... that's better. Thank you." },
   rimewarden: { pre: "The ice has a face. There's a clock in its chest, stopped at one minute to twelve.|Rimewarden: NOT YET. SHE SAID NOT YET.", post: 'The ice cracks down the middle. A pale stone floats out and bumps along the ceiling. You catch it by the string.' },
   hourwyrm: { pre: "Hourwyrm: Four more. Everybody wants to be stronger.|Hourwyrm: All right. Show me.", post: "Hourwyrm: That'll do. Hold still." },
-  thalassa: { pre: "Thalassa: Sing with me. Everyone down here sings.|Thalassa: She gave me the Dawn. \"My daughter won't see it,\" she said, \"so nobody will.\"", post: "Thalassa: The water's gone pink. Is it morning? They'll all want waking..." },
-  nyxathor: { pre: "Nyxathor: I KEEP THE LAST STROKE OF MIDNIGHT. A HUNDRED DAYS I HAVE HELD IT BACK, FOR ONE CHILD.|Nyxathor: MY ARMS ARE TIRED.", post: "Nyxathor: IT'S YOURS NOW. DON'T GIVE HER ALL FOUR. DON'T...|The wind takes the rest." },
+  thalassa: { pre: "Thalassa: Sing with me. Everyone down here sings.|Thalassa: She gave me the Dawn. \"Keep it down there,\" she said. \"My daughter isn't ready.\"", post: "Thalassa: The water's gone pink. Is it morning? They'll all want waking..." },
+  nyxathor: { pre: "Nyxathor: I KEEP THE LAST STROKE OF MIDNIGHT. A HUNDRED DAYS I HAVE HELD IT BACK, FOR ONE CHILD.|Nyxathor: MY ARMS ARE TIRED.", post: "Nyxathor: IT'S YOURS NOW. SHE ONLY ASKED ME FOR A MINUTE...|The wind takes the rest." },
   odile: { pre: "Odile: You followed me. Well, there it is. The Thirteenth Hour. It never strikes.|Odile: She's seven. They told me she wouldn't live past midnight, so I got rid of midnight.|Odile: What would you have done?|Odile: ...No. Don't answer that.", post: "Odile: No! One more minute! I can still hold the hands, I can...|The great clock closes around her, and starts to move." },
   thirteenth: { pre: 'Every clock in the world strikes at once. You count thirteen.', post: '' },
 };
@@ -168,8 +168,8 @@ export const DIARY = [
   ['ship', "Beat Brinejaw. We have a ship."], ['mainspring', "Killed the Bogmaw. Got the mainspring."], ['canal', "Grubb drilled through the canal."],
   ['dusk', "Beat Mourne. Dusk is free.", 'dusk'], ['boat', "Ione gave us a boat for the river."], ['noon', "Beat Solgarr. Noon is free.", 'noon'],
   ['journal', "Read Corvane's journal. Odile hid the Hours."], ['skystone', "Took the Skystone from Frostfang."], ['airship', "Dug the Skylark out of the sand."],
-  ['promoted', "The Hourwyrm changed us."], ['airbell', "The Abbess lent us the Air Bell."], ['dawn', "Beat Thalassa. Dawn is free.", 'dawn'], ['midnight', "Beat Nyxathor. That's all four.", 'midnight'],
-  ['relay', "Found all eight rat holes."], ['gerald', "Fought Gerald. We feel bad about it."],
+  ['airbell', "The Abbess lent us the Air Bell."], ['relay', "Found all eight rat holes."], ['promoted', "The Hourwyrm changed us."], ['gerald', "Fought Gerald. We feel bad about it."],
+  ['dawn', "Beat Thalassa. Dawn is free.", 'dawn'], ['midnight', "Beat Nyxathor. That's all four.", 'midnight'],
   ['betrayed&kept', "Odile took three Hours. We kept Midnight.", 'betrayal'], ['betrayed', "Gave Odile the Hours. She took Wren and left.", 'betrayal'],
   ['oath', "Met Corvane again. He gave us his sword."], ['ended', "The clock is running."],
 ];
@@ -185,15 +185,16 @@ export const EVENTS = {
     const G = F.G; if (G.flags.corvane) G.flags.met = 1; if (!G.flags.midnight) return;
     Audio.music('odile');
     await say(G.flags.journal ? "You tell her you've read the Captain's journal.|Odile: Then you know. It makes no difference. They come when I call." : "Odile: Put them on the bench. Careful with Noon. Oh, look at them.");
-    if (!(await yesNo('Give Odile the Hours?'))) {
+    // Cancel must not choose an ending.
+    if (!(await yesNo('Give Odile the Hours?', false, false))) {
       await say("Odile: ...You know, then.|Odile: Please. She's seven.");
-      if (!(await yesNo('Give Odile the Hours?', true))) G.flags.kept = 1;
+      if (!(await yesNo('Give Odile the Hours?', true, false))) G.flags.kept = 1;
     }
     shake.v = 8; Audio.sfx('bell'); await wait(50); await F.scene('betrayal');
     if (G.flags.kept) await say("She calls, and the Hours fly to her. Midnight turns round and comes back to you.|Odile: No. Give me that!|Odile: Fine. I'll do it without. Come on, Wren. Not one more minute.");
     else await say("Odile: It's only one minute. I can make it last.|Odile: I couldn't have fought the Wardens on my own. Thank you. " + (G.flags.journal ? "Corvane only tried to stop me." : "Corvane worked it out, you know.") + "|Odile: Come on, Wren. Not one more minute.");
     Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); F.scene('', 1); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
-    await say((G.flags.kept ? "She's gone. The bed's empty. Outside, three lights go out.|" : "She's gone. The bed's empty. Outside, all four lights go out.|") + "Your watches start to run backwards. They're pulling towards the Observatory."); Audio.music('castle');
+    await say((G.flags.kept ? "She's gone. The bed's empty. Outside, three lights go out.|" : "She's gone. The bed's empty. Outside, all four lights go out.|") + "Your watches start to run backwards. They still remember all four Hours, and they're pulling towards the Observatory."); Audio.music('castle');
   },
   async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say(LASTPAGE); } },
   async brinejaw(F) {

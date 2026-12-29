@@ -168,7 +168,7 @@
       if (map.clock && vis(...map.clock)) { put(map.clock[0], map.clock[1], 'Q'); add(map.clock[0], map.clock[1], map.gates ? `Q: the centre of a great clock on the floor. Its rim has four marks: blue at the top, pink at the right, yellow at the bottom, orange at the left. The hand points ${['up', 'right', 'down', 'left'][d.hand]}` : 'Q: the centre of a great clock on the floor, with three hands'); }
       if (d.bossHere() && vis(map.boss[0], map.boss[1])) { const [x, y, id] = map.boss; put(x, y, 'X'); if (id == 'corvane') put(x + 1, y, 'X'); add(x, y, 'X: ' + (id == 'corvane' ? 'two people who stand together' : id == 'odile' ? (G.flags.refused ? 'a ball of light' : 'a person who floats above the floor') : 'a dark shape with horns')); }
       if (map.id == 'void' && map.floor < 4 && !G.flags['echo' + map.floor] && vis(...map.end)) { put(map.end[0], map.end[1], 'X'); add(map.end[0], map.end[1], 'X: a dark shape with horns, on the stairs'); }
-      let n = 0; for (const p of d.npcs) if (vis(p.x, p.y)) { const c = '123456789abcdefghjkmnpqrsuvwyz'[n++] || '&'; put(p.x, p.y, c); add(p.x, p.y, `${c}: ${p.mon ? 'a small creature' : WHO[p.s] || 'a person'}`); }
+      let n = 0; for (const p of d.npcs) if (vis(p.x, p.y)) { const c = '123456789abcdefghjkmnpqrsuvwyz'[n++] || '&'; put(p.x, p.y, c); add(p.x, p.y, `${c}: ${p.mon ? 'a small creature' : WHO[p.s] || 'a person'}${map.over[p.y * map.w + p.x] == 35 ? ', who lies in a bed' : ''}`); }
       head = (town ? 'Town view.' : 'Indoor view.') + (dark ? ' It is dark. You see only the tiles near you; "?" is too dark to see.' : ''); legend = town ? TL : { ...DL, '~': HAZ[map.hazard] || 'water' };
     }
     put(G.x, G.y, '@');

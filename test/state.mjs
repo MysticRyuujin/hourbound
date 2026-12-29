@@ -22,6 +22,7 @@ async function page(disk) {
 
   F().debug.place('vesper', 0); let n; if (!await seen(() => n = F().debug.npcs.find(n => n.mvg), 60000)) throw Error('nobody walks');
   const to = [n.tx, n.ty]; n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[n.dir]; await seen(() => !n.mvg); r.villager = [[n.x, n.y], to];
+  r.steps = []; for (const n of [14, 20]) { F().debug.place('world', 0, [41, 49, 'right']); G().mode = 'walk'; await step(4); U.press('right'); await step(n); U.release('right'); await seen(() => !F().debug.moving); r.steps.push(G().x - 41); }
 
   const fight = async back => {
     const s = D.SITES.vesper, rnd = Math.random; let b = null, d = 'down', menu = false, was; F().debug.place('world', 0, [s.x, s.y + 3, 'down']); G().mode = 'walk'; G().inv[50] = 1; G().party.forEach(c => c.hp = 999);
@@ -50,6 +51,7 @@ for (const disk of [false, true]) {
   if (disk) { assert.equal(r.save2, 'blocked'); assert.deepEqual(r.afterFail, { map: 'delver', gold: 777, ended: false }, 'a save that failed on disk still loads from memory'); }
   assert.deepEqual(r.copy, ['Copied.', 'Copied.', 'Select the text and copy it by hand.', 'Select the text and copy it by hand.', 'Select the text and copy it by hand.']); assert.equal(r.letter, 'delver');
   assert.deepEqual(r.villager[0], r.villager[1], 'the villager arrives on its tile');
+  assert.deepEqual(r.steps, [1, 2], 'a key press of 14 frames moves one tile, and one of 20 frames moves two');
   assert.deepEqual(r.strike, { was: 1, text: 'You strike first!', menu: true, round: 1, rewind: false, guard: false, hp: 999 }, 'a rewind repeats the first strike');
   assert.deepEqual({ ...r.ambush, hp: 0 }, { was: -1, text: 'Ambush!', menu: false, round: 1, rewind: false, guard: false, hp: 0 }, 'a rewind repeats the ambush');
   assert.deepEqual(r.rows, ['Continue', 'Last footprint', 'After the end', 'New journey', 'Letter', 'How to play', 'Options']); assert.deepEqual(r.rows2, r.rows);

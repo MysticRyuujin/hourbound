@@ -103,7 +103,7 @@ function strike(b, ev, u, t, p = 1, x = {}) {
     const crit = Math.random() * 100 < a.crit + (hr == 3 ? 12 : 0), def = d.def * (t.st.ward ? 1.5 : 1);
     let dmg = a.atk * a.atk / (a.atk + def) * p * vary() * elemMult(b, t, a.el);
     if (a.hits > 1) dmg *= .6;
-    if (crit) dmg *= 1.9; if (hr == 1) dmg *= 1.25; if (t.guard) dmg *= .5; if (t.cover) dmg *= .6; if (!a.bow && (covered(b, t) || covered(b, u))) dmg *= .5; if (u.st.slow) dmg *= .5;
+    if (crit) dmg *= 1.9; if (hr == 1) dmg *= 1.25; if (t.guard) dmg *= x.tell ? .3 : .5; if (t.cover) dmg *= .6; if (!a.bow && (covered(b, t) || covered(b, u))) dmg *= .5; if (u.st.slow) dmg *= .5;
     hurt(b, ev, t, dmg, { crit, a: 'hit', aff: affinity(t, a.el) });
     const st = x.st || a.wst; if (st && alive(t)) inflict(b, ev, t, st, x.sc || .25);
   }
@@ -177,7 +177,7 @@ function foeAct(b, ev, u) {
   if (!act) { ev.push({ e: 'act', u, m: '' }); return blow(b, ev, u); }
   ev.push({ e: 'act', u, m: act.n });
   if (act.k == 'phys') blow(b, ev, u, act.p, act);
-  else if (act.k == 'physall') targets.forEach(t => strike(b, ev, u, t, act.p));
+  else if (act.k == 'physall') targets.forEach(t => strike(b, ev, u, t, act.p, act));
   else if (act.k == 'mheal') { const t = live(b.foes).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0]; ev.push({ e: 'fx', a: 'heal', ts: [t], u }); heal(ev, t, u.mag * act.p); }
   else if (act.k == 'mbuff') { u.st.haste = 3; ev.push({ e: 'fx', a: 'buff', ts: [u], u }, { e: 'st', t: u, st: 'haste' }); }
   else applyEffect(b, ev, u, act, act.t == 'A' ? targets : [pick(targets)], 1);

@@ -12,6 +12,10 @@ for (const [id, f] of allMapKeys()) {
   const adj = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => seen.has(I(x + a, y + b))), miss = [];
   m.chests.forEach(c => adj(c.x, c.y) || miss.push(`chest ${c.x},${c.y}`)); m.npcs.forEach(n => adj(n.x, n.y) || seen.has(I(n.x, n.y)) || miss.push(`npc ${n.s}@${n.x},${n.y}`)); if (m.boss && !adj(m.boss[0], m.boss[1])) miss.push('boss'); if (m.altar && !adj(...m.altar)) miss.push('altar'); if ((id == 'void' || m.boss) && !m.altar) miss.push('no altar');
   for (const k in m.ev) if (!m.ev[k].lock && !seen.has(I(...k.split(',').map(Number)))) miss.push('exit ' + k);
+  // A shop building has no hole, and an object in a dungeon closes no way: the walk round it stays short.
+  for (const k in m.ev) if (m.ev[k].shop) { const [x, y] = k.split(',').map(Number); for (let j = 0; j < 15; j++) if (m.over[I(x - 2 + j % 5, y - (j / 5 | 0))] < 0) { miss.push('hole in the ' + m.ev[k].shop + ' shop'); break; } }
+  if (m.dun) { const open = i => ok(i) && !ev(i); for (const i of [...m.chests.map(c => I(c.x, c.y)), ...m.altar ? [I(...m.altar)] : [], ...[...m.solid.keys()].filter(i => m.solid[i] && (m.over[i] > 0 && m.base[i] < 3 || m.base[i] == 6))]) { const nb = [i + 1, i - 1, i + W, i - W].filter(open);
+    if (!nb.every(a => { const d = new Map([[a, 0]]), q = [a]; for (const c of q) if (d.get(c) < 16) for (const n of [c + 1, c - 1, c + W, c - W]) if (n != i && open(n) && !d.has(n)) { d.set(n, d.get(c) + 1); q.push(n); } return nb.every(n => d.has(n)); })) miss.push(`the object at ${i % W},${Math.floor(i / W)} closes a way`); } }
   // With the great hand, a state is a place and a hand position. From every state that the party can reach, both stairs and every chest must stay in reach.
   if (m.gates) {
     const gate = i => m.gates[i % W + ',' + Math.floor(i / W)], lever = i => m.levers.filter(([x, y]) => Math.abs(x - i % W) + Math.abs(y - Math.floor(i / W)) == 1), E = I(m.end[0], m.end[1]);

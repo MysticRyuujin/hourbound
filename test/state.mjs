@@ -6,7 +6,7 @@ async function page(disk) {
   const ask = async () => { if (!box.hidden) { box.querySelectorAll('button')[1].click(); await step(2); } await tap('a'); };
   const title = async () => { if (!await seen(() => screen().includes('New journey'))) throw Error('no title: ' + screen()); return screen().split(' | ').filter(s => s != '=>').slice(1, -1); };
   const pick = async name => { const rows = await title(), old = F(); await tap('down', rows.indexOf(name)); await tap('a'); if (!await seen(() => F() != old && !F().debug.busy)) throw Error('did not load ' + name); return { map: G().map, gold: G().gold, ended: !!G().flags.ended }; };
-  const save = async () => { await tap('menu'); await tap('down', 7); await tap('a'); const t = []; while (box.hidden && !/Show the ratspeak/.test(screen())) { t.push(screen()); await tap('a'); } await idle('b'); return /Saved\./.test(t.join()) ? 'saved' : /blocks saves/.test(t.join()) ? 'blocked' : t.join(); };
+  const save = async () => { await tap('menu'); await tap('down', 7); await tap('a'); const t = []; while (box.hidden && !/=>/.test(screen())) { t.push(screen()); await tap('a'); } await idle('b'); return /Saved\./.test(t.join()) ? 'saved' : /blocks saves/.test(t.join()) ? 'blocked' : t.join(); };
   const slot = k => { try { const s = localStorage.getItem('hourbound.' + k); return s && D.decode(s); } catch { } };
   await begin(); G().gold = 500;
 
@@ -15,7 +15,7 @@ async function page(disk) {
   r.save1 = await save();
   if (disk) { const set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw Error('full'); }; G().gold = 777; r.save2 = await save(); F().quit(); r.afterFail = await pick('Continue'); Storage.prototype.setItem = set; G().gold = 440; await save(); }
 
-  await tap('menu'); await tap('down', 7); await until(() => /Show the ratspeak/.test(screen())); if (disk) await tap('up'); await tap('a'); if (!await seen(() => !box.hidden)) throw Error('no letter: ' + screen());
+  await tap('menu'); await tap('down', 6); await tap('a'); await tap('down', 2); await tap('a'); if (!await seen(() => !box.hidden)) throw Error('no letter: ' + screen());
   const clip = v => Object.defineProperty(navigator, 'clipboard', { value: v, configurable: true }), exec = document.execCommand; r.copy = [];
   for (const [e, c] of [[() => true], [() => false, { writeText: async () => { } }], [() => false, { writeText: async () => { throw Error('denied'); } }], [() => false], [() => { throw Error('none'); }]]) { document.execCommand = e; clip(c); box.querySelector('i').textContent = ''; box.querySelector('button').click(); await new Promise(q => setTimeout(q, 30)); r.copy.push(box.querySelector('i').textContent); }
   document.execCommand = exec; r.letter = D.decode(box.querySelector('textarea').value).map; box.querySelectorAll('button')[1].click(); await step(2); await idle('b');
@@ -28,7 +28,7 @@ async function page(disk) {
     window.__ai = x => { b = x; was = x.back; Math.random = rnd; window.__ai = null; x.foes.forEach(u => u.hp = u.mhp = 9999); return x.party.map(() => ({ k: 'guard' })); };
     Math.random = () => back < 0 ? .99 : .01; window.__noenc = 0; for (let i = 0; i < 300 && !b && !F().debug.busy; i++) { await walk(d); d = d == 'down' ? 'up' : 'down'; } window.__noenc = 1; Math.random = rnd;
     if (!await seen(() => b && b.round == 1 && /Rewind/.test(screen()))) throw Error('no second round: ' + screen());
-    for (let i = 0; i < 8 && !/=> \| Rewind/.test(screen()); i++) await tap('down'); await tap('a'); const again = await seen(() => /You strike first!|Ambush!/.test(screen()), 400), text = again && screen().match(/You strike first!|Ambush!/)[0];
+    for (let i = 0; i < 8 && !/=> \| Rewind/.test(screen()); i++) await tap('down'); await tap('a'); await tap('up'); await tap('a'); const again = await seen(() => /You strike first!|Ambush!/.test(screen()), 400), text = again && screen().match(/You strike first!|Ambush!/)[0];
     for (let i = 0; i < 4000 && b.round == 0; i++) { const s = screen(); if (/Fight/.test(s)) menu = true; if (/=>/.test(s)) await tap('a'); else await step(1); }
     const res = { was, text, menu, round: b.round, rewind: b.rewind, guard: b.party.some(u => u.guard), hp: Math.min(...b.party.map(c => c.hp)) };
     b.foes.forEach(u => u.hp = 1); await idle(); G().party.forEach(c => c.hp = Math.min(c.hp, D.maxHp(c))); return res;

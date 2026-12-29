@@ -42,6 +42,10 @@ const { MON } = await import('../src/data.js');
 // A boss announces its heavy move at the end of one round and uses it first in the next. A rewind keeps the promise.
 { const b = newBattle(party(), ['mourne2'], { boss: 1, rewind: true }), u = b.foes[0], round = () => { b.party.forEach(c => c.hp = 9999); u.hp = u.mhp; return [...playRound(b, [])].flat(); }, uses = ev => ev.filter(e => e.e == 'act' && e.m == 'Last Light').length; b.inv = {};
   assert.equal(uses(round()), 0); const said = round(); assert.ok(said.some(e => e.e == 'charge' && /readies Last Light/.test(e.m)) && u.tell); assert.equal(uses(round()), 1); assert.ok(!u.tell); assert.ok(doRewind(b) && u.tell); assert.equal(uses(round()), 1); assert.equal(uses(round()), 0); }
+// Guard blocks most of an announced weapon blow, as it does for an announced spell.
+{ const total = guard => { let s = 0; for (let i = 0; i < 60; i++) { const b = newBattle(party(), ['corvane'], { boss: 1 }), u = b.foes[0]; b.inv = {}; b.round = 2; u.tell = 1; b.party.forEach(c => c.hp = 9999); for (const ev of playRound(b, b.party.map(() => guard && { k: 'guard' }))) for (const e of ev) if (e.e == 'dmg' && !e.t.foe) s += e.v; } return s; }; const q = total(1) / total(0); assert.ok(q > .2 && q < .4, 'guard ' + q); }
+// The floor map survives a save.
+{ const g = G(); g.seen['mire:1'] = [, 1, , 1]; g.seen['void:4'] = Array(100).fill(1); const d = decode(encode(g)); assert.deepEqual(Object.keys(d.seen), ['mire:1', 'void:4']); assert.deepEqual(Object.keys(d.seen['mire:1']), ['1', '3']); assert.equal(encode(d), encode(g)); }
 // The bestiary survives a save, also when every foe is in it.
 { const g = G(); for (const id in MON) g.dex[id] = [127, 1]; const s = encode(g); assert.deepEqual(decode(s).dex, g.dex); assert.ok(s.length < 1000, 'letter ' + s.length); }
 // A description has one line of 296 pixels. A shop adds the count to it.

@@ -2,7 +2,7 @@
 import { g, IMG, VW, VH, tile, cell, text, tw, win, mk, recolor, cached, fill, GOLD, WHITE, whiten, wrapText, monImg } from './gfx.js';
 import { push, pop, frame, wait, hit, held, anyDir, takeTap, say, yesNo, toast, tick, shake, fadeTo, flush, opt, choose } from './ui.js';
 import { makeWorld, W, T, SITES, GATE, CANAL, idx, wrap, walkable, landable, backdropFor, isForest, zoneFor, noise } from './world.js';
-import { getMap, DUNGEONS } from './maps.js';
+import { getMap, DUNGEONS, LAMP } from './maps.js';
 import { ZONES, ITEMS, CLASSES } from './data.js';
 import { battle, HCOL } from './battle.js';
 import { mainMenu, shop, portrait, journal, codeBox } from './menu.js';
@@ -80,7 +80,7 @@ export async function playField(G) {
       map.chests.forEach((c, i) => tile(IMG.objects, G.chests.has(ck(i)) ? 1 : 0, sx(c.x), sy(c.y)));
       if (map.altar) { tile(IMG.objects, 4 + Math.floor(tick / 30) % 2, sx(map.altar[0]), sy(map.altar[1])); }
       const list = npcs.map(n => ({ y: n.y * 16 + n.py, d: () => n.mon ? g.drawImage(monImg('gerald'), sx(n.x), sy(n.y) + Math.floor(tick / 24) % 2, 16, 15 - Math.floor(tick / 24) % 2) : charFrame(IMG.chars, n.s < IMG.chars.height / 16 ? n.s : n.s == 31 ? 26 : 20, n.dir, n.mvg ? Math.floor(tick / 8) % 2 ? 1 : 0 : 0, sx(n.x) + n.px, sy(n.y) + n.py - 3) }));
-      if (bossHere()) { const [bx, by, id] = map.boss; list.push({ y: by * 16, d: () => { if (id == 'corvane') { charFrame(IMG.chars, 26, 'down', 0, sx(bx), sy(by) - 3); charFrame(IMG.chars, 14, 'down', 0, sx(bx) + 16, sy(by) - 6); } else if (id == 'odile') G.flags.refused ? tile(IMG.objects, 6 + Math.floor(tick / 24) % 2, sx(bx), sy(by) - 3) : charFrame(IMG.chars, 14, 'down', 0, sx(bx), sy(by) - 3 + Math.round(Math.sin(tick / 20) * 2)); else tile(IMG.objects, 10, sx(bx), sy(by) - 3 + Math.floor(tick / 24) % 2); } }); }
+      if (bossHere()) { const [bx, by, id] = map.boss; list.push({ y: by * 16, d: () => { if (id == 'corvane') { charFrame(IMG.chars, 26, 'down', 0, sx(bx), sy(by) - 3); charFrame(IMG.chars, 14, 'down', 0, sx(bx) + 16, sy(by) - 6); } else if (id == 'odile') G.flags.refused || G.flags.odile ? tile(IMG.objects, 6 + Math.floor(tick / 24) % 2, sx(bx), sy(by) - 3) : charFrame(IMG.chars, 14, 'down', 0, sx(bx), sy(by) - 3 + Math.round(Math.sin(tick / 20) * 2)); else tile(IMG.objects, 10, sx(bx), sy(by) - 3 + Math.floor(tick / 24) % 2); } }); }
       if (map.id == 'void' && map.floor < 4 && !G.flags['echo' + map.floor]) { const [ex, ey] = map.end; list.push({ y: ey * 16, d: () => tile(IMG.objects, 10, sx(ex), sy(ey) - 3 + Math.floor(tick / 24) % 2) }); }
       const alv = G.party.filter(alive); for (let k = 3; k >= 1; k--) { const t = trail[k - 1], c = (alv.length ? alv : G.party)[k]; if (!t || !c) continue; const x = t.x + (t.tx - t.x) * p, y = t.y + (t.ty - t.y) * p; if (Math.hypot(x - G.x - ox / 16, y - G.y - oy / 16) < .3 && !mv) continue; list.push({ y: y * 16 - k * .01, d: () => charFrame(IMG.chars, c.cls, t.dir, mv ? step : 0, sx(x), sy(y) - 3) }); }
       list.push({ y: G.y * 16 + oy, d: () => charFrame(IMG.chars, lead.cls, G.dir, step, PX, PY - 3) }); list.sort((a, b) => a.y - b.y).forEach(o => o.d());
@@ -93,7 +93,7 @@ export async function playField(G) {
     if (banner > 0) { const w = tw(bannerT) + 28, y = Math.min(6, 6 - (banner > 110 ? (banner - 110) * 3 : banner < 10 ? (10 - banner) * 3 : 0)); win((VW - w) / 2, y, w, 20); text(bannerT, VW / 2, y + 6, WHITE, .5); }
   }
   // The great clock is drawn in points, so that it stays as sharp as the tiles.
-  const LAMP = ['#ffb347', '#5ce1ff', '#ff6ad5', '#8dff6a'], pt = (x, y, c, s = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), s, s); };
+  const pt = (x, y, c, s = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), s, s); };
   const ray = (X, Y, a, r0, r1, c, s) => { for (let r = r0; r <= r1; r++) pt(X + Math.sin(a) * r, Y - Math.cos(a) * r, c, s); };
   function greatClock(X, Y, R, hands) {
     for (let a = 0; a < 6.3; a += .7 / R) { pt(X + Math.sin(a) * R, Y - Math.cos(a) * R + 1, '#2a2140'); pt(X + Math.sin(a) * R, Y - Math.cos(a) * R, '#d9b45a'); }
@@ -105,14 +105,17 @@ export async function playField(G) {
   let lift = 0; const near = (v, r) => { const d = wrap(v - r + W / 2) - W / 2; return r + d; };
   const ck = i => `${G.map}:${G.floor}:${i}`; const bossHere = () => map?.boss && !(map.boss[2] == 'odile' ? G.flags.ended : G.flags[map.boss[2]]);
   const showBanner = s => { bannerT = s; banner = 120; };
-  F.refresh = () => { npcs = isW() ? [] : map.npcs.filter(n => cond(G, n.if)); }; F.place = () => isW() ? 'Aevum' : map.name;
+  F.refresh = () => { npcs = isW() ? [] : map.npcs.filter(n => cond(G, n.if)); }; F.place = () => isW() ? 'Aevum' : map.name; F.floor = () => map?.dark ? map : null;
+  const here = () => F.place() + (map?.multi ? ', floor ' + (G.floor + 1) : '');
+  // The floor map: the party remembers the ground near its path, in blocks of 4 by 4 tiles.
+  const see = () => { if (!map?.dark) return; const s = G.seen[G.map + ':' + G.floor] ||= []; for (let i = 0; i < 100; i++) if (Math.hypot(i % 10 * 4 + 1.5 - G.x, (i / 10 | 0) * 4 + 1.5 - G.y) < 6) s[i] = 1; };
   F.canSave = () => isW() ? G.mode != 'air' : map.town; F.canCamp = () => isW() && G.mode == 'walk' && world[idx(G.x, G.y)] != T.river; F.canExit = () => !!map?.dun;
   function music() { Audio.music(!isW() ? map.id == 'castle' && G.flags.betrayed && !G.flags.ended ? 'odile' : map.music : G.mode == 'ship' ? 'ship' : G.mode == 'air' ? 'airship' : G.hours.length && (!G.flags.betrayed || G.flags.refused) ? 'overworld2' : 'overworld', 2); }
   function place(id, floor, at) {
     G.map = id; G.floor = floor || 0; p = 0; mv = null; hand = handA = 0; cachedTiles.clear(); if (id != 'world') { map = getMap(id, floor); const [x, y, d] = at || map.start; G.x = x; G.y = y; G.dir = d || 'down'; } else { map = null; if (at) [G.x, G.y] = at, G.dir = at[2] || 'down'; }
-    trail = [1, 2, 3].map(() => ({ x: G.x, y: G.y, tx: G.x, ty: G.y, dir: G.dir })); F.refresh(); danger = 0; limit = 18 + rnd(24);
+    trail = [1, 2, 3].map(() => ({ x: G.x, y: G.y, tx: G.x, ty: G.y, dir: G.dir })); F.refresh(); danger = 0; limit = 18 + rnd(24); see();
   }
-  F.warp = async (id, floor, at) => { place(id, floor, at); music(); showBanner(F.place()); };
+  F.warp = async (id, floor, at) => { place(id, floor, at); music(); showBanner(here()); };
   const siteFor = id => SITES[id == 'void' ? 'observatory' : id];
   F.warpOut = () => { const s = siteFor(G.map); G.mode = G.map == 'sunken' ? 'ship' : 'walk'; place('world', 0, [s.x, G.map == 'sunken' ? s.y + 2 : s.y + 2, 'down']); if (G.mode == 'ship') G.ship = { x: G.x, y: G.y }; music(); };
   F.leave = async () => { Audio.sfx('step_stairs'); await fadeTo(1, 12); F.warpOut(); await fadeTo(0, 12); F.autosave(); };
@@ -126,7 +129,7 @@ export async function playField(G) {
     const bg = o.bg || (isW() ? backdropFor(world[idx(G.x, G.y)]) : map.backdrop || 'plains'); const r = await battle(G, ids, { ...o, bg });
     if (r == 'lose') { await gameOver(); return 'lose'; } music(); await fadeTo(0, 14); flush(); return r;
   };
-  async function gameOver() { defeats++; await fadeTo(1, 1); const l = push({ full: 1, draw() { fill('#05050f'); text('The clock runs down.', VW / 2, 90, GOLD, .5); } }); await fadeTo(0, 30); await wait(60); const k = await choose(['Turn back the clock', 'Return to the title'], { x: 90, y: 120, cancel: false, desc: 'Back to your last footprint. Experience stays.' }); await fadeTo(1, 20); pop(l); if (k == 0 && lastGood) { const N = decode(lastGood), was = G.party; for (const q in G) delete G[q]; Object.assign(G, N); for (const c of G.party) { const o = was.find(o => o.name == c.name && base(o) == base(c)); if (o && o.xp > c.xp) { c.xp = o.xp; c.lv = o.lv; } } F.heal(); place(G.map, G.floor, [G.x, G.y, 'down']); G.mode = isW() && G.ship && G.ship.x == G.x && G.ship.y == G.y ? 'ship' : 'walk'; music(); F.autosave(); await fadeTo(0, 20); dead = true; } else quit = true; }
+  async function gameOver() { defeats++; await fadeTo(1, 1); const l = push({ full: 1, draw() { fill('#05050f'); text('The clock runs down.', VW / 2, 90, GOLD, .5); } }); await fadeTo(0, 30); await wait(60); const k = await choose(['Turn back the clock', 'Return to the title'], { x: 90, y: 120, cancel: false, desc: 'Back to your last footprint. Experience stays.' }); await fadeTo(1, 20); pop(l); if (k == 0 && lastGood) { const N = decode(lastGood), was = G.party, seen = G.seen; for (const q in G) delete G[q]; Object.assign(G, N, { seen }); for (const c of G.party) { const o = was.find(o => o.name == c.name && base(o) == base(c)); if (o && o.xp > c.xp) { c.xp = o.xp; c.lv = o.lv; } } F.heal(); place(G.map, G.floor, [G.x, G.y, 'down']); G.mode = isW() && G.ship && G.ship.x == G.x && G.ship.y == G.y ? 'ship' : 'walk'; music(); F.autosave(); await fadeTo(0, 20); dead = true; } else quit = true; }
   let quit = false, dead = false, defeats = 0;
   F.promote = async () => { await fadeTo(1, 30, '#fff'); G.party.forEach(c => { if (c.cls < 6) c.cls += 6; }); F.heal(); Audio.jingle('levelup'); await fadeTo(0, 40, '#fff'); for (const c of G.party) await toast(`${c.name} is now ${/^[AEIOU]/.test(CLASSES[c.cls].n) ? 'an' : 'a'} ${CLASSES[c.cls].n}!`, 20); };
   // A story picture behind the text. No name takes it away.
@@ -165,7 +168,7 @@ export async function playField(G) {
     Audio.sfx('step_stairs'); await fadeTo(1, 12); if (G.mode == 'ship') G.ship = { x: wrap(G.x), y: wrap(G.y) }; await F.warp(k, top ? 4 : 0); await fadeTo(0, 12); F.autosave();
   }
   async function arrive() {
-    G.steps++; if (isW()) {
+    G.steps++; see(); if (isW()) {
       G.x = wrap(G.x); G.y = wrap(G.y); const i = idx(G.x, G.y), t = world[i];
       if (G.mode == 'air') return; if (G.mode == 'ship') { if (siteAt[i] == 'sunken') { G.x = wrap(G.x - DIRS[G.dir][0]); G.y = wrap(G.y - DIRS[G.dir][1]); G.ship = { x: G.x, y: G.y }; return enterSite('sunken'); } if (!sea(t)) { G.mode = 'walk'; music(); } else G.ship = { x: G.x, y: G.y }; }
       else if (G.ship && G.ship.x == G.x && G.ship.y == G.y) { G.mode = 'ship'; Audio.sfx('ship_horn'); music(); return; }
@@ -207,7 +210,7 @@ export async function playField(G) {
   } });
   const run = async f => { busy = true; try { await f(); } finally { busy = false; dead = false; route = []; flush(); } };
   if (G.map == 'world') { place('world', 0, [G.x, G.y, 'down']); if (G.ship && G.ship.x == G.x && G.ship.y == G.y) G.mode = 'ship'; } else { place(G.map, G.floor, [G.x, G.y, 'down']); if (blocked(G.x, G.y)) place(G.map, G.floor); } // A floor can change between versions, so an old save can stand in a wall.
-  F.autosave(); music(); await fadeTo(0, 24); showBanner(F.place());
+  F.autosave(); music(); await fadeTo(0, 24); showBanner(here());
   if (window.__dev) window.__F = F;
   while (!quit) {
     await frame(); if (mv) {

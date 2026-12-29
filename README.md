@@ -59,6 +59,28 @@ or Edge. `BROWSER_BIN` selects another program file. They run `dist/index.html`.
 a sandboxed iframe. With `PW`, `ENGINE=webkit` or `ENGINE=firefox` selects
 another engine. `maps.mjs` and `rules.mjs` need a build first.
 
+## Blind players
+
+`test/blind` lets Claude models play the game as a person does. A player has
+three tools: `press`, `look` and `wait`. It gets the screen as text or as a
+picture, and it cannot read the source.
+
+```sh
+PW=<folder with playwright-core> node test/blind/host.mjs
+node test/blind/run.mjs sonnet_tactician
+node test/blind/watch.mjs
+node test/blind/results.mjs
+```
+
+The host serves `dist/index.html` on port 8730 and keeps one browser for each
+player. `run.mjs` needs the `claude` CLI. A player plays in sittings of 150
+actions and keeps its own notes between sittings. `players.json` lists the
+players. `try.mjs` makes one call by hand.
+
+Logs, notes and saves go to `../hourbound-players`. `PLAYERS_DIR` selects
+another folder. These files tell the whole story. One full game took 27 to 41
+sittings, and the CLI reported 30 to 65 USD for it, so start with one player.
+
 ## Licence
 
 MIT. See `LICENSE`.

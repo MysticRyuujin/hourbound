@@ -8,6 +8,7 @@ import { Audio } from './audio.js';
 import { objective, cond, DIARY, FOENOTES, LASTPAGE } from './story.js';
 import { encode, decode, saveTo, setOpt } from './save.js';
 import { SITES, W, T, idx } from './world.js';
+import { LAMP, DUNGEONS } from './maps.js';
 
 export const portrait = i => (x, y) => { g.fillStyle = '#c9a052'; g.fillRect(x - 1, y - 1, 50, 50); g.fillStyle = '#2a2d5e'; g.fillRect(x, y, 48, 48); g.drawImage(IMG.portraits, i * 48, 0, 48, 48, x, y, 48, 48); };
 const bg = () => { fill('#0b0c22'); g.globalAlpha = .12; g.strokeStyle = GOLD; const t = tick / 600; for (const [x, y, r] of [[300, 30, 90], [20, 220, 70]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + t; g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8)); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); } } g.globalAlpha = 1; };
@@ -95,6 +96,18 @@ export async function mapView(G, world) {
   // The arrows move a cursor from site to site, and a tap on a site selects it.
   flush(); for (;;) { await frame(); for (const [k, a, b] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (hit(k)) { const o = known.filter(v => (v.x - sel.x) * a + (v.y - sel.y) * b > 0).map(v => [Math.abs(v.x - sel.x) * (a ? 1 : 2) + Math.abs(v.y - sel.y) * (b ? 1 : 2), v]).sort((x, y) => x[0] - y[0])[0]; if (o) { sel = o[1]; Audio.sfx('cursor'); } } const t = takeTap(), gap = v => Math.hypot(51 + v.x * s - t[0], 7 + v.y * s - t[1]), o = t && known.reduce((a, v) => gap(v) < gap(a) ? v : a); if (o && gap(o) < 9) sel = o; else if (t || hit('a') || hit('b') || hit('menu')) break; } pop(l);
 }
+// The map of a dungeon floor shows only the ground that the party has seen. It returns true when the player asks for the world map.
+export async function floorView(G, m) {
+  const s = Math.floor(212 / m.w), ox = 118 - m.w * s / 2 | 0, oy = 116 - m.h * s / 2 | 0, seen = G.seen[G.map + ':' + G.floor] || [], on = (x, y) => seen[(y >> 2) * 10 + (x >> 2)], c = mk(m.w * s, m.h * s), X = c.getContext('2d'), open = i => m.base[i] < 3 || m.base[i] > 5, n = DUNGEONS[G.map].floors.length;
+  for (let i = 0; i < m.w * m.h; i++) { if (!on(i % m.w, i / m.w | 0) || !open(i) && ![1, -1, m.w, -m.w, m.w + 1, m.w - 1, 1 - m.w, -1 - m.w].some(o => open(i + o))) continue; X.fillStyle = !open(i) ? '#2e3160' : m.base[i] == 6 ? !m.solid[i] && { volcano: '#d8643a', marsh: '#5c8a4a', ice: '#a8dcf0' }[m.hazard] || '#24427a' : m.solid[i] ? '#4a4f7a' : '#8a90c4'; X.fillRect(i % m.w * s, (i / m.w | 0) * s, s, s); }
+  const mark = (x, y, col, r = 0) => { if (!on(x, y)) return; X.fillStyle = '#07081a'; X.fillRect(x * s - r - 1, y * s - r - 1, s + 2 * r + 2, s + 2 * r + 2); X.fillStyle = col; X.fillRect(x * s - r, y * s - r, s + 2 * r, s + 2 * r); };
+  const plus = (c, x, y, n, col) => { c.fillStyle = col; c.fillRect(x + (n >> 1) - 1, y, 2, n); c.fillRect(x, y + (n >> 1) - 1, n, 2); };
+  m.chests.forEach((c, i) => mark(c.x, c.y, G.chests.has(`${G.map}:${G.floor}:${i}`) ? '#5a5f8a' : GOLD)); for (const [x, y, k] of m.lamps || []) if (on(x, y)) plus(X, x * s, y * s, s, LAMP[k]); if (m.altar) mark(...m.altar, BLUE);
+  for (const k in m.gates) mark(...k.split(',').map(Number), HCOL[3 - m.gates[k]]); for (const [x, y] of m.levers || []) mark(x, y, '#c9a0ff'); mark(m.start[0], m.start[1], WHITE, 1); mark(m.end[0], m.end[1], GREEN, 1);
+  const key = [['You', '#ff4040'], ['Way on', GREEN], ['Way back', WHITE], ['Chest', GOLD], m.altar && ['Altar', BLUE], m.lamps && ['Lamp'], m.gates && ['Lever', '#c9a0ff'], m.gates && ['Door', HCOL[3]]].filter(Boolean);
+  const l = push({ draw() { bg(); win(4, 2, 228, 228); g.drawImage(c, ox, oy); if (tick % 30 < 20) { g.fillStyle = '#07081a'; g.fillRect(ox + G.x * s - 2, oy + G.y * s - 2, s + 4, s + 4); g.fillStyle = '#ff4040'; g.fillRect(ox + G.x * s - 1, oy + G.y * s - 1, s + 2, s + 2); } win(234, 2, 82, 228); key.forEach(([t, col], i) => { if (col) { g.fillStyle = col; g.fillRect(242, 13 + i * 14, 6, 6); } else plus(g, 242, 13 + i * 14, 6, LAMP[1]); text(t, 254, 12 + i * 14); }); text('Confirm:', 242, 200, DIM); text('world map', 242, 211, DIM); text(m.name + (n > 1 ? `, floor ${G.floor + 1} of ${n}` : ''), VW / 2, 231, WHITE, .5); } });
+  flush(); let world = false; for (;;) { await frame(); if (hit('a')) { world = true; break; } if (takeTap() || hit('b') || hit('menu')) break; } pop(l); return world;
+}
 export function codeBox(title, help, value) {
   return new Promise(res => {
     const d = document.getElementById('box'); d.hidden = false; d.querySelector('b').textContent = title; d.querySelector('p').textContent = help; const t = d.querySelector('textarea'), [a, c] = d.querySelectorAll('button'), er = d.querySelector('i'); t.value = value || ''; t.readOnly = value != null; er.textContent = ''; a.textContent = value != null ? 'Copy' : 'Read it'; c.textContent = value != null ? 'Done' : 'Cancel'; setTimeout(() => { t.focus(); if (value != null) t.select(); }, 30);
@@ -107,8 +120,9 @@ export function codeBox(title, help, value) {
 export async function journal(G, F) {
   const ok = saveTo('save', G); Audio.sfx('save');
   await say(ok ? 'Saved.' : 'This browser blocks saves. Copy the letter instead.', {});
-  if (await yesNo('Show the ratspeak letter? You can enter it at the title.', ok)) await codeBox('A letter in ratspeak', 'Copy this. Choose "Letter" at the title to load it.', encode(G));
+  if (!ok) await letter(G);
 }
+const letter = G => codeBox('A letter in ratspeak', 'Copy this. Choose "Letter" at the title to load it.', encode(G));
 export async function options() {
   let sel = 0; for (;;) { const bar = v => '|'.repeat(v) + (v ? '' : 'off'); const k = await choose([{ t: 'Music', r: bar(opt.music) }, { t: 'Sound', r: bar(opt.sfx) }, { t: 'Battle speed', r: ['Slow', 'Normal', 'Fast'][opt.speed - 1] }, { t: 'Text speed', r: ['Slow', 'Normal', 'Instant'][opt.text] }, { t: 'Flashes', r: opt.calm ? 'Reduced' : 'Normal', d: 'Reduced: no flashes and no screen shake.' }], { x: 60, y: 70, w: 200, title: 'Options', sel, desc: 'Confirm changes the marked line.' }); if (k < 0) break; sel = k; if (k == 0) opt.music = (opt.music + 1) % 11; if (k == 1) opt.sfx = (opt.sfx + 1) % 11; if (k == 2) opt.speed = opt.speed % 3 + 1; if (k == 3) opt.text = (opt.text + 1) % 3; if (k == 4) opt.calm ^= 1; applyOpt(); }
   setOpt(opt);
@@ -116,7 +130,7 @@ export async function options() {
 export const applyOpt = () => Audio.setVolume(opt.music / 10, opt.sfx / 10);
 async function diary(G, F) {
   const L = push({ full: 1, draw: bg });
-  try { for (let k = 0; (k = await choose(['Story', 'Bestiary'], { x: 105, y: 90, w: 110, title: 'Journal', sel: k })) >= 0;) await (k ? bestiary(G) : storyLog(G, F)); } finally { pop(L); }
+  try { for (let k = 0; (k = await choose(['Story', 'Bestiary', { t: 'Letter', off: !F.canSave(), d: 'This journey as a letter. Paste it at the title.' }], { x: 105, y: 90, w: 110, title: 'Journal', sel: k })) >= 0;) await (k > 1 ? letter(G) : k ? bestiary(G) : storyLog(G, F)); } finally { pop(L); }
 }
 async function storyLog(G, F) {
   // The first entry of a flag wins, so that each step appears once.
@@ -145,7 +159,7 @@ export async function mainMenu(G, F) {
       const k = await choose(rows, { x: 4, y: 4, w: 110, rowH: 13, sel }); if (k < 0) break; sel = k;
       if (k == 0) out = await itemMenu(G, F); if (k == 1) out = await magicMenu(G, F); if (k == 2) await equipMenu(G); if (k == 3) await statusMenu(G);
       if (k == 4) { const a = await pickMember(G, { title: 'Move whom?' }); if (a >= 0) { const b = await pickMember(G, { title: 'Swap ' + G.party[a].name + ' with?', sel: a }); if (b >= 0) [G.party[a], G.party[b]] = [G.party[b], G.party[a]]; } }
-      if (k == 5) await mapView(G, F.world); if (k == 6) await diary(G, F); if (k == 7) await journal(G, F); if (k == 8) await options();
+      if (k == 5) { const m = F.floor(); if (!m || await floorView(G, m)) await mapView(G, F.world); } if (k == 6) await diary(G, F); if (k == 7) await journal(G, F); if (k == 8) await options();
     }
   } finally { pop(l); } return out;
 }
@@ -168,6 +182,7 @@ export async function shop(G, F, kind, town) {
         if (spell) { const ok = c => canLearn(c, id) && !c.sp.includes(id), q = await pickMember(G, { x: 130, title: 'Who learns ' + SPELLS[id].n + '?', ok, sel: Math.max(0, G.party.findIndex(ok)), info: c => c.sp.includes(id) ? ['knows it', DIM] : canLearn(c, id) ? ['can learn', GREEN] : ['cannot', RED] }); if (q >= 0) { G.gold -= price(id); G.party[q].sp.push(id); Audio.sfx('buy'); await toast(`${G.party[q].name} learned ${SPELLS[id].n}!`); } continue; }
         let n = 1; if (ITEMS[id].s == null) { const mx = Math.min(99 - (G.inv[id] || 0), Math.floor(G.gold / price(id))); if (mx < 1) { Audio.sfx('error'); continue; } const c = [1, 5, 10].filter(q => q <= mx); if (c.length > 1) { const r = await choose(c.map(q => ({ t: 'Buy ' + q, r: q * price(id) })), { x: 60, y: 80, w: 120 }); if (r < 0) continue; n = c[r]; } }
         if ((G.inv[id] || 0) + n > 99) { Audio.sfx('error'); continue; }
+        if (ITEMS[id].s != null && !G.party.some(c => canEquip(c, id)) && !(await yesNo(`Nobody in the party can equip ${ITEMS[id].n}. Buy it anyway?`, true))) continue;
         G.gold -= price(id) * n; G.inv[id] = (G.inv[id] || 0) + n; Audio.sfx('buy');
         if (ITEMS[id].s != null) { const w = G.party.map((c, i) => [c, i]).filter(([c]) => canEquip(c, id) && c.eq[ITEMS[id].s] != id); if (w.length) { const r = await choose([...w.map(([c]) => ({ t: 'Equip ' + c.name })), { t: 'Keep in bag', c: DIM }], { x: 40, y: 70, title: ITEMS[id].n }); if (r >= 0 && r < w.length) { swap(G, w[r][0], ITEMS[id].s, id); Audio.sfx('confirm'); } } }
       } else for (;;) {

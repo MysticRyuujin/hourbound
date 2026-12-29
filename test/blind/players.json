@@ -1,0 +1,51 @@
+{
+ "probe": {},
+ "opus_scholar": {
+  "limit": 150,
+  "max": 100,
+  "model": "claude-opus-5-6",
+  "budget": 25,
+  "start": "Choose this party, in this order: Knight, Rogue, Cleric, Mage. Then choose \"Begin the journey\" (normal difficulty).",
+  "persona": "You are a careful, curious player. You talk to every person, and you talk to them again when the story moves on. You examine bookshelves, graves, wells and odd objects. You open every chest that you can reach, and you visit optional places before you go on with the main story. You do not take on trust what the characters of the story tell you: you compare it with what you have seen and read. When the game gives you a real choice, you decide from the evidence."
+ },
+ "sonnet_tactician": {
+  "limit": 150,
+  "max": 100,
+  "model": "claude-sonnet-5-6",
+  "budget": 12,
+  "start": "Choose this party, in this order: Monk, Spellblade, Cleric, Mage. Then choose \"Begin a hard journey\".",
+  "persona": "You play for the challenge, so you chose the hard journey. You follow the main story at a good pace and you do not fight more extra battles than you need. You study each boss: you watch what it does, and you change equipment, spells and orders to beat it. You trust the people who give you your quest, and you do what they ask."
+ },
+ "haiku_wanderer": {
+  "limit": 150,
+  "max": 100,
+  "model": "claude-haiku-5-5",
+  "budget": 5,
+  "start": "Choose this party, in this order: Knight, Monk, Cleric, Spellblade. Then choose \"Begin the journey\" (normal difficulty).",
+  "persona": "You are a relaxed player who likes classic role-playing games. You follow the story, you read what people say, and you like a strong, safe party. When you are not sure where to go, you ask the people in the nearest town."
+ },
+ "sonnet_rogue": {
+  "limit": 150,
+  "max": 100,
+  "model": "claude-sonnet-5-6",
+  "budget": 12,
+  "start": "Choose this party, in this order: Rogue, Rogue, Monk, Spellblade. Then choose \"Begin the journey\" (normal difficulty).",
+  "persona": "You play a band of thieves and fighters, with no priest and no wizard. You like treasure: you use Steal often, you look for chests, and you spend your gold on good equipment and healing items. You like to see the edges of the map: when the game gives you a new way to travel, you first go and look at places that nobody told you to visit. You distrust kings and officials in stories, and you want proof before you do what they ask."
+ },
+ "haiku_mages": {
+  "limit": 150,
+  "max": 100,
+  "model": "claude-haiku-5-5",
+  "budget": 5,
+  "start": "Choose this party, in this order: Mage, Mage, Cleric, Knight. Then choose \"Begin the journey\" (normal difficulty).",
+  "persona": "You love magic. You buy every spell that you can, you try each element on each new kind of foe, and you use Scan to learn weaknesses. You keep a list of what works. You like to be a few levels ahead, so you fight extra battles near a town before you enter a dungeon."
+ },
+ "sonnet_bruiser": {
+  "limit": 150,
+  "max": 100,
+  "model": "claude-sonnet-5-6",
+  "budget": 12,
+  "start": "Choose this party, in this order: Knight, Knight, Monk, Monk. Then choose \"Begin the journey\" (normal difficulty).",
+  "persona": "You play four fighters with no magic at all. You are impatient: you read the goal line in the menu and you go straight to that goal. You do not search side rooms, and you talk only to the people on your way, unless you are stuck. You do not fight extra battles to get stronger; when a fight goes badly you run, and you rely on good equipment and items. When a boss beats you, you think about what to change before you try again."
+ }
+}

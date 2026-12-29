@@ -109,6 +109,11 @@ export function zoneFor(x, y, t) {
 }
 
 // ---- Dungeons ----
+// True if an object on tile i closes no way: with i shut, each pair of open tiles next to it is at most 6 steps apart.
+export function around(open, i, w) {
+  const nb = [1, -1, w, -w].map(o => i + o).filter(open);
+  return nb.every(a => { const d = new Map([[a, 0]]), q = [a]; for (const c of q) if (d.get(c) < 6) for (const o of [1, -1, w, -w]) { const n = c + o; if (n != i && !d.has(n) && open(n)) { d.set(n, d.get(c) + 1); q.push(n); } } return nb.every(n => d.has(n)); });
+}
 // Tile codes: 0 floor, 1-2 floor variants, 3 wall top, 4 wall face, 5 wall face decorated, 6 hazard, 8 pillar, 9 decor, 10 stairs down, 11 stairs up
 export function makeFloor(seed, { size = 36, rooms = 9, style = 'rooms', hazard = 0, chests = 3, boss = false, first = false } = {}) {
   for (let att = 0; ; att++) {
@@ -142,20 +147,20 @@ export function makeFloor(seed, { size = 36, rooms = 9, style = 'rooms', hazard 
     const start = rs.reduce((a, r) => r.cy > a.cy || r.cy == a.cy && r.cx < a.cx ? r : a), d0 = bfs(start.cx, start.cy);
     const end = rs.reduce((a, r) => d0[r.cy * w + r.cx] > d0[a.cy * w + a.cx] ? r : a);
     if (d0[end.cy * w + end.cx] < size * .8) continue;
-    const used = new Set([start.cy * w + start.cx, end.cy * w + end.cx]);
+    const used = new Set([start.cy * w + start.cx, end.cy * w + end.cx]), snug = i => around(n => b[n] < 3 && !block.has(n) && !used.has(n), i, w);
     if (boss) for (let j = end.cy - 2; j <= end.cy + 2; j++) for (let i = end.cx - 2; i <= end.cx + 2; i++) put(i, j, 0);
     const near = (x, y) => Math.abs(x - start.cx) + Math.abs(y - start.cy) < 3 || Math.abs(x - end.cx) + Math.abs(y - end.cy) < 4;
     // Chests: dead-end rooms first, against the upper wall.
     const spots = [], block = new Set(), others = rs.filter(r => r != start && r != end).sort((a, c) => a.n.length - c.n.length || d0[c.cy * w + c.cx] - d0[a.cy * w + a.cx]);
-    for (let k = 0; spots.length < chests && k < 90; k++) { const r = others[k % others.length], x = ri(r.x, r.x + r.w - 1), y = k < 45 ? r.y : ri(r.y, r.y + r.h - 1), i = y * w + x; if (at(x, y) || used.has(i) || near(x, y)) continue; block.add(i); const d = bfs(start.cx, start.cy, block); if (rs.some(o => d[o.cy * w + o.cx] < 0) || spots.some(([a, c]) => d[(c + 1) * w + a] < 0) || d[i + w] < 0) { block.delete(i); continue; } used.add(i); spots.push([x, y]); }
+    for (let k = 0; spots.length < chests && k < 90; k++) { const r = others[k % others.length], x = ri(r.x, r.x + r.w - 1), y = k < 45 ? r.y : ri(r.y, r.y + r.h - 1), i = y * w + x; if (at(x, y) || used.has(i) || near(x, y)) continue; block.add(i); const d = bfs(start.cx, start.cy, block); if (rs.some(o => d[o.cy * w + o.cx] < 0) || spots.some(([a, c]) => d[(c + 1) * w + a] < 0) || d[i + w] < 0 || !snug(i)) { block.delete(i); continue; } used.add(i); spots.push([x, y]); }
     if (spots.length < chests) continue;
     // Stairs must never sit on the only way through.
     { const cut = new Set([...block, start.cy * w + start.cx, end.cy * w + end.cx]), s0 = [1, -1, w, -w].map(o => start.cy * w + start.cx + o).find(n => b[n] < 3 && !cut.has(n)); if (s0 == null) continue; const d = bfs(s0 % w, Math.floor(s0 / w), cut); if (b.some((v, n) => v < 3 && !cut.has(n) && d[n] < 0)) continue; }
-    // Pillars and decor never cut the floor.
+    // Pillars, pits and decor never cut the floor, and never close a corridor.
     const solid = new Map(), s1 = [1, -1, w, -w].map(o => start.cy * w + start.cx + o).find(n => b[n] < 3 && !block.has(n)); block.add(start.cy * w + start.cx); block.add(end.cy * w + end.cx);
     const pits = new Set(), joined = () => { const d = bfs(s1 % w, Math.floor(s1 / w), block); return !b.some((v, n) => v < 3 && !block.has(n) && d[n] < 0); };
-    if (hazard == 2) for (let i = 0; i < b.length; i++) { const x = i % w, y = Math.floor(i / w); if (b[i] || block.has(i) || i == s1 || near(x, y) || spots.some(([a, c]) => Math.abs(a - x) + Math.abs(c - y) < 2) || noise(x / 2.6, y / 2.6, seed + 5) < .6) continue; block.add(i); if (joined()) pits.add(i); else block.delete(i); }
-    for (let k = 0; k < rooms * 5; k++) { const r = rs[ri(0, rs.length - 1)], x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), i = y * w + x; if (at(x, y) || used.has(i) || block.has(i) || near(x, y) || block.has(i + w) || block.has(i - w) || spots.some(([a, c]) => Math.abs(a - x) + Math.abs(c - y) < 2)) continue; if (i == s1) continue; block.add(i); const d = bfs(s1 % w, Math.floor(s1 / w), block); let ok = true; for (let n = 0; n < b.length; n++) if (b[n] < 3 && !block.has(n) && d[n] < 0) { ok = false; break; } if (!ok) { block.delete(i); continue; } solid.set(i, k % 3 ? 8 : 9); }
+    if (hazard == 2) for (let i = 0; i < b.length; i++) { const x = i % w, y = Math.floor(i / w); if (b[i] || block.has(i) || i == s1 || near(x, y) || spots.some(([a, c]) => Math.abs(a - x) + Math.abs(c - y) < 2) || noise(x / 2.6, y / 2.6, seed + 5) < .6) continue; block.add(i); if (snug(i) && joined()) pits.add(i); else block.delete(i); }
+    for (let k = 0; k < rooms * 5; k++) { const r = rs[ri(0, rs.length - 1)], x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), i = y * w + x; if (at(x, y) || used.has(i) || block.has(i) || near(x, y) || block.has(i + w) || block.has(i - w) || spots.some(([a, c]) => Math.abs(a - x) + Math.abs(c - y) < 2)) continue; if (i == s1) continue; block.add(i); const d = bfs(s1 % w, Math.floor(s1 / w), block); let ok = snug(i); for (let n = 0; n < b.length; n++) if (b[n] < 3 && !block.has(n) && d[n] < 0) { ok = false; break; } if (!ok) { block.delete(i); continue; } solid.set(i, k % 3 ? 8 : 9); }
     for (let i = w; i < b.length; i++) if (!b[i] && !used.has(i)) { const n = noise((i % w) / 3, Math.floor(i / w) / 3, seed + 5); b[i] = pits.has(i) ? 7 : hazard == 1 && n > .76 && !near(i % w, Math.floor(i / w)) ? 6 : R() < .1 ? 1 : R() < .06 ? 2 : 0; }
     for (let y = 1; y < h - 1; y++) for (let x = 0; x < w; x++) if (at(x, y) == 3 && [0, 1, 2, 6, 7].includes(at(x, y + 1))) b[y * w + x] = R() < .13 ? 5 : 4;
     return { w, h, b, solid, start: [start.cx, start.cy], end: [end.cx, end.cy], chests: spots, rooms: rs };

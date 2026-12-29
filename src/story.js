@@ -16,6 +16,7 @@ export const NPCS = {
       ['refused', "King Aldous: You kept them? All four? ...Then it was her. All this time.|King Aldous: I gave her the keys to that Observatory myself. Stop her clock. Please."],
       ['betrayed', "King Aldous: She's taken them to the Old Observatory. I gave her the keys to that place myself.|King Aldous: Stop her. Please."],
       ['midnight', "King Aldous: All four? Good lord. Odile's in her workshop. Go on!"],
+      ['corvane&!met', "King Aldous: The east pass is open. But see Odile first. Her workshop's in the north-east corner of the castle."],
       ['corvane', "King Aldous: The east pass is open. Bring the Hours home."],
       [0, "King Aldous: Stopped watches, all four of you. So the verse was right.|King Aldous: If anyone can fix the sun it's Odile, my clockwright. But Captain Corvane has run off with her. My own captain! They're in the Old Observatory, north-east of here.|King Aldous: Get her back. Here, buy what you need. Vesper's just south-west."],
     ], { f: 'king' }),
@@ -34,9 +35,9 @@ export const NPCS = {
     n(28, 3, 'wren', 'Wren: Mama says I slept all winter. I dreamed about a big clock.', { if: 'ended', d: 'down' }),
     n(27, 4, 'odile', [['ended', "Odile: She asked me the time this morning. I had to go and look."], [0, "Odile: I can hear it from here. It's under the Observatory.|Odile: Go on. I'll be here when she wakes."]], { if: 'refused', d: 'right' }),
     n(28, 3, 'wren', "The girl isn't breathing. Her forehead is cool. Odile is holding her hand.", { if: 'refused&!ended', d: 'down' }),
-    n(3, 4, 'sage', [['journal', "Librarian: Did you read the last page?"], ['noon', "Librarian: The guards found this behind a stone in the Captain's room. It's his journal. I haven't shown the King."], [0, "Librarian: \"When the clock stands still, four shall come with watches that do not turn.\" Rats ate the rest. They say they didn't."]], { f: 'librarian' }),
+    n(3, 4, 'sage', [['ended&journal', "Librarian: I've filed the journal under History. It used to be under Rumour."], ['betrayed&journal', "Librarian: He was right, then. I should have shown the King."], ['journal', "Librarian: Did you read the last page?"], ['noon', "Librarian: The guards found this behind a stone in the Captain's room. It's his journal. I haven't shown the King."], [0, "Librarian: \"When the clock stands still, four shall come with watches that do not turn.\" Rats ate the rest. They say they didn't."]], { f: 'librarian' }),
     n(23, 16, 'woman', [['betrayed', "Maid: I never stripped the Captain's bed. I keep meaning to."], [0, "Maid: That's Captain Corvane's room. He used to sit up all hours, writing."]], mv),
-    n(6, 10, 'old', [['key', "Steward: That's my key! Well, go on, help yourselves. He never counts it."], [0, "Steward: I've lost the key to the treasury. I know I had it in Lumen, at breakfast."]]),
+    n(6, 10, 'old', [['unlocked', "Steward: You got it open? Take what you like. If the King asks, it was mice."], ['key', "Steward: That's my key! Well, go on, help yourselves. He never counts it."], [0, "Steward: I've lost the key to the treasury. I know I had it in Lumen, at breakfast."]]),
     n(26, 11, 'bard', [['ended', "Bard: Great. Now I have to rewrite the ending."], [0, "Bard: Dusk for the dying, and Noon for the strong. Dawn for the healer, and Midnight for song.|Bard: It's an old battle rhyme. Win an Hour and it turns up on the dial when you fight."]], mv),
     n(12, 21, 'guard', "Guard: No running in the castle.", {}),
     n(20, 21, 'kid', [['midnight', 'Child: I stayed up until MIDNIGHT!'], [0, "Child: It's still evening, so it's not bedtime."]], mv),
@@ -49,7 +50,7 @@ export const NPCS = {
     n(10, 14, 'kid', [['noon', 'Boy: My shadow moved!'], [0, "Boy: My shadow's stuck."]], mv),
     n(20, 21, 'granny', [['ended', 'Granny: The bread rose! Come and look!'], [0, "Granny: Dough won't rise. Hens won't lay. It's been turnips for a hundred days."]]),
     n(8, 16, 'cat', "Cat: Mrrow. (It's waiting for the sun to move.)", mv),
-    n(17, 7, 'guard', "Watchman: Off to the Observatory? Get a better weapon first. There's an altar inside if you're hurt."),
+    n(17, 7, 'guard', [['betrayed&!ended', "Watchman: The Observatory's turning. I've watched it all day. Buildings shouldn't."], ['corvane', "Watchman: The Captain hired me himself. I don't know what to think."], [0, "Watchman: Off to the Observatory? Get a better weapon first. There's an altar inside if you're hurt."]]),
   ],
   observatory: [],
   saltmere: [
@@ -65,8 +66,8 @@ export const NPCS = {
   fennick: [
     n(9, 17, 'rat', [['r_fennick', 'Hopper: Letter! Dry, too.'], [0, "Hopper: Squeak! Mind the puddle. It's nine hops across this marsh. My cousin did it in eight."]], { f: 'rat' }),
     n(14, 13, 'marsh', [['mainspring', "Reeve: Bogmaw's dead? You're sure? Oh, bless you."], [0, "Reeve: There's a beast called Bogmaw in Mire Cave, west of here. Eats anything shiny.|Reeve: It had a whole cart of brass off the delvers. We never found the driver."]], mv),
-    n(9, 10, 'marsh', "Fennick man: No noon, so nothing dries. I've been in wet socks for a hundred days.", mv),
-    n(17, 9, 'granny', "Granny: Toads and lizards can't take the cold. Bogmaw can't either, and it hates fire.", mv),
+    n(9, 10, 'marsh', "Fennick man: No noon, so nothing dries. I've been in wet socks for a hundred days.|Fennick man: The bog in Mire Cave won't swallow you. Wade through it. It only stings.", mv),
+    n(17, 9, 'granny', [['bogmaw', "Granny: Bogmaw's dead? Did you find any spoons in it? I'm missing six."], [0, "Granny: Toads and lizards can't take the cold. Bogmaw can't either, and it hates fire."]], mv),
     n(16, 14, 'kid', [['gerald', 'Child: You FOUGHT Gerald? He says he let you win.'], [0, "Child: That slime's called Gerald. Don't fight him."]], mv),
     n(23, 13, 'cat', [['gerald', 'Gerald: Blorp. (He forgives you.)'], [0, 'Gerald: Blorp.']], { f: 'gerald', mon: 'slime' }),
     n(10, 20, 'marsh', [['canal', 'Fisher: I heard the bang from here! Is it open?'], [0, "Fisher: There's open sea south of here. We fished it until the rocks came down."]], mv),
@@ -99,15 +100,18 @@ export const NPCS = {
     n(22, 18, 'rat', [['r_lumen', "Cipher: Yours. I didn't peek."], [0, "Cipher: Squeak. The sages want me to translate our letters. I can't read them either."]], { f: 'rat' }),
     n(16, 13, 'sage', [
       ['dusk&!boat&!betrayed', "Sage Ione: Is that Dusk? Can I hold it? No. Better not.|Sage Ione: Take our Reed Boat. The river south-east of here runs into Mount Cinder.|Sage Ione: And have this Winding Key. Some steward left it at breakfast. It opens clock locks."],
-      ['boat&!noon', "Sage Ione: Walk onto the river and you'll be in the boat. Mount Cinder's upstream. Use ice in there."],
+      ['ended', "Sage Ione: You came back! Sit down. Start at the beginning."],
+      ['betrayed', "Sage Ione: Every clock in Lumen is running backwards. They all point at the Observatory."],
+      ['midnight', "Sage Ione: All four? Then take them home! And come back and tell me everything."],
+      ['boat&!noon', "Sage Ione: Walk onto the river and you'll be in the boat. Mount Cinder's upstream. Use ice in there.|Sage Ione: The lava's shallow. You can walk through it, but it burns at every step."],
       ['noon&!skystone', "Sage Ione: You did it! I'd forgotten how hot it gets.|Sage Ione: You'll want an airship now. There's one in the old skyport, in the desert north-east of here. It needs a Skystone. Try Frostfang, in the far north-west."],
       ['skystone', "Sage Ione: With an airship you could reach Cloudrest, in the south-west. Or the Citadel, up in the north-east."],
       [0, "Sage Ione: You're after the Hours? You'll want Dusk first. That's out west."],
     ], { f: 'ione' }),
-    n(12, 12, 'sage', "Sage: Twelve hours on a dial. So why do the oldest books mention a thirteenth?", mv),
+    n(12, 12, 'sage', [['betrayed&!ended', "Sage: They say the Observatory's turning. So the oldest books were right. I'd rather they weren't."], [0, "Sage: Twelve hours on a dial. So why do the oldest books mention a thirteenth?"]], mv),
     n(20, 12, 'sage', [['journal', "Sage: Corvane wrote to us once. He asked if somebody could stop a clock out of love. We sent him a reading list."], [0, "Sage: The Fiends used to be Wardens. They looked after the Hours. Then they stopped answering our letters."]], mv),
     n(14, 18, 'sage', "Sage: Spells cost half when Midnight's on the dial. I'd wait for it.", mv),
-    n(19, 18, 'woman', "Woman: I've read every book in here twice. The one about ducks is good.", mv),
+    n(19, 18, 'woman', [['noon', "Woman: I read outside today, in the sun. The duck book again. It's better outside."], [0, "Woman: I've read every book in here twice. The one about ducks is good."]], mv),
   ],
   cinder: [],
   frosthollow: [
@@ -115,12 +119,13 @@ export const NPCS = {
     n(14, 14, 'snow', [['skystone', "Trapper: You killed the Warden? It might thaw, then. I haven't seen mud in ages."], [0, "Trapper: Frostfang's north-east, between the peaks. There's a stone in there that falls upwards. Something's guarding it."]], mv),
     n(10, 11, 'snow', "Woman: It doesn't thaw and it doesn't snow. My two have skated the same pond bare.", mv),
     n(17, 13, 'kid', 'Child: Use fire! Fire! FIRE!', mv),
-    n(16, 19, 'old', [['airship', "Old Pilot: I saw you go over! I cried so much my beard froze."], [0, "Old Pilot: I used to fly the Skylark. She's under the sand at the old skyport, out east. She just needs a Skystone."]]),
+    n(16, 19, 'old', [['airship', "Old Pilot: I saw you go over! I cried so much my beard froze."], ['skystone', "Old Pilot: That's a Skystone! Don't let go of the string. Take it to the skyport, out east in the desert, and stand well back."], [0, "Old Pilot: I used to fly the Skylark. She's under the sand at the old skyport, out east. She just needs a Skystone."]]),
   ],
   frostfang: [],
   cloudrest: [
     n(17, 17, 'rat', [['r_cloudrest', 'Zephyr: Airmail!'], [0, "Zephyr: Squeak! Highest hole there is. I can hear Pip from up here."]], { f: 'rat' }),
     n(15, 14, 'sage', [
+      ['dawn', "Abbess Sael: The sea went pink this morning. Morning! Keep the bell. We'll cast another."],
       ['airbell', "Abbess Sael: The temple's in the sea, straight east. Look for the spire. You'll have to go by ship."],
       [0, "Abbess Sael: Visitors! Sit down, you must be frozen.|Abbess Sael: Dawn? That's in the Sunken Temple. Take the Air Bell. It holds enough for four, if nobody talks."],
     ], { f: 'sael' }),
@@ -162,7 +167,7 @@ export const objective = G => {
     : f.dusk && f.noon && f.dawn ? 'Midnight: the Clock Tower, eastern desert.' : f.airbell && !f.dawn ? 'Dawn: the Sunken Temple, in the southern sea.'
       : f.airship && !f.airbell ? 'Fly to Cloudrest, south-western mountains.' : f.skystone && !f.airship ? 'Take the Skystone to the desert skyport.' : f.noon && !f.skystone ? 'Find the Skystone, in the far north-west.'
         : f.boat && !f.noon ? 'Noon: take the Reed Boat to Mount Cinder.' : f.dusk && !f.boat ? 'Ask the sages of Lumen, in the south-east.' : f.canal ? 'Dusk: the Long Barrow, in the far west.'
-          : f.mainspring ? 'Take the Mainspring to Foreman Grubb.' : f.grubb ? 'Find the Mainspring near Fennick.' : f.ship ? 'Ask the delvers about the blocked canal.' : f.met ? 'Find a ship in Saltmere, past the east pass.' : f.corvane ? 'Talk to Odile, in her workshop.' : f.quest ? 'Rescue Odile from the Old Observatory.' : 'Talk to King Aldous.';
+          : f.mainspring ? 'Take the Mainspring to Foreman Grubb.' : f.grubb ? 'Find the Mainspring near Fennick.' : f.ship ? 'Ask the delvers about the blocked canal.' : f.met ? 'Find a ship in Saltmere, past the east pass.' : f.corvane ? 'Talk to Odile, in the north-east of the castle.' : f.quest ? 'Rescue Odile from the Old Observatory.' : 'Talk to King Aldous.';
 };
 
 export const LASTPAGE = "You open the journal at the last page.|Corvane's Journal: \"Pendulum moved again. Asked her the time. One minute to, she said. It's ALWAYS one minute to.\"|Corvane's Journal: \"Nobody stole the Hours. She gave them away to be hidden. When she calls them back, nobody wakes up again.\"|Corvane's Journal: \"Taking her away tonight. Can't tell the King. He'd never believe it.\"";
@@ -242,14 +247,15 @@ export const EVENTS = {
   async watch(F) { if (F.G.inv[50]) return; await say('One of your watches ticks. Once, backwards.'); await F.give(50); },
   // Boss at the end of a dungeon.
   async boss(F, id) {
-    const G = F.G, d = BOSS[id], alone = id == 'odile' && G.flags.refused;
+    const G = F.G, d = BOSS[id], alone = id == 'odile' && G.flags.refused, skip = alone || id == 'odile' && G.flags.odile;
     if (!(await yesNoBoss(F, id))) return false;
     await this.watch(F);
-    await say(alone ? "Nobody is holding the pendulum. It swings anyway.|The four Hours pull at your bag. You hold on." : d.pre);
+    await say(alone ? "Nobody is holding the pendulum. It swings anyway.|The four Hours pull at your bag. You hold on." : skip ? "The great clock has closed around Odile. It is still striking." : d.pre);
     const fiend = !!hourNames[id];
-    if (!alone && await F.battle([id], { boss: 1, music: id == 'odile' ? 'odile' : fiend ? 'fiend' : 'boss' }) != 'win') return true;
+    if (!skip && await F.battle([id], { boss: 1, music: id == 'odile' ? 'odile' : fiend ? 'fiend' : 'boss' }) != 'win') return true;
     if (id == 'odile') {
-      if (!alone) await say(d.post); await say(BOSS.thirteenth.pre); Audio.sfx('bell'); shake.v = 14; await wait(60);
+      // A party that falls to the clock does not fight Odile again.
+      if (!skip) { await say(d.post); G.flags.odile = 1; F.autosave(); } await say(BOSS.thirteenth.pre); Audio.sfx('bell'); shake.v = 14; await wait(60);
       if (!alone) { F.halfHeal(); await toast('The party recovers.'); }
       if (await F.battle(['thirteenth'], { boss: 1, music: 'final' }) != 'win') return true;
       G.flags.ended = 1; await F.ending(); return true;
@@ -270,7 +276,7 @@ export const EVENTS = {
   // Echoes of the Fiends guard the stairs of the last dungeon.
   async echo(F, floor) { const [id, f] = ECHO[floor], k = 'echo' + floor; if (F.G.flags[k]) return true; await say(`An echo of the ${{ dusk: 'Fiend of Dusk', noon: 'Fiend of Noon', dawn: 'Fiend of Dawn', midnight: 'Fiend of Midnight' }[f]} blocks the stairs.`); if (await F.battle([id], { boss: 1, music: 'fiend' }) != 'win') return false; F.G.flags[k] = 1; return true; },
 };
-async function yesNoBoss(F, id) { return await yesNo(id != 'odile' ? 'Something is waiting here. Go on?' : F.G.flags.refused ? 'The great clock is running. Nobody stands on its face. Go on?' : 'Odile stands on the face of the great clock. Go on?'); }
+async function yesNoBoss(F, id) { return await yesNo(id != 'odile' ? 'Something is waiting here. Go on?' : F.G.flags.refused || F.G.flags.odile ? 'The great clock is running. Nobody stands on its face. Go on?' : 'Odile stands on the face of the great clock. Go on?'); }
 
 export const PROLOGUE = ["Four Hours turned the world of Aevum: Dawn, Noon, Dusk and Midnight.", "One evening the sun touched the hills and stopped.", "Night didn't come. Bread wouldn't rise. Children stopped growing.", "A hundred days later it was still that evening, and four travellers came to the gates of Vesperhold.", "Each of them had a watch. All four had stopped at the same minute."];
 export const EPILOGUE = [

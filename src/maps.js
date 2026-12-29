@@ -1,5 +1,5 @@
 // Towns, the castle and dungeons, built from short descriptions.
-import { makeFloor, SITES, mulberry } from './world.js';
+import { makeFloor, around, SITES, mulberry } from './world.js';
 import { NPCS } from './story.js';
 
 // Town sheet indexes
@@ -11,8 +11,8 @@ const blank = (w, h, fill) => ({ w, h, base: new Int8Array(w * h).fill(fill), ov
 // b: [kind, x, y, width, roof]. Kinds without a sign are homes.
 const TOWNS = {
   vesper: { w: 30, h: 26, b: [['inn', 4, 4, 5, 'red'], ['weapon', 12, 3, 5, 'blue'], ['armour', 20, 4, 5, 'blue'], ['item', 3, 12, 5, 'red'], ['white', 21, 11, 5, 'red'], ['black', 21, 17, 5, 'blue'], ['church', 4, 18, 5, 'blue']], o: [[14, 12, 'well'], [11, 9, 'lamp'], [18, 9, 'lamp'], [11, 16, 'lamp'], [18, 16, 'lamp']], music: 'town' },
-  saltmere: { w: 32, h: 26, b: [['weapon', 13, 3, 5, 'blue'], ['armour', 21, 3, 5, 'blue'], ['inn', 24, 10, 5, 'red'], ['item', 13, 10, 5, 'red'], ['white', 23, 17, 5, 'red'], ['black', 15, 17, 5, 'blue'], ['church', 12, 14, 0, 'red']], o: [[20, 9, 'barrel'], [19, 15, 'lamp'], [21, 15, 'crate'], [10, 8, 'crate'], [10, 9, 'barrel'], [10, 17, 'crate']], sea: 8, dock: [[4, 12], [4, 16]], music: 'town' },
-  fennick: { w: 28, h: 24, hue: [30, .7, .82], b: [['item', 4, 4, 5, 'red'], ['weapon', 12, 3, 5, 'red'], ['inn', 19, 5, 5, 'red'], ['armour', 4, 12, 5, 'red'], ['white', 18, 12, 5, 'red'], ['black', 11, 16, 5, 'red'], ['church', 19, 17, 0, 'red']], o: [[13, 10, 'well'], [10, 9, 'barrel']], ponds: [[24, 9, 2, 3], [2, 9, 2, 2], [6, 18, 3, 2], [19, 19, 4, 2]], music: 'town' },
+  saltmere: { w: 32, h: 26, b: [['weapon', 13, 3, 5, 'blue'], ['armour', 21, 3, 5, 'blue'], ['inn', 24, 10, 5, 'red'], ['item', 18, 10, 5, 'red'], ['white', 23, 17, 5, 'red'], ['black', 17, 17, 5, 'blue'], ['church', 12, 14, 0, 'red']], o: [[20, 9, 'barrel'], [19, 15, 'lamp'], [21, 15, 'crate'], [10, 8, 'crate'], [10, 9, 'barrel'], [10, 17, 'crate']], sea: 8, dock: [[4, 12], [4, 16]], music: 'town' },
+  fennick: { w: 28, h: 24, hue: [30, .7, .82], b: [['item', 4, 4, 5, 'red'], ['weapon', 12, 3, 5, 'red'], ['inn', 19, 5, 5, 'red'], ['armour', 4, 12, 5, 'red'], ['white', 18, 12, 5, 'red'], ['black', 15, 16, 5, 'red'], ['church', 19, 17, 0, 'red']], o: [[13, 10, 'well'], [10, 9, 'barrel']], ponds: [[24, 9, 2, 3], [2, 9, 2, 2], [6, 18, 3, 2], [19, 19, 4, 2]], music: 'town' },
   harrowgate: { w: 30, h: 24, hue: [330, .6, .85], b: [['inn', 4, 4, 5, 'blue'], ['armour', 12, 3, 5, 'blue'], ['weapon', 20, 4, 5, 'blue'], ['item', 4, 11, 5, 'red'], ['white', 21, 11, 5, 'red'], ['black', 4, 17, 5, 'blue'], ['church', 20, 17, 5, 'red']], o: [[14, 11, 'well'], [12, 18, 'grave'], [14, 18, 'grave'], [16, 18, 'grave'], [12, 15, 'grave'], [16, 15, 'grave'], [11, 9, 'lamp'], [18, 9, 'lamp']], music: 'town' },
   lumen: { w: 32, h: 24, stone: 1, b: [['weapon', 4, 4, 5, 'blue'], ['armour', 11, 3, 5, 'blue'], ['item', 18, 3, 5, 'red'], ['inn', 24, 4, 5, 'red'], ['white', 4, 12, 5, 'blue'], ['black', 24, 12, 5, 'blue'], ['church', 4, 18, 5, 'blue']], o: [[15, 11, 'well'], [12, 9, 'lamp'], [19, 9, 'lamp'], [12, 15, 'lamp'], [19, 15, 'lamp']], music: 'castle' },
   frosthollow: { w: 28, h: 24, ground: 'snow', b: [['inn', 4, 4, 5, 'blue'], ['weapon', 12, 3, 5, 'blue'], ['armour', 19, 4, 5, 'blue'], ['item', 4, 12, 5, 'blue'], ['white', 19, 11, 5, 'blue'], ['black', 19, 17, 5, 'blue'], ['church', 4, 18, 0, 'blue']], o: [[13, 11, 'well'], [10, 9, 'lamp'], [17, 9, 'lamp'], [6, 18, 'crate']], music: 'town' },
@@ -88,6 +88,7 @@ function castle() {
 const D = (site, theme, music, backdrop, floors, x) => ({ site, theme, music, backdrop, floors, ...x });
 // The dungeon light adds darkness, so dark tile sets are lifted here.
 const LIGHT = { crypt: 2.1, marsh: 2.3, orrery: 2.3, volcano: 1.7, sunken: 1.35, cave: 1.35, ice: 1.15 };
+export const LAMP = ['#ffb347', '#5ce1ff', '#ff6ad5', '#8dff6a'];
 export const DUNGEONS = {
   observatory: D('observatory', 'castle', 'dungeon', 'castle', [[3, 30, 7, 'rooms', 'obs1', [1, 5, 300]], [11, 32, 8, 'rooms', 'obs2', [105, 6, 1, 'g250']]], { boss: 'corvane' }),
   mire: D('mire', 'marsh', 'dungeon', 'marsh', [[21, 34, 8, 'cave', 'mire1', [2, 'g500', 5, 353]], [24, 36, 9, 'cave', 'mire2', [113, 4, 'g800', 6]]], { boss: 'bogmaw', hazard: 1 }),
@@ -171,16 +172,16 @@ function dungeon(id, f) {
   const d = DUNGEONS[id], [seed, size, rooms, style, zone, loot] = d.floors[f], last = f == d.floors.length - 1, art = DRAWN[id + f], fl = art ? drawn(art, size) : makeFloor(seed, { size, rooms, style, hazard: d.hazard, chests: loot.length, boss: last }), { w, h } = fl;
   const m = blank(w, h, 0);
   for (let i = 0; i < w * h; i++) { const b = fl.b[i]; m.base[i] = b == 7 ? 6 : b; m.solid[i] = b >= 3 && b != 6 ? 1 : 0; if (fl.solid.has(i)) { m.base[i] = 0; m.over[i] = fl.solid.get(i); m.solid[i] = 1; } }
-  const [sx, sy] = fl.start, [ex, ey] = fl.end, free = (x, y) => !m.solid[y * w + x] && m.base[y * w + x] != 6;
+  const [sx, sy] = fl.start, [ex, ey] = fl.end, free = (x, y) => !m.solid[y * w + x] && m.base[y * w + x] != 6, snug = (x, y) => around(n => !m.solid[n] && !m.ev[n % w + ',' + Math.floor(n / w)], y * w + x, w);
   m.base[sy * w + sx] = 11; m.ev[sx + ',' + sy] = f ? { go: [id, f - 1, 'end'] } : { leave: 1 };
   if (!last) { m.base[ey * w + ex] = 10; m.ev[ex + ',' + ey] = { go: [id, f + 1] }; }
   fl.chests.forEach(([x, y], i) => { const l = loot[i]; m.chests.push({ x, y, it: typeof l == 'string' ? 0 : l, g: typeof l == 'string' ? +l.slice(1) : 0 }); });
-  if (last && !d.town || id == 'void') for (const [a, b] of [[1, -1], [-1, -1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]]) if (free(sx + a, sy + b) && whole(m, sx + a, sy + b)) { m.altar = [sx + a, sy + b]; m.solid[(sy + b) * w + sx + a] = 1; break; }
+  if (last && !d.town || id == 'void') for (const s of [1, 0]) if (!m.altar) for (const [a, b] of [[1, -1], [-1, -1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]]) if (free(sx + a, sy + b) && whole(m, sx + a, sy + b) && (!s || snug(sx + a, sy + b))) { m.altar = [sx + a, sy + b]; m.solid[(sy + b) * w + sx + a] = 1; break; }
   if (last && d.boss) m.boss = [ex, ey, d.boss];
   // A lamp marks each room where three or more ways meet, so that the player knows the room again.
   if (fl.rooms) {
     let k = 0; const far = (x, y, [a, b], n) => Math.abs(x - a) + Math.abs(y - b) > n; for (const c of m.chests) m.solid[c.y * w + c.x] = 1;
-    for (const r of fl.rooms) if (r.n.length > 2) for (const [a, b] of [[0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = r.cx + a, y = r.cy + b; if (free(x, y) && far(x, y, fl.start, 3) && far(x, y, fl.end, 4) && m.chests.every(c => far(x, y, [c.x, c.y], 1)) && whole(m, x, y)) { m.solid[y * w + x] = 1; m.over[y * w + x] = 8; (m.lamps ||= []).push([x, y, k++ % 4]); break; } }
+    for (const r of fl.rooms) if (r.n.length > 2) for (const [a, b] of [[0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = r.cx + a, y = r.cy + b; if (free(x, y) && far(x, y, fl.start, 3) && far(x, y, fl.end, 4) && m.chests.every(c => far(x, y, [c.x, c.y], 1)) && whole(m, x, y) && snug(x, y)) { m.solid[y * w + x] = 1; m.over[y * w + x] = 8; (m.lamps ||= []).push([x, y, k++ % 4]); break; } }
     for (const c of m.chests) m.solid[c.y * w + c.x] = 0;
   }
   for (const [x, y] of [...fl.levers || [], ...fl.dial ? [fl.dial] : []]) m.solid[y * w + x] = 1;

@@ -2,7 +2,7 @@
 import { newChar, maxHp, maxMp, alive } from './core.js';
 import { ITEMS, SPELLS, MAXLV, MON } from './data.js';
 import { getMap, DUNGEONS } from './maps.js';
-const FLAGS = ['quest', 'corvane', 'met', 'ship', 'grubb', 'mainspring', 'canal', 'dusk', 'boat', 'key', 'noon', 'journal', 'skystone', 'airship', 'airbell', 'promoted', 'dawn', 'midnight', 'betrayed', 'oath', 'echo0', 'echo1', 'echo2', 'echo3', 'ended', 'unlocked', 'r_vesper', 'r_saltmere', 'r_fennick', 'r_harrowgate', 'r_lumen', 'r_frosthollow', 'r_cloudrest', 'r_delver', 'relay', 'bogmaw', 'mourne', 'solgarr', 'rimewarden', 'hourwyrm', 'thalassa', 'nyxathor', 'hard', 'gerald', 'kept', 'refused'];
+const FLAGS = ['quest', 'corvane', 'met', 'ship', 'grubb', 'mainspring', 'canal', 'dusk', 'boat', 'key', 'noon', 'journal', 'skystone', 'airship', 'airbell', 'promoted', 'dawn', 'midnight', 'betrayed', 'oath', 'echo0', 'echo1', 'echo2', 'echo3', 'ended', 'unlocked', 'r_vesper', 'r_saltmere', 'r_fennick', 'r_harrowgate', 'r_lumen', 'r_frosthollow', 'r_cloudrest', 'r_delver', 'relay', 'bogmaw', 'mourne', 'solgarr', 'rimewarden', 'hourwyrm', 'thalassa', 'nyxathor', 'hard', 'gerald', 'kept', 'refused', 'odile'];
 export const MAPIDS = ['world', 'castle', 'vesper', 'saltmere', 'fennick', 'harrowgate', 'lumen', 'frosthollow', 'cloudrest', 'observatory', 'mire', 'delver', 'barrow', 'cinder', 'frostfang', 'trial', 'sunken', 'tower', 'void'];
 const ITEMIDS = Object.keys(ITEMS).map(Number), FOEIDS = Object.keys(MON);
 const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-+*=?!$%@#&'.slice(0, 64);
@@ -11,7 +11,7 @@ class Bits { constructor(s) { this.b = []; this.i = 0; if (s) for (const c of s)
   str() { while (this.b.length % 6) this.b.push(0); let s = ''; for (let i = 0; i < this.b.length; i += 6) s += AB[parseInt(this.b.slice(i, i + 6).join(''), 2)]; return s; } }
 const crc = s => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h % 262144; };
 export function encode(G) {
-  const o = new Bits(); o.w(5, 4);
+  const o = new Bits(); o.w(6, 4);
   for (const f of FLAGS) o.w(G.flags[f] ? 1 : 0, 1);
   o.w(Math.min(G.gold, 1048575), 20); o.w(G.repel, 9); o.w(Math.min(G.time / 60 | 0, 1048575), 20); o.w(MAPIDS.indexOf(G.map), 5); o.w(G.floor, 3); o.w(G.x, 7); o.w(G.y, 7);
   for (const v of [G.ship, G.air]) { o.w(v ? 1 : 0, 1); if (v) { o.w(v.x, 7); o.w(v.y, 7); } }
@@ -20,12 +20,13 @@ export function encode(G) {
   for (const id of ITEMIDS) { const n = G.inv[id] || 0; o.w(n ? 1 : 0, 1); if (n) o.w(n, 7); }
   o.w(G.chests.size, 7); for (const k of G.chests) { const m = k.split(':'); o.w(MAPIDS.indexOf(m[0]), 5); o.w(+m[1], 3); o.w(+m[2], 3); }
   for (const id of FOEIDS) { const e = G.dex[id]; o.w(e ? 1 : 0, 1); if (e) { o.w(e[0], 7); o.w(e[1], 1); } }
+  const fl = Object.keys(G.seen); o.w(fl.length, 5); for (const k of fl) { const [m, f] = k.split(':'); o.w(MAPIDS.indexOf(m), 5); o.w(+f, 3); for (let i = 0; i < 100; i++) o.w(G.seen[k][i] ? 1 : 0, 1); }
   const s = o.str(), c = new Bits(); c.w(crc(s), 18); return c.str() + s;
 }
 export function decode(s) {
   const need = ok => { if (!ok) throw Error('range'); };
   need(s.length < 4000); s = s.replace(/[^A-Za-z0-9+*=?!$%@#&-]/g, ''); const body = s.slice(3); const c = new Bits(s.slice(0, 3)).r(18); if (c != crc(body)) throw Error('crc');
-  const i = new Bits(body); const v = i.r(4); if (v != 5) throw Error('version'); const G = freshState();
+  const i = new Bits(body); const v = i.r(4); if (v != 6) throw Error('version'); const G = freshState();
   for (const f of FLAGS) if (i.r(1)) G.flags[f] = 1;
   G.gold = i.r(20); G.repel = i.r(9); G.time = i.r(20) * 60; G.map = MAPIDS[i.r(5)]; G.floor = i.r(3); G.x = i.r(7); G.y = i.r(7);
   need(G.map && G.floor < (DUNGEONS[G.map]?.floors.length || 1)); if (G.map != 'world') { const m = getMap(G.map, G.floor); need(G.x < m.w && G.y < m.h); }
@@ -36,9 +37,10 @@ export function decode(s) {
   for (const id of ITEMIDS) if (i.r(1)) G.inv[id] = i.r(7);
   const n = i.r(7); for (let k = 0; k < n; k++) G.chests.add(MAPIDS[i.r(5)] + ':' + i.r(3) + ':' + i.r(3));
   for (const id of FOEIDS) if (i.r(1)) G.dex[id] = [i.r(7), i.r(1)];
+  for (let n = i.r(5); n--;) { const s = G.seen[MAPIDS[i.r(5)] + ':' + i.r(3)] = []; for (let q = 0; q < 100; q++) if (i.r(1)) s[q] = 1; }
   return G;
 }
-export const freshState = () => ({ party: [], inv: {}, dex: {}, gold: 0, flags: {}, chests: new Set(), hours: [], map: 'world', floor: 0, x: 53, y: 44, dir: 'down', ship: null, air: null, time: 0, steps: 0, mode: 'walk', repel: 0 });
+export const freshState = () => ({ party: [], inv: {}, dex: {}, seen: {}, gold: 0, flags: {}, chests: new Set(), hours: [], map: 'world', floor: 0, x: 53, y: 44, dir: 'down', ship: null, air: null, time: 0, steps: 0, mode: 'walk', repel: 0 });
 let mem = {};
 // A write can fail while reads still work. Memory keeps only what the disk refused, so that a newer save from another tab still loads.
 const store = { get(k) { try { return mem[k] ?? localStorage.getItem('hourbound.' + k); } catch { } }, set(k, v) { try { localStorage.setItem('hourbound.' + k, v); delete mem[k]; return true; } catch { mem[k] = v; return false; } } };

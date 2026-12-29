@@ -5,7 +5,7 @@ import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, MON, spellPrice, spellIcon, expFo
 import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive, newBattle } from './core.js';
 import { drawIcon, HCOL, els, known } from './battle.js';
 import { Audio } from './audio.js';
-import { objective, cond, DIARY, FOENOTES, LASTPAGE } from './story.js';
+import { goal, cond, DIARY, FOENOTES, LASTPAGE } from './story.js';
 import { encode, decode, saveTo, setOpt } from './save.js';
 import { SITES, W, T, idx } from './world.js';
 import { LAMP, DUNGEONS } from './maps.js';
@@ -151,7 +151,7 @@ async function bestiary(G) {
   try { while ((sel = await choose(rows, { x: 4, y: 6, w: 152, max: 15, title: `Bestiary ${Object.keys(G.dex).length}/${ids.length}`, sel, extra })) >= 0); } finally { pop(L); }
 }
 export async function mainMenu(G, F) {
-  Audio.sfx('confirm'); let sel = 0; const l = push({ full: 1, draw() { bg(); partyPanel(G, 116, 4, 200); win(4, 136, 110, 46); text('Gold', 12, 144, DIM); text(G.gold, 106, 144, GOLD, 1); text('Time', 12, 156, DIM); text(timeStr(G), 106, 156, WHITE, 1); G.hours.forEach((h, i) => { g.fillStyle = HCOL[h]; g.fillRect(14 + i * 14, 169, 9, 5); }); win(4, 184, 110, 32); text(F.place().replace(/^(Castle|The) |Citadel of /, ''), 59, 196, WHITE, .5); win(4, 217, 312, 20); const o = objective(G), w = tw(o); g.save(); g.beginPath(); g.rect(10, 218, 300, 18); g.clip(); text(o, w > 296 ? 12 - Math.max(0, Math.min(w - 292, (tick % (w + 120)) - 60)) : 12, 223, GOLD); g.restore(); } });
+  Audio.sfx('confirm'); let sel = 0; const l = push({ full: 1, draw() { bg(); partyPanel(G, 116, 4, 200); win(4, 136, 110, 46); text('Gold', 12, 144, DIM); text(G.gold, 106, 144, GOLD, 1); text('Time', 12, 156, DIM); text(timeStr(G), 106, 156, WHITE, 1); G.hours.forEach((h, i) => { g.fillStyle = HCOL[h]; g.fillRect(14 + i * 14, 169, 9, 5); }); win(4, 184, 110, 32); text(F.place().replace(/^(Castle|The) |Citadel of /, ''), 59, 196, WHITE, .5); win(4, 217, 312, 20); const o = goal(G), w = tw(o); g.save(); g.beginPath(); g.rect(10, 218, 300, 18); g.clip(); text(o, w > 296 ? 12 - Math.max(0, Math.min(w - 292, (tick % (w + 120)) - 60)) : 12, 223, GOLD); g.restore(); } });
   let out = null;
   try {
     while (!out) {

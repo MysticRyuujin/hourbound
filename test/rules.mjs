@@ -59,4 +59,6 @@ const { MON } = await import('../src/data.js');
 { const a = G(), b = G(); a.flags.ended = b.flags.ended = 1; b.gold = 7; saveTo('save', a); assert.equal(loadFrom('save'), null); saveTo('auto', b); const w = loadFrom('won'); assert.equal(w.gold, 500); w.gold = 9; saveTo('auto', w); assert.equal(loadFrom('won').gold, 9); saveTo('save', b); b.gold = 8; saveTo('auto', b); assert.equal(loadFrom('won').gold, 8); }
 // A zone gets more groups of its own foes, and none is larger than the written groups.
 { const { ZONES } = await import('../src/data.js'); assert.ok(ZONES.barrow2.length > 5 && ZONES.barrow2.every(e => e[1].length < 4)); }
+// A goal that comes by post stays off the map until the letter is read, and an unread letter stays in the save.
+{ const { goal, objective } = await import('../src/story.js'), { tw } = await import('../src/gfx.js'), a = G(); a.flags.ship = a.mail = 1; assert.notEqual(goal(a), objective(a)); assert.ok(tw(goal(a)) <= 296); assert.equal(decode(encode(a)).mail, 1); a.mail = 0; assert.equal(goal(a), objective(a)); assert.equal(decode(encode(a)).mail, 0); }
 console.log('rules ok');

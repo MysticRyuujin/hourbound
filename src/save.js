@@ -22,6 +22,7 @@ export function encode(G) {
   for (const id of FOEIDS) { const e = G.dex[id]; o.w(e ? 1 : 0, 1); if (e) { o.w(e[0], 7); o.w(e[1], 1); } }
   const fl = Object.keys(G.seen); o.w(fl.length, 5); for (const k of fl) { const [m, f] = k.split(':'); o.w(MAPIDS.indexOf(m), 5); o.w(+f, 3); for (let i = 0; i < 100; i++) o.w(G.seen[k][i] ? 1 : 0, 1); }
   for (const id of FOEIDS) if (G.dex[id]) o.w(G.dex[id][2] || 0, 6);
+  o.w(G.mail ? 1 : 0, 6);
   const s = o.str(), c = new Bits(); c.w(crc(s), 18); return c.str() + s;
 }
 export function decode(s) {
@@ -39,11 +40,12 @@ export function decode(s) {
   const n = i.r(7); for (let k = 0; k < n; k++) G.chests.add(MAPIDS[i.r(5)] + ':' + i.r(3) + ':' + i.r(3));
   for (const id of FOEIDS) if (i.r(1)) G.dex[id] = [i.r(7), i.r(1)];
   for (let n = i.r(5); n--;) { const s = G.seen[MAPIDS[i.r(5)] + ':' + i.r(3)] = []; for (let q = 0; q < 100; q++) if (i.r(1)) s[q] = 1; }
-  // Letters from before the learned weak points end here, with fewer than 6 bits of padding.
+  // Older letters end here or after the next line, with fewer than 6 bits of padding. They have no learned weak points or no unread post.
   if (i.b.length - i.i > 5) for (const id of FOEIDS) if (G.dex[id]) G.dex[id][2] = i.r(6);
+  if (i.b.length - i.i > 5) G.mail = i.r(6);
   return G;
 }
-export const freshState = () => ({ party: [], inv: {}, dex: {}, seen: {}, gold: 0, flags: {}, chests: new Set(), hours: [], map: 'world', floor: 0, x: 53, y: 44, dir: 'down', ship: null, air: null, time: 0, steps: 0, mode: 'walk', repel: 0 });
+export const freshState = () => ({ party: [], inv: {}, dex: {}, seen: {}, gold: 0, flags: {}, chests: new Set(), hours: [], map: 'world', floor: 0, x: 53, y: 44, dir: 'down', ship: null, air: null, time: 0, steps: 0, mode: 'walk', repel: 0, mail: 0 });
 let mem = {};
 // A write can fail while reads still work. Memory keeps only what the disk refused, so that a newer save from another tab still loads.
 const store = { get(k) { try { return mem[k] ?? localStorage.getItem('hourbound.' + k); } catch { } }, set(k, v) { try { localStorage.setItem('hourbound.' + k, v); delete mem[k]; return true; } catch { mem[k] = v; return false; } } };

@@ -16,6 +16,7 @@ export const NPCS = {
       ['refused', "King Aldous: You kept them? All four? ...Then it was her. All this time.|King Aldous: I gave her the keys to that Observatory myself. Stop her clock. Please."],
       ['betrayed', "King Aldous: She's taken them to the Old Observatory. I gave her the keys to that place myself.|King Aldous: Stop her. Please."],
       ['midnight', "King Aldous: All four? Good lord. Odile's in her workshop. Go on!"],
+      ['ship&!grubb&!mainspring', "King Aldous: A ship! Good. The way to the open sea is the canal, at Delver Hold, south of Saltmere. I hear it's full of rock. Ask the delvers."],
       ['corvane&!met', "King Aldous: The east pass is open. But see Odile first. Her workshop's in the north-east corner of the castle."],
       ['corvane', "King Aldous: The east pass is open. Bring the Hours home."],
       [0, "King Aldous: Stopped watches, all four of you. So the verse was right.|King Aldous: If anyone can fix the sun it's Odile, my clockwright. But Captain Corvane has run off with her. My own captain! They're in the Old Observatory, north-east of here.|King Aldous: Get her back. Here, buy what you need. Vesper's just south-west."],
@@ -43,7 +44,7 @@ export const NPCS = {
     n(20, 21, 'kid', [['midnight', 'Child: I stayed up until MIDNIGHT!'], [0, "Child: It's still evening, so it's not bedtime."]], mv),
   ],
   vesper: [
-    n(17, 16, 'rat', [['r_vesper', 'Pip: Post!'], [0, "Pip: Squeak! Watch your feet. I'm the post.|Pip: I pass a letter to the next hole, they pass it to the next. We can't read them. Only you can.|Pip: It's called ratspeak."]], { f: 'rat' }),
+    n(17, 16, 'rat', [['r_vesper', 'Pip: Post!'], [0, "Pip: Squeak! Watch your feet. I'm the post.|Pip: I pass a letter to the next hole, they pass it to the next. We can't read them. Only you can.|Pip: It's called ratspeak. If somebody writes to you, ask at any hole."]], { f: 'rat' }),
     n(14, 15, 'old', [['corvane', "Elder: The east pass is open again. That's the way to Saltmere, if you like fish."], [0, "Elder: People used to come to Vesper for the sunset. We're all sick of it now."]], mv),
     n(9, 9, 'woman', "Woman: You can save in any town, or out on the road. In a cave you'll want a clock altar.", mv),
     n(18, 13, 'man', "Man: I wanted to be a mage. My mother said there's no money in it. Have you seen their prices?", mv),
@@ -169,6 +170,16 @@ export const objective = G => {
         : f.boat && !f.noon ? 'Noon: take the Reed Boat to Mount Cinder.' : f.dusk && !f.boat ? 'Ask the sages of Lumen, in the south-east.' : f.canal ? 'Dusk: the Long Barrow, in the far west.'
           : f.mainspring ? 'Take the Mainspring to Grubb, in Delver Hold.' : f.grubb ? 'Find the Mainspring near Fennick, in the west.' : f.ship ? 'Ask about the canal in Delver Hold, to the south.' : f.met ? 'Find a ship in Saltmere, past the east pass.' : f.corvane ? 'Talk to Odile, in the north-east of the castle.' : f.quest ? 'Rescue Odile from the Old Observatory.' : 'Talk to King Aldous.';
 };
+// Goals that come by post: [state, sender, letter]. Such a goal stays off the map until a rat hands the letter over, or until the sender says it face to face.
+const POST = [
+  ['midnight&!betrayed', 'Odile', "Odile's letter: \"I felt the sky turn. That's all four.\"|Odile's letter: \"Bring them to my workshop. Don't stop on the way. Please.\""],
+  ['dusk&noon&dawn&!midnight', 'Odile', "Odile's letter: \"Three. The fever's gone, and still she sleeps.\"|Odile's letter: \"Midnight's in the Clock Tower, out in the eastern desert. Please hurry.\""],
+  ['noon&!skystone', 'Odile', "Odile's letter: \"That's two. Her forehead's cooler than it was.\"|Odile's letter: \"Dawn's under the sea, so you'll need air. Cloudrest made bells for divers, but it's up above the clouds.\"|Odile's letter: \"An old skyship lies under the sand at the desert skyport. She needs a Skystone. There's one in the ice, in the far north-west.\""],
+  ['dusk&!boat', 'Odile', "Odile's letter: \"The light changed. I watched it from the window. Thank you.\"|Odile's letter: \"Noon's in Mount Cinder, south-east. The sages in Lumen know the river. Ask them.\""],
+  ['ship&!grubb&!mainspring', 'the King', "The King's letter: \"The rats tell me you have a ship. Good! But the way to the open sea is the canal, and I hear it's full of rock.\"|The King's letter: \"The canal runs through Delver Hold, south of Saltmere. Ask the delvers.\""],
+];
+export const post = G => G.mail ? POST.find(p => cond(G, p[0])) : null;
+export const goal = G => post(G) ? 'A letter waits for you. Ask a rat in any town.' : objective(G);
 
 export const LASTPAGE = "You open the journal at the last page.|Corvane's Journal: \"Pendulum moved again. Asked her the time. One minute to, she said. It's ALWAYS one minute to.\"|Corvane's Journal: \"Nobody stole the Hours. She gave them away to be hidden. When she calls them back, nobody wakes up again.\"|Corvane's Journal: \"Taking her away tonight. Can't tell the King. He'd never believe it.\"";
 // What the party has done so far: [flag, text, picture].
@@ -189,9 +200,9 @@ export const FOENOTES = {
 
 // Story steps. F is the field API: { G, give, battle, warp, refresh, heal, autosave, promote, ending, bell }
 export const EVENTS = {
-  async king(F) { const G = F.G; if (!G.flags.quest) { G.flags.quest = 1; G.gold += 400; Audio.sfx('buy'); await toast('Received 400 gold.'); } },
+  async king(F) { const G = F.G; if (post(G)?.[1] == 'the King') G.mail = 0; if (!G.flags.quest) { G.flags.quest = 1; G.gold += 400; Audio.sfx('buy'); await toast('Received 400 gold.'); } },
   async odile(F) {
-    const G = F.G; if (G.flags.corvane) G.flags.met = 1; if (!G.flags.midnight) return;
+    const G = F.G; if (post(G)?.[1] == 'Odile') G.mail = 0; if (G.flags.corvane) G.flags.met = 1; if (!G.flags.midnight) return;
     Audio.music('odile');
     await say(G.flags.journal ? "You tell her you've read the Captain's journal.|Odile: Then you know. It makes no difference. They come when I call." : "Odile: Put them on the bench. Careful with Noon. Oh, look at them.");
     if (G.flags.journal && await yesNo('Ask her the time, as Corvane did?')) await say("Odile: One minute to.|Odile: ...It's always one minute to.");
@@ -221,7 +232,7 @@ export const EVENTS = {
   async brinejaw(F) {
     const G = F.G; if (G.flags.ship || !(await yesNo('Fight Captain Brinejaw for the ship?'))) return;
     if (await F.battle(['pirate', 'brinejaw', 'pirate'], { boss: 1, bg: 'sea', music: 'boss' }) != 'win') return;
-    G.flags.ship = 1; G.ship = F.dock(); await say("Capt. Brinejaw: Mercy! Me jaw's come unwound!|Capt. Brinejaw: Take her, then. She's moored outside town."); Audio.sfx('ship_horn'); await toast('You got the ship!');
+    G.flags.ship = G.mail = 1; G.ship = F.dock(); await say("Capt. Brinejaw: Mercy! Me jaw's come unwound!|Capt. Brinejaw: Take her, then. She's moored outside town."); Audio.sfx('ship_horn'); await toast('You got the ship!');
   },
   async grubb(F) {
     const G = F.G; if (G.flags.canal) return; if (!G.flags.mainspring) { G.flags.grubb = 1; return; }
@@ -234,7 +245,8 @@ export const EVENTS = {
   async rat(F) {
     const G = F.G, k = 'r_' + G.map, all = ['vesper', 'saltmere', 'delver', 'fennick', 'harrowgate', 'lumen', 'frosthollow', 'cloudrest'];
     if (!G.flags[k]) { G.flags[k] = 1; const c = all.filter(t => G.flags['r_' + t]).length; Audio.sfx('confirm'); await toast(`Whisker Relay: ${c} of 8 holes joined.`); }
-    else await say('The letter reads: "' + objective(G) + '"');
+    else if (!post(G)) await say('No new letter. Your notes say: "' + objective(G) + '"');
+    const p = post(G); if (p) { G.mail = 0; Audio.sfx('confirm'); await say(`A letter from ${p[1]}.|${p[2]}`); F.autosave(); }
     if (!G.flags.relay && all.every(t => G.flags['r_' + t])) { G.flags.relay = 1; await say('Eight small voices squeak in the wall, one after another.|That\'s every hole! We all chipped in. Here.'); await F.give(408); }
   },
   async gerald(F) {
@@ -266,7 +278,7 @@ export const EVENTS = {
     if (id == 'rimewarden') { G.flags.skystone = 1; await F.give(53); await F.leave(); }
     if (id == 'hourwyrm') { G.flags.promoted = 1; await F.promote(); await F.leave(); }
     if (fiend) {
-      const [fl, it, name, does] = hourNames[id]; await fadeTo(1, 40, '#fff'); await F.scene(fl); G.flags[fl] = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
+      const [fl, it, name, does] = hourNames[id]; await fadeTo(1, 40, '#fff'); await F.scene(fl); G.flags[fl] = G.mail = 1; G.hours.push(HOUR_IDX[fl]); F.warpOut(); Audio.jingle('hour'); await wait(60); await fadeTo(0, 50, '#fff');
       await F.give(it, true); await say(`The Hour of ${name} is free.|` + (G.hours.length < 2 ? `It goes with you now. Odile needs all four.|In battle, the Hours you carry take turns on the dial. For now, every round is a round of ${name}.|` : '') + `In a round of ${name}, ${does}. That holds for the foes too.`);
       if (fl == 'midnight') await say('The sky turns, for the first time in a hundred days.');
       await F.scene();

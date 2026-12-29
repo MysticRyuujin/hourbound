@@ -218,7 +218,7 @@ export async function playField(G) {
   while (!quit) {
     await frame(); if (mv) {
       const sp = isW() ? G.mode == 'air' ? .3 : G.mode == 'ship' ? .2 : held('run') || held('b') ? .19 : .125 : held('run') || held('b') ? .2 : .125; p += sp; legs += sp * 1.6;
-      if (p < 1) continue; const [a, b] = DIRS[mv]; G.x += a; G.y += b; trail.forEach(t => { t.x = t.tx; t.y = t.ty; }); const was = mv; mv = null; p = 0; await run2(arrive); if (pending && !quit) { const ids = pending; pending = null; const r = Math.random(); await run(() => F.battle(ids, { back: r < .06 ? 1 : r > .95 ? -1 : 0 })); } if (quit) break;
+      if (p < 1) continue; const [a, b] = DIRS[mv]; G.x += a; G.y += b; trail.forEach(t => { t.x = t.tx; t.y = t.ty; }); const was = mv; mv = null; p = 0; await run2(arrive); if (pending && !quit) { const ids = pending; pending = null; const r = Math.random(); await run(() => F.battle(ids, { back: r < .06 ? 1 : r > .9 ? -1 : 0 })); } if (quit) break;
     }
     for (const k in DIRS) while (hit(k)); const tp = takeTap(); if (tp) goTo(tp); if (interactSoon) { interactSoon = false; await run(interact); continue; }
     if (hit('b')) route = []; if (hit('menu')) { await run(async () => { const o = await mainMenu(G, F); if (o == 'exit') { Audio.sfx('buff'); await F.leave(); } if (o == 'tent') { await F.rest(); await toast(G.party.every(alive) ? 'You slept well.' : 'You slept. The fallen need a church bell or Phoenix Ash.'); if (await yesNo('Save?')) await journal(G, F); F.autosave(); } }); continue; }

@@ -152,7 +152,7 @@ export const MON = {};
 // id, name, sprite, level, hp, atk, def, agi multipliers, options
 const m = (id, n, s, lv, hp, a, d, g, x = {}) => MON[id] = { n, s, lv, hp, a, d, g, ab: [], w: '', r: '', ...x };
 const ab = (...l) => l.map(([c, k]) => [c, AB[k]]);
-m('slime', 'Cogslime', 'slime', 1, 1, .8, .8, .5, { w: 'f' }); m('imp', 'Imp', 'imp', 1, .8, 1, .7, 1.1); m('rat', 'Key Rat', 'rat', 2, .9, 1, .7, 1.2); m('wolf', 'Wolf', 'wolf', 3, 1, 1.1, .8, 1.3);
+m('slime', 'Cogslime', 'slime', 1, 1.4, .8, .8, .9, { w: 'f' }); m('imp', 'Imp', 'imp', 1, 1.2, 1, .7, 1.4); m('rat', 'Key Rat', 'rat', 2, 1.1, 1, .7, 1.2); m('wolf', 'Wolf', 'wolf', 3, 1, 1.1, .8, 1.3);
 m('bat', 'Bat', 'bat', 3, .7, .9, .6, 1.7, { w: 'b' }); m('skeleton', 'Skeleton', 'skeleton', 4, 1.1, 1.05, 1, .8, { w: 'hf', r: 'd', un: 1 }); m('fungus', 'Shrieker', 'fungus', 4, 1.1, .8, .9, .4, { w: 'f', ab: ab([.35, 'sleepgas']) }); m('bandit', 'Bandit', 'bandit', 5, 1, 1.1, .9, 1.2);
 m('cultist', 'Hour Cultist', 'cultist', 5, .9, .8, .7, .9, { rear: 1, ab: ab([.5, 'ember']) }); m('armor', 'Hollow Plate', 'armor', 6, 1.4, 1.1, 1.5, .6, { w: 'b', un: 1 });
 m('pirate', 'Pirate', 'pirate', 5, 1, 1, .9, 1); m('crab', 'Reef Crab', 'crab', 7, 1, 1.05, 1.7, .6, { w: 'b' }); m('piranha', 'Finjaw', 'piranha', 7, .8, 1.15, .7, 1.5, { w: 'b' }); m('shark', 'Sharkman', 'shark', 9, 1.6, 1.15, 1, 1, { w: 'b' });

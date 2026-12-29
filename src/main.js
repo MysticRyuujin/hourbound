@@ -45,7 +45,7 @@ async function create() {
   } } finally { await fadeTo(1, 12); pop(L); }
   const G = freshState(); G.party = pick.map((c, k) => newChar(c, names[k])); G.inv = { 1: 4 }; G.gold = 100; if (hard) G.flags.hard = 1; G.x = 53; G.y = 45;
   Audio.music('prologue'); const P = push({ full: 1, draw() { g.drawImage(IMG.title, 0, 0); fill('#07081a', .62); } }); await fadeTo(0, 30); let skip = false;
-  for (const s of PROLOGUE) { const ls = wrapText(s, 250); let a = 0; const l = push({ draw() { g.globalAlpha = Math.min(1, a); ls.forEach((t, k) => text(t, VW / 2, 105 + k * 14, WHITE, .5)); g.globalAlpha = 1; if (tick % 60 < 40) text('Esc: skip', 312, 228, DIM, 1); } }); flush(); for (let t = 0; t < 250 && !skip; t++) { a = t < 40 ? t / 40 : t > 220 ? (250 - t) / 30 : 1; await frame(); if (hit('b')) skip = true; if (t > 20 && t < 220 && (hit('a') || takeTap())) t = 220; } pop(l); }
+  for (const s of PROLOGUE) { const ls = wrapText(s, 250), T = 205 + s.length; let a = 0; const l = push({ draw() { g.globalAlpha = Math.min(1, a); ls.forEach((t, k) => text(t, VW / 2, 105 + k * 14, WHITE, .5)); g.globalAlpha = 1; if (tick % 60 < 40) text('Esc: skip', 312, 228, DIM, 1); } }); flush(); for (let t = 0; t < T && !skip; t++) { a = t < 40 ? t / 40 : t > T - 30 ? (T - t) / 30 : 1; await frame(); if (hit('b')) skip = true; if (t > 20 && t < T - 30 && (hit('a') || takeTap())) t = T - 30; } pop(l); }
   await fadeTo(1, 20); pop(P); G.map = 'castle'; G.x = 15; G.y = 8; return G;
 }
 (async () => {

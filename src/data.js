@@ -235,8 +235,8 @@ export const STEAL = { corvane: 4, brinejaw: 2, bogmaw: 4, mourne: 10, solgarr: 
 export const STEALS = [[10, [1, 1, 5]], [20, [1, 5, 9, 4]], [30, [2, 4, 5, 10]], [99, [2, 2, 4, 6]]];
 // Shops: item ids per town and kind. A bed costs less than a Tent, which is 90 gold. late: [flag, kind, ids] is stock that arrives after a dungeon, so that no chest repeats the shop.
 export const SHOPS = {
-  vesper: { inn: 20, weapon: [100, 101, 102, 103, 104, 105, 106, 107, 108], armour: [200, 201, 202, 300, 350, 203, 204, 205], item: [1, 15, 5, 7, 6, 12, 14], white: [0, 1, 16, 2, 3], black: [20, 21, 22, 23, 24] },
-  saltmere: { inn: 40, weapon: [104, 105, 106, 107, 108, 109, 110, 111], armour: [203, 204, 205, 301, 351, 352, 353], item: [1, 15, 5, 6, 7, 8, 9, 11, 12, 14], white: [16, 2, 3, 4, 5], black: [23, 24, 25, 26, 27] },
+  vesper: { inn: 20, weapon: [100, 101, 102, 103, 104, 105, 106, 107, 108], armour: [200, 201, 202, 300, 350, 203, 204, 205], item: [1, 4, 15, 5, 7, 6, 12, 14], white: [0, 1, 16, 2, 3], black: [20, 21, 22, 23, 24] },
+  saltmere: { inn: 40, weapon: [104, 105, 106, 107, 108, 109, 110, 111], armour: [203, 204, 205, 301, 351, 352, 353], item: [1, 4, 15, 5, 6, 7, 8, 9, 11, 12, 14], white: [16, 2, 3, 4, 5], black: [23, 24, 25, 26, 27] },
   fennick: { inn: 60, weapon: [109, 110, 111, 112, 113, 114], armour: [206, 207, 208, 301, 351, 352, 353], item: [1, 4, 15, 16, 5, 6, 7, 11, 14], white: [4, 5], black: [25, 26, 27] },
   delver: { inn: 60, weapon: [110, 112, 114, 115], armour: [206, 301, 302, 400, 401], item: [1, 2, 15, 5, 9, 11] },
   harrowgate: { inn: 70, weapon: [115, 116, 117, 118, 119], armour: [206, 207, 208, 209, 210, 211, 302, 400, 401, 402], item: [1, 2, 4, 15, 17, 18, 5, 6, 7, 9, 11, 12, 14], white: [6, 7], black: [28, 29] },

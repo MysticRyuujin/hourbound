@@ -45,12 +45,18 @@ the game is over 1 MiB or contains an external URL.
 `node test/world.mjs` and `node test/maps.mjs` check the maps.
 `node test/rules.mjs` checks battle rules and save letters.
 `node test/balance.mjs` and `node test/zones.mjs` simulate battles.
-`PW=<folder with playwright-core> test/run.sh <output folder> 0,1,3,4` plays
-the whole game with the given classes. `test/input.mjs` checks gamepad and focus
+`node test/play.mjs <output folder> 0,1,3,4` plays the whole game with the given
+classes. Add `hard` for hard mode. `test/input.mjs` checks gamepad and focus
 behaviour. `test/ui.mjs` captures the menus and
 the touch layouts. `test/feedback.mjs` and `test/scenes.mjs` check targeting,
 popups and story scenes. `test/serve.mjs` and `test/play.sh` let you play the
 game as text: see `test/PLAY.md`.
+
+The browser tests need Node 22 or later and an installed Chrome, Chromium, Brave
+or Edge. `BROWSER_BIN` selects another program file. They run `dist/index.html`.
+`SRC=1` runs the files in `src` without a build.
+`PW=<folder with playwright-core>` uses Playwright and bun, and puts the game in
+a sandboxed iframe. `maps.mjs` and `rules.mjs` need a build first.
 
 ## Licence
 

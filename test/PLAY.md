@@ -1,6 +1,6 @@
 # Play Hourbound by text
 
-Start `PW=<folder with playwright-core> node test/serve.mjs <session folder>`, and copy `test/play.sh` into that folder.
+Start `node test/serve.mjs <session folder>`, and copy `test/play.sh` into that folder.
 Run `sh play.sh <command> "<command with words>"` there. Each argument is one command. The list stops when something needs you.
 Stop the server with `touch stop`. A restart continues the journey from the last command outside battle.
 

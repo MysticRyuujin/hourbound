@@ -1,9 +1,8 @@
 // Runs player.mjs in a sandboxed browser and takes commands through files in a folder: in.txt, out.txt.
 // It keeps the journey in state.json and each battle in battles.jsonl, and continues from there after a restart.
-import { boot } from './harness.mjs'; import { execFileSync } from 'node:child_process'; import { readFileSync, writeFileSync, appendFileSync, existsSync, renameSync, unlinkSync } from 'node:fs';
+import { boot } from './harness.mjs'; import { readFileSync, writeFileSync, appendFileSync, existsSync, renameSync, unlinkSync } from 'node:fs';
 const dir = process.argv[2]; if (existsSync(dir + '/stop')) unlinkSync(dir + '/stop'); const T = await boot(); await T.page.mouse.click(480, 300);
-const src = execFileSync('bun', ['build', new URL('./player.mjs', import.meta.url).pathname, '--target=browser', '--format=iife'], { maxBuffer: 1e9 }).toString();
-await T.f.evaluate(src);
+await T.load('player.mjs');
 const keep = async () => { const k = await T.f.evaluate(() => window.__keep()); for (const b of k.done) appendFileSync(dir + '/battles.jsonl', JSON.stringify(b) + '\n'); if (k.state) { writeFileSync(dir + '/state.tmp', JSON.stringify(k.state)); renameSync(dir + '/state.tmp', dir + '/state.json'); } };
 if (existsSync(dir + '/state.json')) console.log(await T.f.evaluate(s => window.__resume(s), JSON.parse(readFileSync(dir + '/state.json', 'utf8')))); console.log('ready ' + dir);
 for (;;) {

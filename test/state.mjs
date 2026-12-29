@@ -4,7 +4,7 @@ const out = process.argv[2];
 async function page(disk) {
   const { D, step, tap, screen, until, idle, begin, face, walk, seen } = window.__T, U = window.__U, box = document.getElementById('box'), r = {}, F = () => window.__F, G = () => F().G;
   const ask = async () => { if (!box.hidden) { box.querySelectorAll('button')[1].click(); await step(2); } await tap('a'); };
-  const title = async () => { if (!await seen(() => screen().includes('New journey'))) throw Error('no title: ' + screen()); return screen().split(' | ').filter(s => s != '=>' && !s.startsWith('build ')).slice(1, -1); };
+  const title = async () => { if (!await seen(() => screen().includes('New journey'))) throw Error('no title: ' + screen()); return screen().split(' | ').filter(s => s != '=>' && !/ build \w+$/.test(s)).slice(1, -1); };
   const pick = async name => { const rows = await title(), old = F(); await tap('down', rows.indexOf(name)); await tap('a'); if (!await seen(() => F() != old && !F().debug.busy)) throw Error('did not load ' + name); return { map: G().map, gold: G().gold, ended: !!G().flags.ended }; };
   const save = async () => { await tap('menu'); await tap('down', 7); await tap('a'); const t = []; while (box.hidden && !/=>/.test(screen())) { t.push(screen()); await tap('a'); } await idle('b'); return /Saved\./.test(t.join()) ? 'saved' : /blocks saves/.test(t.join()) ? 'blocked' : t.join(); };
   const slot = k => { try { const s = localStorage.getItem('hourbound.' + k); return s && D.decode(s); } catch { } };

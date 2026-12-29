@@ -215,21 +215,18 @@ export async function playField(G) {
   if (G.map == 'world') { place('world', 0, [G.x, G.y, 'down']); if (G.ship && G.ship.x == G.x && G.ship.y == G.y) G.mode = 'ship'; } else { place(G.map, G.floor, [G.x, G.y, 'down']); if (blocked(G.x, G.y)) place(G.map, G.floor); } // A floor can change between versions, so an old save can stand in a wall.
   F.autosave(); music(); await fadeTo(0, 24); showBanner(here());
   if (window.__dev) window.__F = F;
-  // Exact steps. The first step from a standstill is slower, so that a short press moves one tile. A step that follows another is taken back
-  // when the key is released just after the step starts, unless the key was pressed anew. A direction that is tapped during a step is walked after it.
-  let roll = 0, first = 0, keyed = 0, back = 0, undo = [], tapd = null; const wasDown = {};
+  // Exact steps. The first step from a standstill gathers speed, so that a short press moves one tile. A direction that is tapped during a step is walked after it.
+  let roll = 0, first = 0, tapd = null; const wasDown = {};
   while (!quit) {
     await frame(); for (const k in DIRS) { const h = held(k); if (h && !wasDown[k]) tapd = k; wasDown[k] = h; } if (mv) {
-      const sp = (isW() ? G.mode == 'air' ? .3 : G.mode == 'ship' ? .2 : held('run') || held('b') ? .19 : .125 : held('run') || held('b') ? .2 : .125) * (first ? 2 / 3 : 1);
-      if (back || keyed && !first && p < .4 && !anyDir()) { back = 1; p -= sp; if (p > 0) continue; p = back = roll = legs = 0; mv = null; trail.forEach((t, i) => [t.tx, t.ty, t.dir] = undo[i]); continue; }
-      p += sp; legs += sp * 1.6;
+      const sp = (isW() ? G.mode == 'air' ? .3 : G.mode == 'ship' ? .2 : held('run') || held('b') ? .19 : .125 : held('run') || held('b') ? .2 : .125) * (first ? .35 + .65 * p : 1); p += sp; legs += sp * 1.6;
       if (p < 1) continue; const t0 = tick; const [a, b] = DIRS[mv]; G.x += a; G.y += b; trail.forEach(t => { t.x = t.tx; t.y = t.ty; }); const was = mv; mv = null; p = 0; await run2(arrive); if (pending && !quit) { const ids = pending; pending = null; const r = Math.random(); await run(() => F.battle(ids, { back: r < .06 ? 1 : r > .9 ? -1 : 0 })); } if (quit) break; roll = tick == t0; if (!roll) tapd = null;
     } else roll = 0;
     for (const k in DIRS) while (hit(k)); const tp = takeTap(); if (tp) goTo(tp); if (interactSoon) { interactSoon = false; await run(interact); continue; }
     if (hit('b')) route = []; if (hit('menu')) { await run(async () => { const o = await mainMenu(G, F); if (o == 'exit') { Audio.sfx('buff'); await F.leave(); } if (o == 'tent') { await F.rest(); await toast(G.party.every(alive) ? 'You slept well.' : 'You slept. The fallen need a church bell or Phoenix Ash.'); if (await yesNo('Save?')) await journal(G, F); F.autosave(); } }); continue; }
     if (hit('a')) { route = []; await run(interact); continue; }
-    const kd = anyDir() || tapd, fresh = tapd; tapd = null; let d = kd; if (d) route = []; else if (route.length) d = route.shift();
-    if (d) { G.dir = d; const [a, b] = DIRS[d], x = G.x + a, y = G.y + b; if (canGo(x, y)) { mv = d; first = !roll; keyed = !!anyDir() && !fresh; undo = trail.map(t => [t.tx, t.ty, t.dir]); let tx = G.x, ty = G.y, td = d; for (const t of trail) { const ox = t.tx, oy = t.ty, od = t.dir; t.tx = tx; t.ty = ty; if (t.x != tx || t.y != ty) t.dir = tx > t.x ? 'right' : tx < t.x ? 'left' : ty > t.y ? 'down' : 'up'; tx = ox; ty = oy; td = od; } } else { if (route.length == 0 && !kd) await run(interact); else if (isW() && !G.flags.corvane && wrap(x) == GATE.x && y == GATE.y) { await run(interact); } legs = 0; } } else legs = 0;
+    const kd = anyDir() || tapd; tapd = null; let d = kd; if (d) route = []; else if (route.length) d = route.shift();
+    if (d) { G.dir = d; const [a, b] = DIRS[d], x = G.x + a, y = G.y + b; if (canGo(x, y)) { mv = d; first = !roll; let tx = G.x, ty = G.y, td = d; for (const t of trail) { const ox = t.tx, oy = t.ty, od = t.dir; t.tx = tx; t.ty = ty; if (t.x != tx || t.y != ty) t.dir = tx > t.x ? 'right' : tx < t.x ? 'left' : ty > t.y ? 'down' : 'up'; tx = ox; ty = oy; td = od; } } else { if (route.length == 0 && !kd) await run(interact); else if (isW() && !G.flags.corvane && wrap(x) == GATE.x && y == GATE.y) { await run(interact); } legs = 0; } } else legs = 0;
   }
   async function run2(f) { let done = false; const q = f().then(() => done = true); busy = true; await Promise.race([q, frame()]); if (!done) { await q; flush(); route = []; } busy = false; dead = false; }
   Audio.music(null); await fadeTo(1, 10); pop(layer);

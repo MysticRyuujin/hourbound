@@ -188,12 +188,12 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     const mem = c.mem ||= {}, fallen = () => b.party.find(u => !alive(u));
     for (;;) {
       menuFor = i; const sk = skillOf(c), mage = CLASSES[c.cls].w || CLASSES[c.cls].b, rows = [{ t: 'Fight', k: 'fight' }];
-      if (sk) rows.push({ t: SKILLS[sk].n, k: sk, off: sk == 'focus' && !!c.st.focus, tip: SKILLS[sk].d }); if (mage) rows.push({ t: 'Magic', k: 'magic', off: !c.sp.length || !!c.st.mute });
+      if (sk) rows.push({ t: SKILLS[sk].n, k: sk, off: sk == 'focus' && !!c.st.focus || sk == 'steal' && !b.foes.some(f => alive(f) && !f.robbed), tip: SKILLS[sk].d }); if (mage) rows.push({ t: 'Magic', k: 'magic', off: !c.sp.length || !!c.st.mute });
       const ch = b.foes.find(f => f.tell && alive(f)); rows.push({ t: 'Item', k: 'item' }, { t: 'Guard', k: 'guard', c: ch && '#ff9a70', tip: ch && `${ch.n} readies ${ch.ref.tell.n}.\nGuard blocks most of it.` }, { t: 'Flee', k: 'flee', off: boss });
       if (b.rewind) rows.push({ t: 'Rewind', k: 'rewind', off: !b.snap, c: b.snap ? GOLD : undefined });
-      const n = await choose(rows, { x: 0, y: 138, w: 116, rowH: Math.floor(91 / rows.length), max: 7, wrap: false, sel: mem.c || 0, onSel: i => { msg = rows[i].tip || ''; msgT = msg ? 1e9 : 0; } }); msgT = 0; if (n < 0) return null;
-      const r = rows[n].k; mem.c = ['flee', 'rewind', 'steal', 'focus'].includes(r) ? 0 : n;
-      if (r == 'fight' || r == 'steal') { const t = await pickTarget(true, false, mem.t && alive(mem.t) ? mem.t : null, 0, c.d.bow); if (t) { mem.t = t; return { k: r, t }; } }
+      const n = await choose(rows, { x: 0, y: 138, w: 116, rowH: Math.floor(91 / rows.length), max: 7, wrap: false, sel: rows[mem.c]?.off ? 0 : mem.c || 0, onSel: i => { msg = rows[i].tip || ''; msgT = msg ? 1e9 : 0; } }); msgT = 0; if (n < 0) return null;
+      const r = rows[n].k; mem.c = ['flee', 'rewind', 'focus'].includes(r) ? 0 : n; // Steal stays under the cursor until no foe has anything left. Then the row is off.
+      if (r == 'fight' || r == 'steal') { const last = mem.t && alive(mem.t) ? mem.t : null, t = await pickTarget(true, false, r == 'steal' && (!last || last.robbed) ? F.find(f => alive(f.u) && !f.u.robbed)?.u : last, 0, c.d.bow); if (t) { mem.t = t; return { k: r, t }; } }
       else if (r == 'magic') {
         const sp = c.sp.filter(s => SPELLS[s].k != 'exit').sort((a, d) => a - d), hr = hourOf(b) == 3;
         const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(spellIcon(s), x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });

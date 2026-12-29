@@ -11,7 +11,7 @@ export const HCOL = ['#ff9a5c', '#ffe35c', '#ff9ec7', '#8aa2ff'];
 const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff', '#4a9ae8'], bolt: ['#fff', '#ffef70', '#b9a0ff'], holy: ['#fff', '#fff3b0', '#ffd674'], dark: ['#d890ff', '#7038b8', '#281048'], quake: ['#e8c890', '#a07848', '#604028'], wind: ['#fff', '#b8f0d0', '#70c8a0'], star: ['#fff', '#ffe890', '#ff9ec7'], heal: ['#fff', '#b8ffb0', '#58d878'], buff: ['#fff', '#9fd8ff', '#5c8cff'], debuff: ['#e0b0ff', '#a060d0', '#604080'], poison: ['#d8ff90', '#80c040', '#406020'], revive: ['#fff', '#ffe890', '#ffb050'], rewind: ['#fff', '#ffd674', '#c9a052'] };
 export const drawIcon = (i, x, y) => IMG.icons && g.drawImage(IMG.icons, i * 8, 0, 8, 8, x, y, 8, 8);
 
-export async function battle(G, ids, { bg = 'plains', boss = false, music, back = 0, keepRewind } = {}) {
+export async function battle(G, ids, { bg = 'plains', boss = false, music, back = 0 } = {}) {
   const b = newBattle(G.party, ids, { hours: G.hours, rewind: !!G.inv[50], boss, back, hard: G.flags.hard }); b.inv = G.inv; if (G.flags.kept) b.foeRewound = 1; // Without Midnight, Odile cannot turn back.
   const parts = [], pops = [], seen = {}; let msg = '', msgT = 0, showDial = 1, menuFor = -1, targetSel = null, flash = 0, flashCol = '#fff', victory = false, dialA = 0;
   // Place the foes: big ones at the back, in columns from right to left.
@@ -19,7 +19,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   { const o = [...F].sort((p, q) => !!p.u.rear - !!q.u.rear || p.img.height - q.img.height), cols = []; let c = null;
     for (const f of o) { const h = f.img.height, cap = h > 90 ? 1 : h > 66 ? 1 : h > 50 ? 2 : F.length > 6 ? 4 : 3; if (!c || c.length >= c.cap || !!f.u.rear != !!c[0].u.rear || h > 66 != c[0].img.height > 66) cols.push(c = Object.assign([], { cap })); c.push(f); }
     const ws = cols.map(c => Math.max(...c.map(f => f.img.width)) + (c.length > 1 ? 14 : 4)), tot = ws.reduce((a, c) => a + c, 0), sq = Math.min(1, 212 / tot); let x = Math.min(214, 107 + tot * sq / 2);
-    cols.forEach((c, i) => { const w = ws[i] * sq; c.forEach((f, k) => { const n = c.length; f.x = x - w / 2 + (n > 1 ? (k / (n - 1) - .5) * Math.max(16, Math.min(44, (212 - tot) / cols.length + 14)) : 0); f.y = n == 1 ? (f.img.height > 90 ? 134 : 124) : 97 + 35 * k / (n - 1) + (n == 2 ? 2 : 0); }); x -= w; }); F.sort((a, c) => a.u === c.u ? 0 : 0); }
+    cols.forEach((c, i) => { const w = ws[i] * sq; c.forEach((f, k) => { const n = c.length; f.x = x - w / 2 + (n > 1 ? (k / (n - 1) - .5) * Math.max(16, Math.min(44, (212 - tot) / cols.length + 14)) : 0); f.y = n == 1 ? (f.img.height > 90 ? 134 : 124) : 97 + 35 * k / (n - 1) + (n == 2 ? 2 : 0); }); x -= w; }); }
   const P = b.party.map((u, i) => ({ u, x: 244 + i * 12, y: 95 + i * 13, dx: 0, pose: 0, white: 0, blink: 0, hp: u.hp, w: null }));
   const V = u => u.foe ? F.find(f => f.u == u) : P.find(p => p.u == u);
   const hpCol = (v, m) => v < m * .3 ? '#ff7a50' : '#6fdc7a';
@@ -41,11 +41,12 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
           if (v.a <= 0) continue; const { width: w, height: hh } = v.img, X = Math.round(v.x + v.dx - w / 2), bob = v.u.st.stop || v.dead ? 0 : Math.round(Math.sin(tick / 26 + v.x) * (hh > 66 ? 1.4 : .9)), Y = Math.round(v.y - hh), hi = v.pose && v.hitImg;
           g.beginPath(); g.ellipse(v.x + v.dx, v.y - 2, w * .4, 4, 0, 0, 7); g.fill();
           if (v.dead) { const k = v.dead; g.globalAlpha = 1 - k; for (let r = 0; r < hh; r += 2) g.drawImage(v.wh ||= whiten(v.img, '#c9a0ff'), 0, r, w, 1, X + Math.sin(r + k * 9) * k * 14, Y + r - k * 8, w, 1); g.drawImage(v.img, 0, 0, w, hh * (1 - k), X, Y, w, hh * (1 - k)); g.globalAlpha = 1; continue; }
-          if (hi && !v.u.st.stop) g.drawImage(hi, Math.round(v.x + v.dx - hi.width / 2), Math.round(v.y - hi.height)); else g.drawImage(v.white > 0 && Math.floor(v.white) % 4 < 2 ? v.wh2 ||= whiten(v.img) : v.img, X, Y + bob, w, hh - bob);
+          if (hi && !v.u.st.stop) g.drawImage(hi, Math.round(v.x + v.dx - hi.width / 2), Math.round(v.y - hi.height)); else g.drawImage(v.white > 0 && Math.floor(v.white) % 4 < 2 && !opt.calm ? v.wh2 ||= whiten(v.img) : v.img, X, Y + bob, w, hh - bob);
           if (v.u.st.stop) { g.globalAlpha = .5; g.drawImage(v.wh3 ||= whiten(v.img, '#7088c0'), X, Y); g.globalAlpha = 1; }
           stIcons(v.u, v.x + v.dx, Y - 6);
+          if (v.u.tell) { const s = 'Next: ' + v.u.ref.tell.n, y = Math.max(26, Y - 17); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(s, v.x + a, y + c, '#10102c', .5); text(s, v.x, y, '#ffb0a0', .5); }
         } else {
-          const X = Math.round(v.x + v.dx), Y = Math.round(v.y - 32); if (v.blink > 0 && Math.floor(v.blink) % 4 < 2) continue;
+          const X = Math.round(v.x + v.dx), Y = Math.round(v.y - 32); if (v.blink > 0 && Math.floor(v.blink) % 4 < 2 && !opt.calm) continue;
           let pose = v.pose; if (!alive(v.u)) pose = 6; else if (!pose && !victory && (v.u.hp < maxHp(v.u) * .25 || v.u.st.sleep || v.u.st.poison && tick % 60 < 30)) pose = 5; if (victory && alive(v.u)) pose = tick % 40 < 20 ? 4 : 0;
           g.beginPath(); g.ellipse(X + 12, v.y - 1, 10, 3, 0, 0, 7); g.fill();
           if (v.w != null && pose == 2) cell2(IMG.weapons, v.w, X + 4, Y - 8, -1.2);
@@ -57,7 +58,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
         }
       }
       for (const q of parts) if (q.t >= 0) drawPart(q);
-      if (flash > 0) { fill(flashCol, Math.min(.8, flash)); }
+      if (flash > 0 && !opt.calm) fill(flashCol, Math.min(.8, flash));
       if (targetSel) for (const v of targetSel) { const [x] = center(v); const y = v.u.foe ? v.y - v.img.height * .5 : v.y - 18; cursor(x - (v.u.foe ? Math.min(v.img.width / 2, 40) + 8 : 24), y); }
       for (const q of pops) { const t = q.t, y = q.y - (t < 10 ? t * 1.6 : t < 18 ? 16 - (t - 10) * 1.2 : 6.4); if (/^\d+$/.test(q.s)) { g.save(); g.translate(Math.round(q.x), Math.round(y) - 6); g.scale(2, 2); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(q.s, a, c, '#10102c', .5); text(q.s, 0, 0, q.c, .5); g.restore(); } else { for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) text(q.s, q.x + a, y + c, '#10102c', .5); text(q.s, q.x, y, q.c, .5); } }
       // Panels
@@ -84,7 +85,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     const x = 302, y = 19, h = hourOf(b); g.fillStyle = '#07081a'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); g.fillStyle = '#c9a052'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#1b1e4a'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, on = b.hours.includes(i); g.fillStyle = on ? HCOL[i] : '#3a3d66'; g.beginPath(); g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, i == h ? 3.4 : 2.2, 0, 7); g.fill(); }
     g.strokeStyle = '#fff6cf'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(dialA) * 8, y + Math.sin(dialA) * 8); g.stroke(); g.lineWidth = 1; g.fillStyle = GOLD; g.fillRect(x - 1, y - 1, 2, 2);
-    if (h >= 0) { text(HOURS[h], 282, 6, HCOL[h], 1); if (menuFor >= 0 && msgT <= 0) text(HOUR_TIP[h], 282, 16, WHITE, 1); }
+    if (h >= 0) { text(HOURS[h], 282, 6, HCOL[h], 1); if (menuFor >= 0 && msgT <= 0) { text(HOUR_TIP[h], 282, 16, WHITE, 1); const n = b.hours[(b.round + 1) % b.hours.length]; if (n != h) text('next: ' + HOURS[n], 282, 26, HCOL[n], 1); } }
     if (b.rewind && b.round && menuFor >= 0) text('Rewind ready', 316, 37, GOLD, 1);
   }
   function drawPart(q) {
@@ -142,7 +143,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       else if (e.e == 'steal') { Audio.sfx('buy'); msg = e.m; msgT = 60; await pause(30); }
       else if (e.e == 'cure') { popn(v, 'Cured', GREEN); await pause(8); }
       else if (e.e == 'rev') { popn(v, 'Revived', GOLD); await pause(12); }
-      else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
+      else if (e.e == 'die') { if (v.u.foe) { const bs = v.u.ref.boss; Audio.sfx(bs ? 'boss_die' : 'enemy_die'); if (bs) { for (let k = 0; k < 10; k++) { shake.v = 6; if (k % 4 == 0) flash = .3; const [x, y] = center(v); for (let j = 0; j < 8; j++) parts.push({ x: x + R(-50, 50), y: y + R(-50, 50), vx: R(-1, 1), vy: R(-1, 1), s: R(4, 14), c: ['#fff', '#ffe890', '#ff9a30'][j % 3], t: 0, life: 20, k: 'grow' }); await pause(9); } } (async () => { for (let i = 1; i <= 20; i++) { if (alive(v.u)) { v.dead = 0; return; } v.dead = i / 20; await frame(); } if (!alive(v.u)) v.a = 0; else v.dead = 0; })(); await pause(bs ? 40 : 8); } else { v.pose = 0; await pause(12); } }
       else if (e.e == 'skip') { msg = e.u.foe || e.st == 'stop' ? `${e.u.name || e.u.n} cannot move.` : `${e.u.name} is asleep.`; msgT = 50; await pause(30); }
       else if (e.e == 'msg') { msg = e.m; msgT = 60; await pause(36); }
       else if (e.e == 'scan') { note(G, v.u.id)[1] = 1; msg = scanned(v.u); msgT = 170; await pause(150); }
@@ -197,17 +198,18 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   }
   async function rewindFx() { msg = 'Rewind'; msgT = 90; flash = .8; flashCol = '#ffd674'; Audio.sfx('bell'); for (let i = 0; i < 8; i++) parts.push({ k: 'hand', x: 160, y: 70, s: 110 - i * 12, o: i * .8, c: i % 2 ? '#ffd674' : '#fff', t: 0, life: 46 }); await pause(24); doRewind(b); F.forEach(f => { if (alive(f.u)) { f.dead = 0; f.a = 1; } }); P.forEach(p => { p.pose = 0; p.dx = 0; }); await pause(26); }
 
-  Audio.music(music || (boss ? 'boss' : 'battle'));
+  Audio.music(music || (boss ? 'boss' : 'battle'), 1);
   P.forEach(p => p.dx = 70); await Promise.all([fadeTo(0, 14), (async () => { for (let i = 0; i < 14; i++) { P.forEach(p => { p.dx -= 5; p.pose = i % 6 < 3 ? 1 : 0; }); await frame(); } P.forEach(p => p.pose = 0); })()]);
-  if (back) { msg = back > 0 ? 'You strike first!' : 'Ambush!'; msgT = 60; await pause(40); }
+  // A rewind to the first round brings its first strike or ambush back.
+  const first = async () => { if (b.back) { msg = b.back > 0 ? 'You strike first!' : 'Ambush!'; msgT = 60; await pause(40); } };
   let result = null;
   while (!result) {
-    let cmds = [];
-    if (window.__ai) cmds = await window.__ai(b); else if (b.back != -1) for (let i = 0; i < 4;) {
+    let cmds = []; await first();
+    if (window.__ai) cmds = await window.__ai(b); else for (let i = 0; i < 4 && b.back != -1;) {
       const c = b.party[i]; if (!alive(c) || c.st.sleep || c.st.stop) { cmds[i] = null; i++; continue; }
       const r = await command(c, i);
       if (!r) { let j = i - 1; while (j >= 0 && !cmds[j]) j--; if (j >= 0) i = j; continue; }
-      if (r.k == 'rewind') { menuFor = -1; await rewindFx(); cmds = []; i = 0; continue; }
+      if (r.k == 'rewind') { menuFor = -1; await rewindFx(); await first(); cmds = []; i = 0; continue; }
       cmds[i] = r; if (r.k == 'flee') { for (let j = i + 1; j < 4; j++) cmds[j] = alive(b.party[j]) ? { k: 'flee' } : null; break; } i++;
     }
     menuFor = -1;
@@ -222,7 +224,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   }
   if (result == 'win') {
     victory = true; P.forEach(p => { p.dx = 0; }); showDial = 0; const { xp, g: gold } = rewards(b); const live = b.party.filter(alive), each = xp;
-    Audio.jingle('victory'); await wait(20); G.gold += gold; const ups = [];
+    Audio.jingle('victory', null, 1); await wait(20); G.gold += gold; const ups = [];
     for (const c of live) { const h = maxHp(c), m = maxMp(c); if (gainXp(c, each)) ups.push([c, h, m]); }
     b.foes.forEach(u => { const e = note(G, u.id); e[0] = Math.min(127, e[0] + 1); });
     const drop = !boss && Math.random() < .14 ? [1, 1, 5, 9, 4, 6][Math.floor(Math.random() * 6)] : 0; if (drop) G.inv[drop] = Math.min(99, (G.inv[drop] || 0) + 1);

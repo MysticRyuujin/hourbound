@@ -5,7 +5,7 @@ import { makeWorld, W, T, SITES, GATE, CANAL, idx, wrap, walkable, landable, bac
 import { getMap, DUNGEONS } from './maps.js';
 import { ZONES, ITEMS, CLASSES } from './data.js';
 import { battle, HCOL } from './battle.js';
-import { mainMenu, shop, portrait, journal } from './menu.js';
+import { mainMenu, shop, portrait, journal, codeBox } from './menu.js';
 import { EVENTS, cond, EPILOGUE, EPILOGUE2, EPILOGUE_K, EPILOGUE2_K, objective } from './story.js';
 import { maxHp, maxMp, alive, base, rnd } from './core.js';
 import { saveTo, encode, decode } from './save.js';
@@ -85,8 +85,8 @@ export async function playField(G) {
   const ck = i => `${G.map}:${G.floor}:${i}`; const bossHere = () => map?.boss && !(map.boss[2] == 'odile' ? G.flags.ended : G.flags[map.boss[2]]);
   const showBanner = s => { bannerT = s; banner = 120; };
   F.refresh = () => { npcs = isW() ? [] : map.npcs.filter(n => cond(G, n.if)); }; F.place = () => isW() ? 'Aevum' : map.name;
-  F.canSave = () => isW() ? G.mode != 'air' : map.town; F.canCamp = () => isW() && G.mode == 'walk' && world[idx(G.x, G.y)] != T.river; F.canExit = () => !!map?.dun && !map.town;
-  function music() { if (!isW()) return Audio.music(map.id == 'castle' && G.flags.betrayed && !G.flags.ended ? 'odile' : map.music); Audio.music(G.mode == 'ship' ? 'ship' : G.mode == 'air' ? 'airship' : G.hours.length && !G.flags.betrayed ? 'overworld2' : 'overworld'); }
+  F.canSave = () => isW() ? G.mode != 'air' : map.town; F.canCamp = () => isW() && G.mode == 'walk' && world[idx(G.x, G.y)] != T.river; F.canExit = () => !!map?.dun;
+  function music() { Audio.music(!isW() ? map.id == 'castle' && G.flags.betrayed && !G.flags.ended ? 'odile' : map.music : G.mode == 'ship' ? 'ship' : G.mode == 'air' ? 'airship' : G.hours.length && !G.flags.betrayed ? 'overworld2' : 'overworld', 2); }
   function place(id, floor, at) {
     G.map = id; G.floor = floor || 0; p = 0; mv = null; cachedTiles.clear(); if (id != 'world') { map = getMap(id, floor); const [x, y, d] = at || map.start; G.x = x; G.y = y; G.dir = d || 'down'; } else { map = null; if (at) [G.x, G.y] = at, G.dir = at[2] || 'down'; }
     trail = [1, 2, 3].map(() => ({ x: G.x, y: G.y, tx: G.x, ty: G.y, dir: G.dir })); F.refresh(); danger = 0; limit = 18 + rnd(24);
@@ -101,12 +101,12 @@ export async function playField(G) {
   F.give = async (id, quiet) => { G.inv[id] = Math.min(99, (G.inv[id] || 0) + 1); Audio.jingle('fanfare_item'); await toast(`Received: ${ITEMS[id].n}!\n${ITEMS[id].s != null ? '' : ITEMS[id].d}`.trim(), 40); };
   F.dock = () => { const s = SITES.saltmere; for (let r = 1; r < 9; r++) for (let dy = -2; dy < 4; dy++) for (const x of [s.x - r]) if (sea(world[idx(x, s.y + dy)]) && walkable(world[idx(x + 1, s.y + dy)])) return { x, y: s.y + dy }; return { x: s.x - 4, y: s.y }; };
   F.battle = async (ids, o = {}) => {
-    busy = true; Audio.sfx('encounter'); for (let i = 0; i < 3; i++) { await fadeTo(.7, 4, '#fff'); await fadeTo(0, 4, '#fff'); } await fadeTo(1, 10);
+    busy = true; Audio.sfx('encounter'); if (!opt.calm) for (let i = 0; i < 2; i++) { await fadeTo(.5, 7, '#fff'); await fadeTo(0, 7, '#fff'); } await fadeTo(1, opt.calm ? 24 : 10);
     const bg = o.bg || (isW() ? backdropFor(world[idx(G.x, G.y)]) : map.backdrop || 'plains'); const r = await battle(G, ids, { ...o, bg });
     if (r == 'lose') { await gameOver(); return 'lose'; } music(); await fadeTo(0, 14); flush(); return r;
   };
-  async function gameOver() { await fadeTo(1, 1); const l = push({ full: 1, draw() { fill('#05050f'); text('The clock runs down.', VW / 2, 90, GOLD, .5); } }); await fadeTo(0, 30); await wait(60); const k = await choose(['Turn back the clock', 'Return to the title'], { x: 90, y: 120, cancel: false, desc: 'Turn back: return to where you last entered a place.' }); await fadeTo(1, 20); pop(l); if (k == 0 && lastGood) { const N = decode(lastGood); for (const q in G) delete G[q]; Object.assign(G, N); F.heal(); place(G.map, G.floor, [G.x, G.y, 'down']); G.mode = isW() && G.ship && G.ship.x == G.x && G.ship.y == G.y ? 'ship' : 'walk'; music(); await fadeTo(0, 20); dead = true; } else quit = true; }
-  let quit = false, dead = false;
+  async function gameOver() { defeats++; await fadeTo(1, 1); const l = push({ full: 1, draw() { fill('#05050f'); text('The clock runs down.', VW / 2, 90, GOLD, .5); } }); await fadeTo(0, 30); await wait(60); const k = await choose(['Turn back the clock', 'Return to the title'], { x: 90, y: 120, cancel: false, desc: 'Back to your last footprint. Experience stays.' }); await fadeTo(1, 20); pop(l); if (k == 0 && lastGood) { const N = decode(lastGood), was = G.party; for (const q in G) delete G[q]; Object.assign(G, N); for (const c of G.party) { const o = was.find(o => o.name == c.name && base(o) == base(c)); if (o && o.xp > c.xp) { c.xp = o.xp; c.lv = o.lv; } } F.heal(); place(G.map, G.floor, [G.x, G.y, 'down']); G.mode = isW() && G.ship && G.ship.x == G.x && G.ship.y == G.y ? 'ship' : 'walk'; music(); F.autosave(); await fadeTo(0, 20); dead = true; } else quit = true; }
+  let quit = false, dead = false, defeats = 0;
   F.promote = async () => { await fadeTo(1, 30, '#fff'); G.party.forEach(c => { if (c.cls < 6) c.cls += 6; }); F.heal(); Audio.jingle('levelup'); await fadeTo(0, 40, '#fff'); for (const c of G.party) await toast(`${c.name} is now ${/^[AEIOU]/.test(CLASSES[c.cls].n) ? 'an' : 'a'} ${CLASSES[c.cls].n}!`, 20); };
   // A story picture behind the text. No name takes it away.
   let scene = null;
@@ -117,7 +117,8 @@ export async function playField(G) {
     await fadeTo(1, 50, '#fff'); im.k = G.flags.kept ? 's_letgo' : 'ending'; im.a = .5; await fadeTo(0, 80, '#fff'); await wait(60);
     for (const s of G.flags.kept ? EPILOGUE2_K : EPILOGUE2) await caption(s, 172);
     await caption('HOURBOUND', 172, 150); for (const s of ['Story, design and code: Claude', 'Pixel art: Codex      Music: Muse', 'Directed by a human', 'Thanks to Ratspeak', `Your time: ${Math.floor(G.time / 216000)} h ${Math.floor(G.time / 3600) % 60} min`]) await caption(s, 172, 130);
-    let t = 1; const e = push({ draw() { text('THE END', VW / 2, 184, GOLD, .5); if (tick % 60 < 40) text('Press a button', VW / 2, 206, WHITE, .5); } }); flush(); for (let i = 0; ; i++) { await frame(); if (i > 60 && (hit('a') || hit('b') || takeTap())) break; } await fadeTo(1, 60); pop(e); pop(im); G.flags.betrayed = 1; place('castle', 0, [15, 12, 'up']); F.heal(); saveTo('save', G); quit = true;
+    let t = 1; const e = push({ draw() { text('THE END', VW / 2, 184, GOLD, .5); if (tick % 60 < 40) text('Press a button', VW / 2, 206, WHITE, .5); } }); flush(); for (let i = 0; ; i++) { await frame(); if (i > 60 && (hit('a') || hit('b') || takeTap())) break; } await fadeTo(1, 60); pop(e); pop(im); G.flags.betrayed = 1; delete G.inv[58]; place('castle', 0, [15, 12, 'up']); F.heal();
+    if (!saveTo('save', G)) await codeBox('The clock runs', 'This browser blocks saves. Copy this letter to keep the finished journey.', encode(G)); quit = true;
   };
   async function caption(s, y, n = 210) { const ls = wrapText(s, 290); let a = 0; const l = push({ draw() { g.globalAlpha = Math.min(1, a); ls.forEach((t, i) => text(t, VW / 2, y + 8 + i * 13, WHITE, .5)); g.globalAlpha = 1; } }); flush(); for (let i = 0; i < n; i++) { a = i < 30 ? i / 30 : i > n - 24 ? (n - i) / 24 : 1; await frame(); if (i > 20 && i < n - 26 && (hit('a') || takeTap())) i = n - 25; } pop(l); }
   const npcAt = (x, y) => npcs.find(n => n.x == x && n.y == y || n.tx == x && n.ty == y && n.mvg);
@@ -172,10 +173,10 @@ export async function playField(G) {
   // Tap to walk: find a path to the tile.
   let route = []; function goTo(t) { const [cx, cy] = cam(), X = Math.floor((cx + t[0]) / 16), Y = Math.floor((cy + t[1]) / 16); if (X == G.x && Y == G.y) return interactSoon = true; const key = (x, y) => x + ',' + y, from = { [key(G.x, G.y)]: null }, q = [[G.x, G.y]]; let hitT = null; for (let i = 0; i < q.length && i < 900; i++) { const [x, y] = q[i]; if (x == X && y == Y) { hitT = [x, y]; break; } for (const d in DIRS) { const a = x + DIRS[d][0], b = y + DIRS[d][1], k = key(a, b); if (k in from) continue; const target = a == X && b == Y; if (!target && (!canGo(a, b) || (isW() ? siteAt[idx(a, b)] && G.mode == 'walk' : map.ev[k]))) continue; from[k] = [x, y, d]; q.push([a, b]); } } if (!hitT) return; route = []; let c = hitT; while (from[key(...c)]) { const [x, y, d] = from[key(...c)]; route.unshift(d); c = [x, y]; } }
   let interactSoon = false;
-  F.debug = { place, get last() { return lastGood; }, get map() { return map; }, get npcs() { return npcs; }, blocked: (x, y) => map ? blocked(x, y) : !canGo(x, y), siteAt, get busy() { return busy; }, get moving() { return !!mv; }, bossHere, music }; F.quit = () => quit = true;
+  F.debug = { place, get last() { return lastGood; }, get map() { return map; }, get npcs() { return npcs; }, blocked: (x, y) => map ? blocked(x, y) : !canGo(x, y), siteAt, get busy() { return busy; }, get moving() { return !!mv; }, get defeats() { return defeats; }, bossHere, music }; F.quit = () => quit = true;
   const layer = push({ full: 1, draw, update() {
     G.time++; if (banner > 0) banner--; if (hurtT > 0) hurtT--;
-    if (busy) return; for (const n of npcs) { if (n.mvg) { const [a, b] = DIRS[n.dir]; n.px += a; n.py += b; if (Math.abs(n.px) + Math.abs(n.py) >= 16) { n.x += a; n.y += b; n.px = n.py = 0; n.mvg = false; } } else if (n.mv && Math.random() < .008) { const d = Object.keys(DIRS)[rnd(4)], [a, b] = DIRS[d], x = n.x + a, y = n.y + b; n.dir = d; if (roomy(x, y, n) && Math.abs(x - n.hx) < 4 && Math.abs(y - n.hy) < 4 && !blocked(x, y) && !map.ev[x + ',' + y] && !(x == G.x && y == G.y) && !(mv && x == G.x + DIRS[mv][0] && y == G.y + DIRS[mv][1])) { n.mvg = true; n.tx = x; n.ty = y; } } }
+    if (busy) return; for (const n of npcs) { if (n.mvg) { const [a, b] = DIRS[n.mvg]; n.px += a; n.py += b; if (Math.abs(n.px) + Math.abs(n.py) >= 16) { n.x += a; n.y += b; n.px = n.py = 0; n.mvg = false; } } else if (n.mv && Math.random() < .008) { const d = Object.keys(DIRS)[rnd(4)], [a, b] = DIRS[d], x = n.x + a, y = n.y + b; n.dir = d; if (roomy(x, y, n) && Math.abs(x - n.hx) < 4 && Math.abs(y - n.hy) < 4 && !blocked(x, y) && !map.ev[x + ',' + y] && !(x == G.x && y == G.y) && !(mv && x == G.x + DIRS[mv][0] && y == G.y + DIRS[mv][1])) { n.mvg = d; n.tx = x; n.ty = y; } } }
   } });
   const run = async f => { busy = true; try { await f(); } finally { busy = false; dead = false; route = []; flush(); } };
   if (G.map == 'world') { place('world', 0, [G.x, G.y, 'down']); if (G.ship && G.ship.x == G.x && G.ship.y == G.y) G.mode = 'ship'; } else place(G.map, G.floor, [G.x, G.y, 'down']);

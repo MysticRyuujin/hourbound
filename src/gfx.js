@@ -1,12 +1,11 @@
 // Canvas, assets, font, windows.
-import { ART } from './art.gen.js';
 import { MON } from './data.js';
 export const VW = 320, VH = 240;
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const buf = mk(VW, VH), g = buf.getContext('2d');
 g.imageSmoothingEnabled = false;
 export const IMG = {};
-export async function loadArt(progress) {
+export async function loadArt(ART, progress) {
   let n = 0; const names = Object.keys(ART);
   await Promise.all(names.map(k => new Promise((ok, bad) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); IMG[k] = c; progress(++n / names.length); ok(); }; i.onerror = () => bad(new Error('art ' + k)); i.src = 'data:image/webp;base64,' + ART[k]; })));
 }

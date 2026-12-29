@@ -7,6 +7,7 @@ import { playField } from './field.js';
 import { PROLOGUE } from './story.js';
 import { options, applyOpt, codeBox, portrait } from './menu.js';
 import { Audio } from './audio.js';
+import { ART } from './art.gen.js';
 
 const NAMES = ['Rowan', 'Tamsin', 'Bram', 'Isolde', 'Piers', 'Wilhel', 'Edda', 'Corin', 'Maren', 'Oswin', 'Linnet', 'Hale'];
 const HELP = [
@@ -25,8 +26,8 @@ async function title() {
   } });
   await fadeTo(0, 40);
   try { for (;;) {
-    const s = loadFrom('save'), a = loadFrom('auto'), rows = [], acts = []; const add = (t, f, d) => { rows.push({ t, d }); acts.push(f); };
-    if (s) add('Continue', () => s, 'Continue from your last save.'); if (a) add('Last footprint', () => a, 'Go back to the last place you entered.'); add('New journey', 'new', 'Start a new game.'); add('Letter', 'code', 'Load a ratspeak letter.'); add('How to play', 'help'); add('Options', 'opt');
+    const s = loadFrom('save'), a = loadFrom('auto'), w = loadFrom('won'), rows = [], acts = []; const add = (t, f, d) => { rows.push({ t, d }); acts.push(f); };
+    if (s) add('Continue', () => s, 'Continue from your last save.'); if (a) add('Last footprint', () => a, 'Go back to the last place you entered.'); if (w) add('After the end', () => w, 'Walk the world after the ending.'); add('New journey', 'new', 'Start a new game.'); add('Letter', 'code', 'Load a ratspeak letter.'); add('How to play', 'help'); add('Options', 'opt');
     const k = await choose(rows, { x: 18, y: 214 - 13 * rows.length - 11, w: 116, cancel: false }); const f = acts[k];
     if (f == 'help') { for (const h of HELP) await say(h); continue; } if (f == 'opt') { await options(); continue; } if (f == 'code') { const c = await codeBox('A letter in ratspeak', 'Paste your letter here.'); if (!c) continue; return decode(c); }
     if (f == 'new') { const G = await create(); if (G) return G; await fadeTo(0, 12); continue; } return f();
@@ -48,7 +49,7 @@ async function create() {
   await fadeTo(1, 20); pop(P); G.map = 'castle'; G.x = 15; G.y = 8; return G;
 }
 (async () => {
-  start(); if (window.__dev) window.__U = { start, layers, press, release, isModal: () => modal }; Object.assign(opt, getOpt() || {}); let pr = 0; const L = push({ full: 1, draw() { fill('#07081a'); g.fillStyle = '#c9a052'; g.fillRect(110, 118, 100 * pr, 3); } }); await loadArt(v => pr = v); applyOpt(); pop(L);
+  start(); if (window.__dev) window.__U = { start, layers, press, release, isModal: () => modal }; Object.assign(opt, getOpt() || {}); let pr = 0; const L = push({ full: 1, draw() { fill('#07081a'); g.fillStyle = '#c9a052'; g.fillRect(110, 118, 100 * pr, 3); } }); await loadArt(ART, v => pr = v); applyOpt(); pop(L);
   const l2 = push({ full: 1, draw() { g.drawImage(IMG.title, 0, 0); fill('#07081a', .35); g.drawImage(IMG.logo, 40, 60); if (tick % 60 < 42) text('Press any button', VW / 2, 150, WHITE, .5); text('Arrows / WASD, Z or Enter, X, M: menu', VW / 2, 222, '#c8c4e8', .5); } });
   flush(); for (;;) { await frame(); if (hit('a') || hit('b') || hit('menu') || takeTap()) break; } applyOpt(); Audio.sfx('bell'); await fadeTo(1, 24); pop(l2);
   for (;;) { const G = await title(); await playField(G); }

@@ -70,7 +70,7 @@ const CASTLE = `
 function castle() {
   const w = 32, h = CASTLE.length, m = blank(w, h, Z.stonef);
   const M = { '#': [Z.stonef, Z.stone], '=': [Z.stonef, Z.iwall], ',': [Z.wood], c: [Z.carpet], T: [Z.stonef, Z.throne], b: [Z.wood, Z.bed], s: [Z.wood, Z.shelf], t: [Z.wood, Z.table], B: [Z.stonef, Z.banner], P: [Z.stonef, Z.lamp], g: [Z.grass], f: [Z.flower], '~': [Z.water], R: [Z.grass, Z.tree] };
-  let k = 0; const loot = [3, 213, 124, 122, 2500, 402];
+  let k = 0; const loot = [3, 213, 124, 122, 2500];
   CASTLE.forEach((r, y) => [...r].forEach((c, x) => {
     const i = y * w + x, q = M[c] || [Z.stonef]; m.base[i] = q[0]; m.over[i] = q[1] ?? -1;
     if (c == '#' && CASTLE[y + 1]?.[x] && !'#='.includes(CASTLE[y + 1][x]) && y < 18) m.over[i] = Z.iwall;
@@ -116,7 +116,7 @@ function dungeon(id, f) {
   fl.chests.forEach(([x, y], i) => { const l = loot[i]; m.chests.push({ x, y, it: typeof l == 'string' ? 0 : l, g: typeof l == 'string' ? +l.slice(1) : 0 }); });
   if (last && !d.town || id == 'void') for (const [a, b] of [[1, -1], [-1, -1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]]) if (free(sx + a, sy + b) && whole(m, sx + a, sy + b)) { m.altar = [sx + a, sy + b]; m.solid[(sy + b) * w + sx + a] = 1; break; }
   if (last && d.boss) m.boss = [ex, ey, d.boss];
-  Object.assign(m, { id, floor: f, name: d.name || SITES[d.site].n, start: [sx, sy, 'down'], end: [ex, ey, 'down'], exit: 'world', music: d.music, hue: d.hue || LIGHT[d.theme] && [0, 1, LIGHT[d.theme]], sheet: 'dun_' + d.theme, zone, backdrop: d.backdrop, dun: 1, dark: !d.town, hazard: d.theme, multi: d.floors.length > 1 });
+  Object.assign(m, { id, floor: f, name: d.name || SITES[d.site].n, start: [sx, sy, 'down'], end: [ex, ey, 'down'], exit: 'world', music: d.music, hue: d.hue || LIGHT[d.theme] && [0, 1, LIGHT[d.theme]], sheet: 'dun_' + d.theme, zone, backdrop: d.backdrop, dun: 1, town: d.town, dark: !d.town, hazard: d.theme, multi: d.floors.length > 1 });
   return m;
 }
 const spotFor = (m, n) => { // Put dungeon people near the room centre given as a step count from the entrance.

@@ -2,18 +2,23 @@
 import './stub.mjs';
 import assert from 'node:assert/strict';
 const { newBattle, playRound, doRewind, newChar, covered, maxHp } = await import('../src/core.js');
-const { encode, decode, freshState } = await import('../src/save.js');
+const { encode, decode, freshState, saveTo, loadFrom } = await import('../src/save.js');
 const { objective } = await import('../src/story.js');
 const party = () => [0, 1, 3, 4].map((c, i) => newChar(c, 'P' + i));
 const actors = back => { const b = newBattle(party(), ['imp', 'imp'], { back }); b.inv = {}; b.party.forEach(c => c.hp = 9999); b.foes.forEach(f => f.hp = 9999); const s = new Set(); for (const ev of playRound(b, b.party.map(() => ({ k: 'fight', t: b.foes[0] })))) for (const e of ev) if (e.e == 'act') s.add(e.u.foe ? 'foe' : 'party'); return [...s].sort().join(); };
 assert.equal(actors(1), 'party'); assert.equal(actors(-1), 'foe'); assert.equal(actors(0), 'foe,party');
+// A rewind repeats the first strike or the ambush. An ambushed party has no orders, so Guard and Cover do nothing.
+{ const replay = back => { const b = newBattle(party(), ['imp', 'imp'], { back, rewind: true }); b.inv = {}; b.party.forEach(c => c.hp = 9999); b.foes.forEach(f => f.hp = 9999);
+    const go = () => { const s = new Set(); for (const ev of playRound(b, [{ k: 'cover' }, { k: 'guard' }, { k: 'guard' }, { k: 'guard' }])) for (const e of ev) if (e.e == 'act') s.add(e.u.foe ? 'foe' : 'party'); return [...s].join() + (b.party.some(u => u.guard || u.cover) ? ' guarded' : ''); };
+    const first = go(); assert.equal(b.back, 0); assert.ok(doRewind(b)); assert.equal(b.back, back); assert.equal(go(), first); return first; };
+  assert.equal(replay(1), 'party guarded'); assert.equal(replay(-1), 'foe'); }
 { const b = newBattle(party(), ['odile'], { rewind: true, boss: true }); b.inv = {}; b.party.forEach(c => c.hp = 9999); const max = b.foes[0].hp; [...playRound(b, [])]; b.foes[0].hp = 10; let ev = []; for (const e of playRound(b, [])) ev.push(...e); const h = ev.find(e => e.e == 'heal' && e.t == b.foes[0]); assert.ok(b.foeRewound); assert.equal(h.v, max - 10); assert.ok(doRewind(b)); assert.ok(!b.foeRewound); assert.equal(b.foes[0].hp, 10); }
 const G = () => Object.assign(freshState(), { party: party(), map: 'castle', x: 15, y: 12, gold: 500 });
 const bad = (n, f) => { const g = G(); f(g); let s; try { s = encode(g); } catch { return; } assert.throws(() => decode(s), undefined, n); };
 { const g = G(); g.gold = 2e6; g.repel = 200; g.party[1].st.poison = 99; const d = decode(encode(g)); assert.equal(d.gold, 1048575); assert.equal(d.repel, 200); assert.equal(d.party[1].st.poison, 99); assert.equal(encode(d), encode(g)); }
 bad('map', g => g.map = 'nowhere'); bad('floor', g => g.floor = 7); bad('place', g => g.x = 127); bad('level 0', g => g.party[0].lv = 0); bad('level 60', g => g.party[0].lv = 60); bad('class', g => g.party[0].cls = 15); bad('item', g => g.party[0].eq[0] = 511); bad('slot', g => g.party[0].eq[0] = 200); bad('spell', g => g.party[0].sp = [17]); bad('hours', g => g.hours = [1, 1]); bad('all dead', g => g.party.forEach(c => c.hp = 0));
 for (const s of ['', 'abc', 'A'.repeat(5000), '💥', encode(G()).slice(0, -4)]) assert.throws(() => decode(s));
-for (let n = 0; n < 3000; n++) { const s = [...encode(G())]; s[3 + Math.random() * (s.length - 3) | 0] = 'x'; try { decode(s.join('')); } catch { } }
+{ const s = encode(G()); for (let i = 0; i < s.length; i++) assert.throws(() => decode(s.slice(0, i) + (s[i] == 'A' ? 'B' : 'A') + s.slice(i + 1)), undefined, 'changed letter ' + i); }
 assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 1, skystone: 1, airship: 1, airbell: 1, dawn: 1 } }), /^Dusk/);
 assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 1, dusk: 1, boat: 1, noon: 1, dawn: 1, airbell: 1, airship: 1, skystone: 1 } }), /^Midnight/);
 { const b = newBattle(party(), ['cultist', 'imp', 'imp'], {}); assert.deepEqual(b.foes.map(f => f.rear), [true, false, false]); assert.ok(covered(b, b.foes[0])); b.foes[1].hp = b.foes[2].hp = 0; assert.ok(!covered(b, b.foes[0]));
@@ -31,8 +36,17 @@ assert.match(objective({ flags: { quest: 1, corvane: 1, met: 1, ship: 1, canal: 
   for (let i = 0; i < 40; i++) { b.foes.forEach(f => f.hp = f.mhp); p.forEach(c => c.hp = maxHp(c)); for (const ev of playRound(b, [{ k: 'cover' }, { k: 'guard' }, { k: 'guard' }, { k: 'guard' }])) { hits += ev.filter(e => e.e == 'dmg' && !e.t.foe).length; back += ev.filter(e => e.m == 'Counter').length; } }
   assert.ok(hits > 20 && back > 20); }
 // Scan reveals a foe and does no harm.
-{ const x = newChar(3, 'x'); x.sp = [16]; x.mp = 9; const b = newBattle([x], ['solgarr'], { boss: 1 }), t = b.foes[0], ev = [...playRound(b, [{ k: 'magic', id: 16, t }])].flat(); assert.ok(!ev.some(e => e.e == 'dmg' && e.t == t)); if (ev.some(e => e.e == 'scan')) assert.ok(t.seen && t.hp == t.mhp && x.mp <= 7); }
+{ const x = newChar(3, 'x'); x.sp = [16]; x.mp = 9; const b = newBattle([x], ['solgarr'], { boss: 1, back: 1 }), t = b.foes[0], ev = [...playRound(b, [{ k: 'magic', id: 16, t }])].flat(); assert.ok(ev.some(e => e.e == 'scan' && e.t == t)); assert.ok(!ev.some(e => e.e == 'dmg')); assert.ok(t.seen); assert.equal(t.hp, t.mhp); assert.equal(x.mp, 7); }
 const { MON } = await import('../src/data.js');
+// A boss announces its heavy move at the end of one round and uses it first in the next. A rewind keeps the promise.
+{ const b = newBattle(party(), ['mourne2'], { boss: 1, rewind: true }), u = b.foes[0], round = () => { b.party.forEach(c => c.hp = 9999); u.hp = u.mhp; return [...playRound(b, [])].flat(); }, uses = ev => ev.filter(e => e.e == 'act' && e.m == 'Last Light').length; b.inv = {};
+  assert.equal(uses(round()), 0); const said = round(); assert.ok(said.some(e => e.e == 'msg' && /readies Last Light/.test(e.m)) && u.tell); assert.equal(uses(round()), 1); assert.ok(!u.tell); assert.ok(doRewind(b) && u.tell); assert.equal(uses(round()), 1); assert.equal(uses(round()), 0); }
 // The bestiary survives a save, also when every foe is in it.
 { const g = G(); for (const id in MON) g.dex[id] = [127, 1]; const s = encode(g); assert.deepEqual(decode(s).dex, g.dex); assert.ok(s.length < 1000, 'letter ' + s.length); }
+// A description has one line of 296 pixels. A shop adds the count to it.
+{ const { tw } = await import('../src/gfx.js'), { itemDesc } = await import('../src/menu.js'), { ITEMS, SPELLS } = await import('../src/data.js');
+  for (const i in ITEMS) { const o = ITEMS[i], d = itemDesc(+i) + (o.s == null && !o.key ? '  (have 99)' : ''); assert.ok(tw(d) <= 296, `${o.n}: ${tw(d)}`); for (const [k, w] of [['st', 'may'], ['rg', 'Regen'], ['im', 'blocks'], ['rs', 'resists']]) assert.ok(!o[k] || d.includes(w), o.n + ' ' + k); }
+  for (const s of Object.values(SPELLS)) assert.ok(tw(`Tier ${s.lv}, ${s.mp} MP. ${s.d}`) <= 296, s.n); }
+// Only the journey that came from the finished slot autosaves into it.
+{ const a = G(), b = G(); a.flags.ended = b.flags.ended = 1; b.gold = 7; saveTo('save', a); assert.equal(loadFrom('save'), null); saveTo('auto', b); const w = loadFrom('won'); assert.equal(w.gold, 500); w.gold = 9; saveTo('auto', w); assert.equal(loadFrom('won').gold, 9); saveTo('save', b); b.gold = 8; saveTo('auto', b); assert.equal(loadFrom('won').gold, 8); }
 console.log('rules ok');

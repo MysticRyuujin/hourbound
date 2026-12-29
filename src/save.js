@@ -40,8 +40,12 @@ export function decode(s) {
 }
 export const freshState = () => ({ party: [], inv: {}, dex: {}, gold: 0, flags: {}, chests: new Set(), hours: [], map: 'world', floor: 0, x: 53, y: 44, dir: 'down', ship: null, air: null, time: 0, steps: 0, mode: 'walk', repel: 0 });
 let mem = {};
-const store = { get(k) { try { return localStorage.getItem('hourbound.' + k) ?? mem[k]; } catch { return mem[k]; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('hourbound.' + k, v); return true; } catch { return false; } } };
-export const saveTo = (slot, G) => store.set(slot, encode(G));
-export const loadFrom = slot => { const s = store.get(slot); if (!s) return null; try { return decode(s); } catch { return null; } };
+// A write can fail while reads still work. Memory keeps only what the disk refused, so that a newer save from another tab still loads.
+const store = { get(k) { try { return mem[k] ?? localStorage.getItem('hourbound.' + k); } catch { } }, set(k, v) { try { localStorage.setItem('hourbound.' + k, v); delete mem[k]; return true; } catch { mem[k] = v; return false; } } };
+// A finished journey has its own slot, so that it never replaces a journey in progress.
+// An autosave writes that slot only for the journey that came from it. A finished journey from a letter or an old save needs a manual save first.
+let wonOf;
+export const saveTo = (slot, G) => { if (!G.flags.ended) return store.set(slot, encode(G)); if (slot == 'auto' && wonOf != G) return true; wonOf = G; return store.set('won', encode(G)); };
+export const loadFrom = slot => { const s = store.get(slot); if (!s) return null; try { const G = decode(s); if (slot == 'won') wonOf = G; return G; } catch { return null; } };
 export const getOpt = () => { try { return JSON.parse(store.get('opt') || 'null'); } catch { return null; } };
 export const setOpt = o => store.set('opt', JSON.stringify(o));

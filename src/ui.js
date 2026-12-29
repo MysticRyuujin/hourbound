@@ -1,7 +1,7 @@
 // Input, frame loop, layers, dialogue and choice windows.
 import { g, buf, VW, VH, win, text, tw, wrapText, cursor, GOLD, DIM, fill, mk } from './gfx.js';
 import { Audio } from './audio.js';
-export const opt = { speed: 2, music: 7, sfx: 8, text: 1 };
+export const opt = { speed: 2, music: 7, sfx: 8, text: 1, calm: +!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches };
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Enter: 'a', Space: 'a', KeyZ: 'a', KeyJ: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', KeyK: 'b', KeyM: 'menu', KeyC: 'menu', Tab: 'menu', ShiftLeft: 'run', ShiftRight: 'run' };
 const down = {}, rep = {}; let queue = [];
 export const held = k => !!down[k];
@@ -24,7 +24,7 @@ export const frame = () => new Promise(r => waits.push(r));
 export const wait = async n => { while (n-- > 0) await frame(); };
 export let tick = 0;
 export const shake = { v: 0 };
-let fade = 0; export async function fadeTo(v, n = 12, col = '#05050f') { fadeCol = col; const s = fade; for (let i = 1; i <= n; i++) { fade = s + (v - s) * i / n; await frame(); } } let fadeCol = '#05050f';
+let fade = 0; export async function fadeTo(v, n = 12, col = '#05050f') { fadeCol = opt.calm ? '#05050f' : col; const s = fade; for (let i = 1; i <= n; i++) { fade = s + (v - s) * i / n; await frame(); } } let fadeCol = '#05050f';
 
 let cv, cx, scale = 1;
 export const isTouch = () => matchMedia('(pointer: coarse)').matches;
@@ -71,7 +71,7 @@ export function start() {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     let i = layers.length - 1; while (i > 0 && !layers[i].full) i--; for (; i >= 0 && i < layers.length; i++) layers[i].draw?.();
     if (fade > 0) fill(fadeCol, fade);
-    cx.imageSmoothingEnabled = false; let sx = 0, sy = 0; if (shake.v > 0) { sx = Math.round((Math.random() - .5) * shake.v) * scale; sy = Math.round((Math.random() - .5) * shake.v) * scale; }
+    cx.imageSmoothingEnabled = false; let sx = 0, sy = 0; if (shake.v > 0 && !opt.calm) { sx = Math.round((Math.random() - .5) * shake.v) * scale; sy = Math.round((Math.random() - .5) * shake.v) * scale; }
     cx.fillStyle = '#05050f'; if (sx || sy) cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(buf, sx, sy, cv.width, cv.height);
   };
   const loop = t => { requestAnimationFrame(loop); if (window.__ff) { last = t; return; } pollPad(); acc = Math.min(acc + t - last, 100); last = t; let n = 0; while (acc >= 1000 / 60 - .5) { step(); acc -= 1000 / 60; n++; } if (shake.v > 0) shake.v = Math.max(0, shake.v - .3 * n); if (n) draw(); };

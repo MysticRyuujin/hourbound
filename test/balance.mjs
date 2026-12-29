@@ -42,7 +42,7 @@ if (process.argv[1].endsWith('balance.mjs')) for (const [pn, cl] of Object.entri
       if (!ok) continue; reached++;
       hpLeft += p.reduce((s, c) => s + c.hp / maxHp(c), 0) / 4; pot += pot0 - (inv[1] || 0) - (inv[2] || 0);
       p.forEach(c => { c.hp = maxHp(c); c.mp = maxMp(c); }); // altar before the boss
-      let win = 1, r = 0; for (const bo of boss.split('+')) { const b = fight(p, [bo], { hours, rewind: lv > 5, boss: 1 }, inv); r += b.round; if (!p.some(alive) || b.foes.some(alive)) { win = 0; break; } }
+      let win = 1, r = 0; for (const [i, bo] of boss.split('+').entries()) { if (i) p.forEach(c => { c.hp = Math.max(c.hp, Math.floor(maxHp(c) * .8)); c.mp = Math.max(c.mp, Math.floor(maxMp(c) * .7)); c.st = {}; }); const b = fight(p, [bo], { hours, rewind: lv > 5, boss: 1 }, inv); r += b.round; if (!p.some(alive) || b.foes.some(alive)) { win = 0; break; } }
       bossWin += win; bossR += r; if (win) dead += p.filter(c => !alive(c)).length;
     }
     console.log(n.padEnd(12), 'L' + lv, 'wipe', (wipes / N * 100).toFixed(0) + '%', 'rnds', (rounds / N).toFixed(1), 'hp@boss', (hpLeft / reached * 100).toFixed(0) + '%', 'pots', (pot / reached).toFixed(0), '| boss win', (bossWin / reached * 100).toFixed(0) + '%', 'rnds', (bossR / reached).toFixed(1), 'KO', (dead / Math.max(1, bossWin)).toFixed(1), '| xp/run', Math.round(xp / N), 'need', expFor(lv + 3) - expFor(lv), 'gold', Math.round(gold / N));

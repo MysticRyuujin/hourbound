@@ -179,8 +179,8 @@ let ctx = null, built = false;
 let musicBus, sfxBus, comp, leadBus, bassBus, harmBus, echoIn, echoDelay, echoWet;
 let trackGain = null, noiseBuf = null, vibGain = null;
 let volMusic = .8, volSfx = .9;
-let timer = null, nextTime = 0, stepIdx = 0, cur = null; // cur: {id, parsed, isJingle, cb, prev, endAt, done}
-let pendingMusic = null, hasPendingMusic = false, pendingJingle = null;
+let timer = null, nextTime = 0, stepIdx = 0, left = null, cur = null; // cur: {id, parsed, isJingle, cb, prev, endAt, done}
+let pendingMusic = null, hasPendingMusic = false, pendingJingle = [];
 const waves = new Map();
 const gainOf = v => v * v;
 
@@ -358,7 +358,7 @@ function finishJingle() {
   if (!cur || !cur.isJingle || cur.done) return;
   cur.done = true;
   const { cb, prev } = cur;
-  const queued = pendingJingle; pendingJingle = null;
+  const queued = pendingJingle.shift();
   stopTimer();
   if (queued) {
     startPlay(queued.id, { isJingle: true, cb: queued.cb, prev });
@@ -381,8 +381,8 @@ export const Audio = {
     try {
       if (!ensureCtx()) return;
       if (!['running', 'closed'].includes(ctx.state)) ctx.resume().catch(() => {});
-      if (pendingJingle && !cur) {
-        const pj = pendingJingle; pendingJingle = null;
+      if (pendingJingle.length && !cur) {
+        const pj = pendingJingle.pop(); pendingJingle = [];
         const prev = hasPendingMusic && pendingMusic ? { id: pendingMusic, step: 0 } : null;
         hasPendingMusic = false; pendingMusic = null;
         startPlay(pj.id, { isJingle: true, cb: pj.cb, prev });
@@ -392,33 +392,40 @@ export const Audio = {
       }
     } catch { /* never throw */ }
   },
-  music(id) {
+  // mode 1: a battle or a shop replaces the loop, and the loop's place is kept. mode 2: the field asks for its loop again.
+  music(id, mode) {
     try {
       if (id == null) {
-        hasPendingMusic = false; pendingMusic = null; pendingJingle = null;
+        left = null; hasPendingMusic = false; pendingMusic = null; pendingJingle = [];
         if (cur && cur.isJingle) { stopTimer(); fadeStop(); cur = null; }
         else if (cur) { stopTimer(); fadeStop(); cur = null; }
         return;
       }
       if (!TRACKS[id]) return;
+      if (mode == 1) left = cur && (cur.isJingle ? cur.prev : { id: cur.id, step: stepIdx % cur.parsed.steps });
+      const back = mode == 2 && left && left.id == id, startStep = back ? left.step : 0; if (mode == 2) left = null;
       if (cur && !cur.isJingle && cur.id === id) return;
+      // A jingle plays to its end, then goes to the field's loop.
+      if (mode == 2 && cur && cur.isJingle) { if (back || !cur.prev || cur.prev.id != id) cur.prev = { id, step: startStep }; return; }
       hasPendingMusic = true; pendingMusic = id;
       if (!ctx || !built) return; // starts on unlock
       hasPendingMusic = false; pendingMusic = null;
-      if (cur && cur.isJingle) { stopTimer(); cur = null; }
-      startPlay(id);
+      if (cur && cur.isJingle) { stopTimer(); cur = null; pendingJingle = []; }
+      startPlay(id, { startStep });
     } catch { /* safe no-op */ }
   },
-  jingle(id, cb) {
+  // alone: no loop returns after the jingle.
+  jingle(id, cb, alone) {
     try {
       if (!TRACKS[id]) { if (cb) { try { cb(); } catch { /* noop */ } } return; }
-      if (!ctx || !built) { pendingJingle = { id, cb: cb || null }; return; }
+      if (!ctx || !built) { pendingJingle = [{ id, cb: cb || null }]; return; }
       if (!['running', 'closed'].includes(ctx.state)) ctx.resume().catch(() => {});
-      if (cur && cur.isJingle) { pendingJingle = { id, cb: cb || null }; return; }
-      const prev = cur ? { id: cur.id, step: stepIdx % cur.parsed.steps } : null;
+      if (cur && cur.isJingle) { pendingJingle.push({ id, cb: cb || null }); return; }
+      const prev = cur && !alone ? { id: cur.id, step: stepIdx % cur.parsed.steps } : null;
       startPlay(id, { isJingle: true, cb: cb || null, prev });
     } catch { if (cb) { try { cb(); } catch { /* noop */ } } }
   },
+  dbg: () => cur && [cur.id, stepIdx % cur.parsed.steps],
   sfx(id) {
     try {
       if (!ctx || !built || ctx.state !== 'running') return;

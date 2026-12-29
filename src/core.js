@@ -62,12 +62,12 @@ export const covered = (b, u) => !!u.rear && b.foes.some(f => alive(f) && !f.rea
 export const HEALS = ['heal', 'full', 'revive'];
 export const mpCost = (b, sp) => b && hourOf(b) == 3 ? Math.ceil(sp.mp / 2) : sp.mp;
 const D = u => u.foe ? { atk: u.atk, def: u.def, mag: u.mag, mdef: u.mdef, agi: u.agi, crit: 3, hits: 1, el: '', r: u.ref.r || '', im: u.ref.boss ? ['sleep', 'stop', 'mute'] : [], regen: 0 } : u.d;
-const snapUnit = u => ({ hp: u.hp, mp: u.mp, robbed: u.robbed, st: { ...u.st } });
-const snapAll = b => ({ p: b.party.map(snapUnit), f: b.foes.map(snapUnit), round: b.round, stolen: b.stolen, foeSnap: b.foeSnap, foeRewound: b.foeRewound, inv: b.inv && { ...b.inv } });
+const snapUnit = u => ({ hp: u.hp, mp: u.mp, robbed: u.robbed, tell: u.tell, st: { ...u.st } });
+const snapAll = b => ({ p: b.party.map(snapUnit), f: b.foes.map(snapUnit), round: b.round, stolen: b.stolen, foeSnap: b.foeSnap, foeRewound: b.foeRewound, back: b.back, inv: b.inv && { ...b.inv } });
 function restore(b, s) {
   b.party.forEach((u, i) => Object.assign(u, s.p[i], { st: { ...s.p[i].st } }));
   b.foes.forEach((u, i) => Object.assign(u, s.f[i], { st: { ...s.f[i].st } }));
-  b.round = s.round; b.stolen = s.stolen; b.foeSnap = s.foeSnap; b.foeRewound = s.foeRewound;
+  b.round = s.round; b.stolen = s.stolen; b.foeSnap = s.foeSnap; b.foeRewound = s.foeRewound; b.back = s.back;
   if (s.inv) { for (const k in b.inv) delete b.inv[k]; Object.assign(b.inv, s.inv); }
 }
 export function doRewind(b) { if (!b.rewind || !b.snap) return false; b.rewind = false; restore(b, b.snap); b.snap = null; return true; }
@@ -167,6 +167,7 @@ function foeAct(b, ev, u) {
   if (lastStand(u) && !u.rage) { u.rage = 1; ev.push({ e: 'msg', m: `${u.n} is enraged.` }); }
   let r = Math.random(), act = null;
   for (const [c, a] of u.ref.ab) if ((r -= c) < 0) { act = a; break; }
+  if (u.tell) { u.tell = 0; act = { ...u.ref.tell, p: u.ref.tell.p * 1.3 }; }
   if (act && u.st.mute && !act.k.startsWith('phys')) act = null;
   if (u.ref.rewind && !b.foeRewound && u.hp < u.mhp * .35 && b.foeSnap) {
     b.foeRewound = 1; const s = Math.max(0, b.foeSnap[0] - u.hp); u.hp += s; ev.push({ e: 'msg', m: 'Odile rewinds time.' }, { e: 'fx', a: 'rewind', ts: [u], u }, { e: 'heal', t: u, v: s }); return;
@@ -181,7 +182,7 @@ function foeAct(b, ev, u) {
 }
 // cmds[i]: { k: 'fight'|'magic'|'item'|'guard'|'flee', id, t } where t is a unit. Yields one event list per action.
 export function* playRound(b, cmds) {
-  b.snap = snapAll(b);
+  b.snap = snapAll(b); if (b.back == -1) cmds = []; // In an ambush, the party has no orders.
   if (b.foes[0].ref.rewind && b.round % 3 == 0) b.foeSnap = b.foes.map(f => f.hp);
   b.party.forEach((u, i) => { u.guard = cmds[i]?.k == 'guard'; u.cover = cmds[i]?.k == 'cover'; });
   const order = [];
@@ -229,6 +230,8 @@ export function* playRound(b, cmds) {
     if (alive(u) && D(u).regen) heal(ev, u, maxHp(u) * D(u).regen / 100);
     for (const k in u.st) if (u.st[k] < 99 && --u.st[k] <= 0) { delete u.st[k]; if (k != 'ward' && k != 'haste') ev.push({ e: 'st', t: u, st: k, off: 1 }); }
   }
+  // Every third round, the boss uses the move that it announces here.
+  for (const u of b.foes) if (u.ref.tell && alive(u) && b.round % 3 == 1 && live(b.party).length && !b.fled) { u.tell = 1; ev.push({ e: 'msg', m: `${u.n} readies ${u.ref.tell.n}.` }); }
   b.round++;
   if (ev.length) yield ev;
 }

@@ -8,16 +8,17 @@ const BINS = (process.env.PATH || '').split(':').flatMap(d => ['google-chrome', 
 function browser() { const b = process.env.BROWSER_BIN || [...APPS, ...BINS].find(existsSync); if (!b) throw Error('No Chromium browser found. Set BROWSER_BIN to its program file.'); return b; }
 // src/art.gen.js exists only after a build. The shipped page holds the same pictures.
 function art() { const f = root + '/src/art.gen.js'; if (existsSync(f)) return readFileSync(f); const m = readFileSync(root + '/dist/index.html', 'utf8').matchAll(/([A-Za-z_$][\w$]*):"(UklGR[\w+/=]+)"/g); return `export const ART=${JSON.stringify(Object.fromEntries([...m].map(a => [a[1], a[2]])))};`; }
-function serve() {
+function serve(sandbox) {
   const page = () => process.env.SRC ? readFileSync(root + '/src/index.html', 'utf8').replace('<script>/*JS*/</script>', () => '<script type="module" src="/src/main.js"></script>') : readFileSync(root + '/dist/index.html');
   return createServer((q, r) => {
     const u = q.url.split('?')[0], f = resolve(root, '.' + u), js = ['.js', '.mjs'].includes(extname(f)) && ['src', 'test'].some(d => f.startsWith(join(root, d) + sep));
-    try { const b = u == '/' ? page() : u == '/src/art.gen.js' ? art() : js ? readFileSync(f) : null; if (b == null) throw 0; r.setHeader('content-type', u == '/' ? 'text/html' : 'text/javascript'); r.setHeader('access-control-allow-origin', '*'); if (u == '/') r.setHeader('content-security-policy', CSP); r.end(b); } catch { r.statusCode = 404; r.end(); }
+    try { const b = u == '/' ? page() : u == '/src/art.gen.js' ? art() : js ? readFileSync(f) : null; if (b == null) throw 0; r.setHeader('content-type', u == '/' ? 'text/html' : 'text/javascript'); r.setHeader('access-control-allow-origin', '*'); if (u == '/') r.setHeader('content-security-policy', sandbox ? CSP : CSP.replace(/^sandbox[^;]*; /, '')); r.end(b); } catch { r.statusCode = 404; r.end(); }
   }).listen(0, '127.0.0.1');
 }
 export const CSP = "sandbox allow-scripts allow-pointer-lock; default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none'";
-export async function boot({ w = 960, h = 720, dev = true, touch = false, dpr = 1 } = {}) {
-  const bin = browser(), srv = serve(); await new Promise(r => srv.once('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`;
+// Without the sandbox, the page can use localStorage.
+export async function boot({ w = 960, h = 720, dev = true, touch = false, dpr = 1, sandbox = true } = {}) {
+  const bin = browser(), srv = serve(sandbox); await new Promise(r => srv.once('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`;
   const dir = mkdtempSync(join(tmpdir(), 'hourbound-')), br = spawn(bin, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--autoplay-policy=no-user-gesture-required', '--mute-audio', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const gone = new Promise(r => br.once('close', r)), kill = () => br.kill(); process.once('exit', kill);
   const base = await new Promise((ok, no) => { let s = ''; const t = setTimeout(() => { br.kill(); no(Error('The browser did not start: ' + s.slice(-500))); }, 30000); br.once('error', no); br.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/([^/\s]+)\//); if (m) { clearTimeout(t); ok('http://' + m[1]); } }); br.once('exit', () => { clearTimeout(t); no(Error('The browser stopped: ' + s.slice(-500))); }); });

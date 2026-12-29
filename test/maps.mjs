@@ -10,7 +10,7 @@ for (const [id, f] of allMapKeys()) {
   // The start tile itself is an exit in dungeons: leave it out of the way through.
   if (m.dun) { const s2 = new Set(), q2 = [S + 1, S - 1, S + W, S - W].filter(ok).slice(0, 1); q2.forEach(i => s2.add(i)); while (q2.length) { const i = q2.pop(); if (ev(i)) continue; for (const n of [i + 1, i - 1, i + W, i - W]) if (ok(n) && !s2.has(n)) { s2.add(n); q2.push(n); } } seen.clear(); s2.forEach(v => seen.add(v)); seen.add(S); }
   const adj = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => seen.has(I(x + a, y + b))), miss = [];
-  m.chests.forEach(c => adj(c.x, c.y) || miss.push(`chest ${c.x},${c.y}`)); m.npcs.forEach(n => adj(n.x, n.y) || seen.has(I(n.x, n.y)) || miss.push(`npc ${n.s}@${n.x},${n.y}`)); if (m.boss && !adj(m.boss[0], m.boss[1])) miss.push('boss'); if (m.altar && !adj(...m.altar)) miss.push('altar'); if (0) miss.push('no altar');
+  m.chests.forEach(c => adj(c.x, c.y) || miss.push(`chest ${c.x},${c.y}`)); m.npcs.forEach(n => adj(n.x, n.y) || seen.has(I(n.x, n.y)) || miss.push(`npc ${n.s}@${n.x},${n.y}`)); if (m.boss && !adj(m.boss[0], m.boss[1])) miss.push('boss'); if (m.altar && !adj(...m.altar)) miss.push('altar'); if ((id == 'void' || m.boss) && !m.altar) miss.push('no altar');
   for (const k in m.ev) if (!m.ev[k].lock && !seen.has(I(...k.split(',').map(Number)))) miss.push('exit ' + k);
   console.log(miss.length ? 'BAD ' : 'ok  ', id, f, `${m.w}x${m.h}`, `chests ${m.chests.length}`, miss.join('; ')); if (miss.length) { bad++; if (process.argv[2]) for (let y = 0; y < m.h; y++) console.log(Array.from({ length: W }, (_, x) => x == m.start[0] && y == m.start[1] ? 'S' : m.boss && x == m.boss[0] && y == m.boss[1] ? 'B' : m.chests.some(c => c.x == x && c.y == y) ? 'C' : m.altar && m.altar[0] == x && m.altar[1] == y ? 'A' : m.solid[I(x, y)] ? (m.over[I(x, y)] >= 0 ? 'o' : '#') : seen.has(I(x, y)) ? '.' : '?').join('')); }
 }
@@ -21,4 +21,5 @@ for (const [id, f] of allMapKeys()) {
     const near = (x, y) => [[0, 1], [1, 0], [0, -1], [-1, 0], [0, 2]].some(([a, b]) => seen.has((x + a) + ',' + (y + b)));
     for (const n of m.npcs) if (!near(n.x, n.y)) miss.push(`${id}${f} person ${n.s} at ${n.x},${n.y}`); for (const c of m.chests) if (!near(c.x, c.y)) miss.push(`${id}${f} chest`); for (const k in m.ev) if (!seen.has(k)) miss.push(`${id}${f} ${JSON.stringify(m.ev[k])} at ${k}`); }
   console.log(miss.length ? 'BLOCKED ' + miss.join(' | ') : 'ok people'); bad += miss.length; }
+if (!getMap('delver', 0).town || !getMap('delver', 0).dun) { console.log('BAD  Delver Hold must be a town and a dungeon'); bad++; }
 process.exit(bad ? 1 : 0);

@@ -21,14 +21,15 @@ export const NPCS = {
     n(12, 5, 'guard', [['betrayed', "Guard: We all saw the Captain drag her out. Nobody asked him why."], ['corvane', "Guard: He's dead? He taught me to hold a sword."], [0, "Guard: The Captain's a good man. I don't understand it."]]),
     n(19, 5, 'guard', [['midnight', "Guard: Light, dark, light, dark. My head's killing me."], ['dusk', "Guard: The light's changed out there. Was that you?"], [0, "Guard: Don't forget to equip what you buy."]]),
     n(27, 4, 'odile', [
-      ['corvane&!met', "Odile: You came all that way for me. Thank you.|Odile: This is Wren, my daughter. She took ill last autumn. The doctors gave her until midnight, and then midnight didn't come.|Odile: She's been asleep ever since. Bring me the four Hours and I can put this right."],
+      ['corvane&!met&!midnight', "Odile: You came all that way for me. Thank you.|Odile: This is Wren, my daughter. She took ill last autumn. The doctors gave her until midnight, and then midnight didn't come.|Odile: She's been asleep ever since. Bring me the four Hours and I can put this right."],
       ['midnight', "Odile: That's all of them. I can hear them ticking from here."],
-      ['dawn', "Odile: Midnight's in the Clock Tower, out in the eastern desert. Please hurry."],
-      ['noon', "Odile: Dawn's under the sea, so you'll need air. Try Cloudrest. They used to make bells for divers."],
+      ['dusk&noon&dawn', "Odile: Midnight's in the Clock Tower, out in the eastern desert. Please hurry."],
+      ['dusk&noon&airbell', "Odile: You have the bell. Dawn's in the Sunken Temple, in the southern sea. Sail to the spire."],
+      ['dusk&noon', "Odile: Dawn's under the sea, so you'll need air. Try Cloudrest. They used to make bells for divers."],
       ['dusk', "Odile: Noon's in Mount Cinder, south-east. The sages in Lumen know the river."],
       [0, "Odile: Start with Dusk. It's in the Long Barrow, out west. You'll need a ship."],
     ], { if: 'corvane&!betrayed', f: 'odile', d: 'right' }),
-    n(28, 3, 'wren', [['noon', "The girl isn't breathing. Her forehead's cooler than it was."], [0, "The girl isn't breathing. Her forehead's hot."]], { if: 'corvane&!betrayed', d: 'down' }),
+    n(28, 3, 'wren', [['dawn', "The girl isn't breathing. Her forehead's cool. No fever."], ['noon', "The girl isn't breathing. Her forehead's cooler than it was."], [0, "The girl isn't breathing. Her forehead's hot."]], { if: 'corvane&!betrayed', d: 'down' }),
     n(28, 3, 'wren', 'Wren: Mama says I slept all winter. I dreamed about a big clock.', { if: 'ended', d: 'down' }),
     n(3, 4, 'sage', [['journal', "Librarian: Did you read the last page?"], ['noon', "Librarian: The guards found this behind a stone in the Captain's room. It's his journal. I haven't shown the King."], [0, "Librarian: \"When the clock stands still, four shall come with watches that do not turn.\" Rats ate the rest. They say they didn't."]], { f: 'librarian' }),
     n(23, 16, 'woman', [['betrayed', "Maid: I never stripped the Captain's bed. I keep meaning to."], [0, "Maid: That's Captain Corvane's room. He used to sit up all hours, writing."]], mv),
@@ -51,7 +52,7 @@ export const NPCS = {
   saltmere: [
     n(21, 20, 'rat', [['r_saltmere', "Barnacle: Here. It's a bit damp."], [0, "Barnacle: Squeak. This hole stinks of rope, but it's a good line.|Barnacle: The harbour's shut, so the traders come to me for news now."]], { f: 'rat' }),
     n(5, 12, 'pirate', [['ship', "Pirate: No hard feelings, eh? His jaw's still ticking."], [0, "Pirate: This is Captain Brinejaw's harbour. That's his ship. Keep walking."]], { d: 'right' }),
-    n(6, 16, 'pirate', [['ship', "Capt. Brinejaw: Second Wind, she's called. Pulls to the left.|Capt. Brinejaw: Ye won't get far. The canal's full of rock."], [0, "Capt. Brinejaw: Har! Broken watches! Mine works fine. I swallowed it.|Capt. Brinejaw: Ye want the ship? Come and take her!"]], { f: 'brinejaw', d: 'right' }),
+    n(6, 16, 'pirate', [['canal', "Capt. Brinejaw: So the canal's open. Now she'll go anywhere, if ye pull right."], ['ship', "Capt. Brinejaw: Second Wind, she's called. Pulls to the left.|Capt. Brinejaw: Ye won't get far. The canal's full of rock."], [0, "Capt. Brinejaw: Har! Broken watches! Mine works fine. I swallowed it.|Capt. Brinejaw: Ye want the ship? Come and take her!"]], { f: 'brinejaw', d: 'right' }),
     n(18, 13, 'woman', [['ship', 'Woman: You beat Brinejaw? We can have our boat back!'], [0, 'Woman: The tide stopped, so the boats stopped. Then the pirates moved in.']], mv),
     n(20, 7, 'old', "Sailor: To board her, just walk on. To land, sail up to the shore and step off.", mv),
     n(22, 14, 'man', "Man: The delvers live at the end of the coast road. I sold them a boat once. No idea why they wanted it.", mv),
@@ -62,7 +63,7 @@ export const NPCS = {
     n(9, 17, 'rat', [['r_fennick', 'Hopper: Letter! Dry, too.'], [0, "Hopper: Squeak! Mind the puddle. It's nine hops across this marsh. My cousin did it in eight."]], { f: 'rat' }),
     n(14, 13, 'marsh', [['mainspring', "Reeve: Bogmaw's dead? You're sure? Oh, bless you."], [0, "Reeve: There's a beast called Bogmaw in Mire Cave, west of here. Eats anything shiny.|Reeve: It had a whole cart of brass off the delvers. We never found the driver."]], mv),
     n(9, 10, 'marsh', "Fennick man: No noon, so nothing dries. I've been in wet socks for a hundred days.", mv),
-    n(17, 9, 'granny', "Granny: Toads and lizards can't take the cold. Bogmaw's the other way. Use fire.", mv),
+    n(17, 9, 'granny', "Granny: Toads and lizards can't take the cold. Bogmaw can't either, and it hates fire.", mv),
     n(16, 14, 'kid', [['gerald', 'Child: You FOUGHT Gerald? He says he let you win.'], [0, "Child: That slime's called Gerald. Don't fight him."]], mv),
     n(23, 13, 'cat', [['gerald', 'Gerald: Blorp. (He forgives you.)'], [0, 'Gerald: Blorp.']], { f: 'gerald', mon: 'slime' }),
     n(10, 20, 'marsh', [['canal', 'Fisher: I heard the bang from here! Is it open?'], [0, "Fisher: There's open sea south of here. We fished it until the rocks came down."]], mv),
@@ -94,10 +95,10 @@ export const NPCS = {
   lumen: [
     n(22, 18, 'rat', [['r_lumen', "Cipher: Yours. I didn't peek."], [0, "Cipher: Squeak. The sages want me to translate our letters. I can't read them either."]], { f: 'rat' }),
     n(16, 13, 'sage', [
-      ['noon&!skystone', "Sage Ione: You did it! I'd forgotten how hot it gets.|Sage Ione: You'll want an airship now. There's one in the old skyport, in the desert north-east of here. It needs a Skystone. Try Frostfang, in the far north."],
+      ['dusk&!boat&!betrayed', "Sage Ione: Is that Dusk? Can I hold it? No. Better not.|Sage Ione: Take our Reed Boat. The river south-east of here runs into Mount Cinder.|Sage Ione: And have this Winding Key. Some steward left it at breakfast. It opens clock locks."],
+      ['boat&!noon', "Sage Ione: Walk onto the river and you'll be in the boat. Mount Cinder's upstream. Use ice in there."],
+      ['noon&!skystone', "Sage Ione: You did it! I'd forgotten how hot it gets.|Sage Ione: You'll want an airship now. There's one in the old skyport, in the desert north-east of here. It needs a Skystone. Try Frostfang, in the far north-west."],
       ['skystone', "Sage Ione: With an airship you could reach Cloudrest, in the south-west. Or the Citadel, up in the north-east."],
-      ['dusk&!boat', "Sage Ione: Is that Dusk? Can I hold it? No. Better not.|Sage Ione: Take our Reed Boat. The river south-east of here runs into Mount Cinder.|Sage Ione: And have this Winding Key. Some steward left it at breakfast. It opens clock locks."],
-      ['boat', "Sage Ione: Walk onto the river and you'll be in the boat. Mount Cinder's upstream. Use ice in there."],
       [0, "Sage Ione: You're after the Hours? You'll want Dusk first. That's out west."],
     ], { f: 'ione' }),
     n(12, 12, 'sage', "Sage: Twelve hours on a dial. So why do the oldest books mention a thirteenth?", mv),
@@ -185,12 +186,13 @@ export const EVENTS = {
     const G = F.G; if (G.flags.corvane) G.flags.met = 1; if (!G.flags.midnight) return;
     Audio.music('odile');
     await say(G.flags.journal ? "You tell her you've read the Captain's journal.|Odile: Then you know. It makes no difference. They come when I call." : "Odile: Put them on the bench. Careful with Noon. Oh, look at them.");
+    if (G.flags.journal && await yesNo('Ask her the time, as Corvane did?')) await say("Odile: One minute to.|Odile: ...It's always one minute to.");
     // Cancel must not choose an ending.
     if (!(await yesNo('Give Odile the Hours?', false, false))) {
       await say("Odile: ...You know, then.|Odile: Please. She's seven.");
       if (!(await yesNo('Give Odile the Hours?', true, false))) G.flags.kept = 1;
     }
-    shake.v = 8; Audio.sfx('bell'); await wait(50); await F.scene('betrayal');
+    for (const i of [55, 56, 57, G.flags.kept ? 0 : 58]) delete G.inv[i]; shake.v = 8; Audio.sfx('bell'); await wait(50); await F.scene('betrayal');
     if (G.flags.kept) await say("She calls, and the Hours fly to her. Midnight turns round and comes back to you.|Odile: No. Give me that!|Odile: Fine. I'll do it without. Come on, Wren. Not one more minute.");
     else await say("Odile: It's only one minute. I can make it last.|Odile: I couldn't have fought the Wardens on my own. Thank you. " + (G.flags.journal ? "Corvane only tried to stop me." : "Corvane worked it out, you know.") + "|Odile: Come on, Wren. Not one more minute.");
     Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); F.scene('', 1); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
@@ -235,7 +237,7 @@ export const EVENTS = {
     if (id == 'odile') {
       await say(d.post); await say(BOSS.thirteenth.pre); Audio.sfx('bell'); shake.v = 14; await wait(60);
       F.halfHeal(); await toast('The party recovers.');
-      if (await F.battle(['thirteenth'], { boss: 1, music: 'final', keepRewind: 1 }) != 'win') return true;
+      if (await F.battle(['thirteenth'], { boss: 1, music: 'final' }) != 'win') return true;
       G.flags.ended = 1; await F.ending(); return true;
     }
     G.flags[id] = 1; if (id == 'corvane') await F.scene('corvane'); await say(d.post);
@@ -254,7 +256,7 @@ export const EVENTS = {
   // Echoes of the Fiends guard the stairs of the last dungeon.
   async echo(F, floor) { const [id, f] = ECHO[floor], k = 'echo' + floor; if (F.G.flags[k]) return true; await say(`An echo of the ${{ dusk: 'Fiend of Dusk', noon: 'Fiend of Noon', dawn: 'Fiend of Dawn', midnight: 'Fiend of Midnight' }[f]} blocks the stairs.`); if (await F.battle([id], { boss: 1, music: 'fiend' }) != 'win') return false; F.G.flags[k] = 1; return true; },
 };
-async function yesNoBoss(F, id) { return await yesNo(id == 'odile' ? 'Odile stands before the great clock. There\'s no way back. Go on?' : 'Something is waiting here. Go on?'); }
+async function yesNoBoss(F, id) { return await yesNo(id == 'odile' ? 'Odile is standing in the middle of the ticking. Go on?' : 'Something is waiting here. Go on?'); }
 
 export const PROLOGUE = ["Four Hours turned the world of Aevum: Dawn, Noon, Dusk and Midnight.", "One evening the sun touched the hills and stopped.", "Night didn't come. Bread wouldn't rise. Children stopped growing.", "A hundred days later it was still that evening, and four travellers came to the gates of Vesperhold.", "Each of them had a watch. All four had stopped at the same minute."];
 export const EPILOGUE = [
@@ -263,11 +265,11 @@ export const EPILOGUE = [
   "Odile takes her daughter's hand, and lets go of the pendulum.", "Odile: One more minute, love. Then it is.",
   "Midnight strikes twelve.",
 ];
-export const EPILOGUE2 = ["The doctors had said Wren wouldn't live past midnight.", "But midnight came a hundred days late, and by then the fever had gone.", "She woke at dawn and asked for bread.", "Odile never built another clock. She grows beans now. They're always late.", "In Saltmere the tide came in. In Fennick the washing dried. In Harrowgate they rang the evening bell.", "Corvane's sword hangs in the hall at Vesperhold. The King put it up himself.", "And four travellers walked on, with four old watches.", "They keep perfect time."];
+export const EPILOGUE2 = ["The doctors had said Wren wouldn't live past midnight.", "But midnight came a hundred days late, and by then the fever had gone.", "She woke at dawn and asked for bread.", "Odile never built another clock. She grows beans now. They're always late.", "In Saltmere the tide came in. In Fennick the washing dried. In Harrowgate they rang the evening bell.", "There's a hook in the hall at Vesperhold for Corvane's sword. The King won't ask for it back.", "And four travellers walked on, with four old watches.", "They keep perfect time."];
 export const EPILOGUE_K = [
   "Odile: ...What time is it?", "You put Midnight in her hand.",
   "Wren: Mama? You look tired. Were you working all night?", "Odile: Yes, little bird. Go back to sleep. I'll be right here.",
   "Odile: He tried to tell me. So did you.", "She sits down on the bed, and lets go of the pendulum.",
   "Midnight strikes twelve.",
 ];
-export const EPILOGUE2_K = ["One minute past midnight. Odile checked it twice.", "Wren was still breathing. The fever had broken weeks ago, and nobody had noticed.", "Odile told the King everything. She hung Corvane's sword in the hall herself.", "In Saltmere the tide came in. In Harrowgate they rang the evening bell.", "And four travellers walked on, with four old watches.", "They keep perfect time."];
+export const EPILOGUE2_K = ["One minute past midnight. Odile checked it twice.", "Wren was still breathing. The fever had broken weeks ago, and Odile had not noticed.", "Odile told the King everything. She put up the hook for Corvane's sword herself.", "In Saltmere the tide came in. In Harrowgate they rang the evening bell.", "And four travellers walked on, with four old watches.", "They keep perfect time."];

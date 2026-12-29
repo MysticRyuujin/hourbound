@@ -12,26 +12,27 @@ export function fight(party, ids, opt, inv) {
   while (b.round < 80 && b.party.some(alive) && b.foes.some(alive)) { for (const _ of playRound(b, ai(b, !opt.boss)));  if (!b.party.some(alive) && b.rewind) doRewind(b); }
   return b;
 }
+// Level, gear and spells are those of real play: the play bot at the dungeon door, plus one level. The budget is the price limit of one piece of gear.
 const STAGES = [ // name, level, gear budget, spell level, zones, fights, boss, hours, promoted
-  ['Observatory', 5, 260, 2, ['obs1', 'obs2'], 9, 'corvane', [], 0],
-  ['Saltmere', 7, 600, 2, ['east'], 3, 'brinejaw', [], 0],
-  ['Mire', 11, 750, 3, ['mire1', 'mire2'], 9, 'bogmaw', [], 0],
-  ['Barrow', 16, 2000, 4, ['barrow1', 'barrow2'], 12, 'mourne', [], 0],
-  ['Cinder', 20, 4300, 5, ['cinder1', 'cinder2'], 12, 'solgarr', [0], 0],
-  ['Frostfang', 23, 4400, 6, ['frost'], 10, 'rimewarden', [0, 1], 0],
-  ['Trial', 25, 4400, 6, ['trial'], 8, 'hourwyrm', [0, 1], 0],
-  ['Sunken', 28, 9000, 7, ['sunken1', 'sunken2'], 12, 'thalassa', [0, 1], 1],
-  ['Tower', 31, 14000, 7, ['tower1', 'tower2'], 12, 'nyxathor', [0, 1, 2], 1],
-  ['Thirteenth', 35, 14000, 8, ['void1', 'void2'], 12, 'odile+thirteenth', [0, 1, 2, 3], 1],
+  ['Observatory', 4, 60, 2, ['obs1', 'obs2'], 9, 'corvane', [], 0],
+  ['Saltmere', 6, 200, 2, ['east'], 3, 'brinejaw', [], 0],
+  ['Mire', 9, 270, 3, ['mire1', 'mire2'], 9, 'bogmaw', [], 0],
+  ['Barrow', 13, 500, 3, ['barrow1', 'barrow2'], 12, 'mourne', [], 0],
+  ['Cinder', 17, 950, 4, ['cinder1', 'cinder2'], 12, 'solgarr', [0], 0],
+  ['Frostfang', 21, 2500, 5, ['frost'], 10, 'rimewarden', [0, 1], 0],
+  ['Trial', 25, 4000, 6, ['trial'], 8, 'hourwyrm', [0, 1], 0],
+  ['Sunken', 28, 4300, 6, ['sunken1', 'sunken2'], 12, 'thalassa', [0, 1], 1],
+  ['Tower', 31, 6400, 7, ['tower1', 'tower2'], 12, 'nyxathor', [0, 1, 2], 1],
+  ['Thirteenth', 35, 8000, 7, ['void1', 'void2'], 12, 'odile+thirteenth', [0, 1, 2, 3], 1],
 ];
-const PARTIES = { standard: [0, 1, 3, 4], brawn: [0, 2, 2, 3], magic: [0, 5, 3, 4], odd: [1, 2, 5, 5] };
+const PARTIES = { standard: [0, 1, 3, 4], brawn: [0, 2, 2, 3], magic: [0, 5, 3, 4], odd: [1, 2, 5, 5], casters: [2, 3, 4, 5] };
 if (process.argv[1].endsWith('balance.mjs')) for (const [pn, cl] of Object.entries(PARTIES)) {
   console.log('==', pn);
   for (const [n, lv, bud, sl, zones, fights, boss, hours, pro] of STAGES) {
     const N = 60; let wipes = 0, bossWin = 0, rounds = 0, hpLeft = 0, bossR = 0, xp = 0, gold = 0, dead = 0, pot = 0, reached = 0;
     for (let k = 0; k < N; k++) {
       const p = cl.map(c => { const x = newChar(c, 'x'); x.lv = lv; if (pro) x.cls += 6; outfit(x, bud, sl); x.hp = maxHp(x); x.mp = maxMp(x); return x; });
-      const inv = lv < 16 ? { 1: 15, 6: 2 } : { 1: 10, 2: 12, 6: 4, 4: 3 }; const pot0 = (inv[1] || 0) + (inv[2] || 0); let ok = 1;
+      const inv = lv < 10 ? { 1: 15, 6: 2 } : { 1: 12, 2: 12, 6: 4, 4: 3 }; const pot0 = (inv[1] || 0) + (inv[2] || 0); let ok = 1;
       for (let f = 0; f < fights && ok; f++) {
         const zt = ZONES[zones[Math.floor(f * zones.length / fights)]]; let r = Math.random() * zt.reduce((s, e) => s + e[0], 0); const e = zt.find(e => (r -= e[0]) < 0);
         const b = fight(p, e[1], { hours, rewind: lv > 5 }, inv); rounds += b.round / fights;

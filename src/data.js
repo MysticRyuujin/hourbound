@@ -165,8 +165,8 @@ const b = (id, n, lv, hp, a, d, g, x) => m(id, n, x.s || id, lv, hp, a, d, g, { 
 b('corvane', 'Corvane', 6, 6.5, 1.15, 1, 1, { w: '', tell: AB.cut, ab: ab([.25, 'crush'], [.15, 'sweep']) });
 b('brinejaw', 'Capt. Brinejaw', 8, 5.5, 1.15, 1, 1, { w: 'b', ab: ab([.25, 'bite'], [.2, 'sweep']) });
 b('bogmaw', 'Bogmaw', 12, 7.5, 1.15, .9, .6, { w: 'fi', r: 'e', ab: ab([.25, 'bite'], [.2, 'sleepgas'], [.2, 'quake']) });
-b('mourne', 'Mourne', 17, 9, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
-b('solgarr', 'Solgarr', 20, 9.5, 1.05, 1, 1, { w: 'i', r: 'f', ab: ab([.2, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
+b('mourne', 'Mourne', 15, 8, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
+b('solgarr', 'Solgarr', 17, 9.5, 1.05, 1, 1, { w: 'i', r: 'f', ab: ab([.2, 'sun'], [.2, 'sweep'], [.2, 'crush']) });
 b('rimewarden', 'Rimewarden', 23, 10.5, 1.12, 1.3, .6, { w: 'f', r: 'i', ab: ab([.3, 'frost'], [.2, 'crush'], [.15, 'slow']) });
 b('hourwyrm', 'Hourwyrm', 25, 11, 1.2, 1.1, 1.2, { hd: [1, 1.5], w: '', r: 'fib', ab: ab([.25, 'gust'], [.2, 'stone'], [.2, 'bolt']) });
 b('thalassa', 'Thalassa', 28, 12, 1.15, 1.1, 1.1, { hd: [1.05, 1.55], w: 'b', r: 'i', ab: ab([.25, 'tide'], [.15, 'sleepgas'], [.2, 'sweep'], [.15, 'ink']) });

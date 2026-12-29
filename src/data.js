@@ -152,9 +152,9 @@ export const MON = {};
 // id, name, sprite, level, hp, atk, def, agi multipliers, options
 const m = (id, n, s, lv, hp, a, d, g, x = {}) => MON[id] = { n, s, lv, hp, a, d, g, ab: [], w: '', r: '', ...x };
 const ab = (...l) => l.map(([c, k]) => [c, AB[k]]);
-m('slime', 'Cogslime', 'slime', 1, 1.4, .8, .8, .9, { w: 'f' }); m('imp', 'Imp', 'imp', 1, 1.2, 1, .7, 1.4); m('rat', 'Key Rat', 'rat', 2, 1.1, 1, .7, 1.2); m('wolf', 'Wolf', 'wolf', 3, 1, 1.1, .8, 1.3);
-m('bat', 'Bat', 'bat', 3, .7, .9, .6, 1.7, { w: 'b' }); m('skeleton', 'Skeleton', 'skeleton', 4, 1.1, 1.05, 1, .8, { w: 'hf', r: 'd', un: 1 }); m('fungus', 'Shrieker', 'fungus', 4, 1.1, .8, .9, .4, { w: 'f', ab: ab([.35, 'sleepgas']) }); m('bandit', 'Bandit', 'bandit', 5, 1, 1.1, .9, 1.2);
-m('cultist', 'Hour Cultist', 'cultist', 5, .9, .8, .7, .9, { rear: 1, ab: ab([.5, 'ember']) }); m('armor', 'Hollow Plate', 'armor', 6, 1.4, 1.1, 1.5, .6, { w: 'b', un: 1 });
+m('slime', 'Cogslime', 'slime', 1, 2.8, 1.35, .8, .9, { w: 'f' }); m('imp', 'Imp', 'imp', 1, 2.4, 1.5, .7, 1.4); m('rat', 'Key Rat', 'rat', 2, 1.65, 1.35, .7, 1.2); m('wolf', 'Wolf', 'wolf', 3, 1.5, 1.45, .8, 1.3);
+m('bat', 'Bat', 'bat', 3, 1.1, 1.45, .6, 1.7, { w: 'b' }); m('skeleton', 'Skeleton', 'skeleton', 4, 1.75, 1.7, 1, .8, { w: 'hf', r: 'd', un: 1 }); m('fungus', 'Shrieker', 'fungus', 4, 1.1, .8, .9, .4, { w: 'f', ab: ab([.35, 'sleepgas']) }); m('bandit', 'Bandit', 'bandit', 5, 1, 1.1, .9, 1.2);
+m('cultist', 'Hour Cultist', 'cultist', 5, 1.45, 1.3, .7, .9, { rear: 1, ab: ab([.5, 'ember']) }); m('armor', 'Hollow Plate', 'armor', 6, 2.25, 1.75, 1.5, .6, { w: 'b', un: 1 });
 m('pirate', 'Pirate', 'pirate', 5, 1, 1, .9, 1); m('crab', 'Reef Crab', 'crab', 7, 1, 1.05, 1.7, .6, { w: 'b' }); m('piranha', 'Finjaw', 'piranha', 7, .8, 1.15, .7, 1.5, { w: 'b' }); m('shark', 'Sharkman', 'shark', 9, 1.6, 1.15, 1, 1, { w: 'b' });
 m('spider', 'Spider', 'spider', 7, .9, 1.05, .9, 1.2, { ab: ab([.35, 'bite']) }); m('cobra', 'Cobra', 'cobra', 8, .9, 1.1, .8, 1.3, { ab: ab([.4, 'bite']) }); m('toad', 'Bog Toad', 'toad', 8, 1.3, .95, .9, .6, { w: 'i' }); m('ghoul', 'Ghoul', 'ghoul', 9, 1.7, 1.1, .8, .5, { w: 'fh', r: 'd', un: 1, ab: ab([.25, 'bite']) }); m('ogre', 'Ogre', 'ogre', 9, 2, 1.25, .9, .6, { ab: ab([.2, 'crush']) }); m('lizardman', 'Lizardman', 'lizardman', 9, 1.4, 1.1, 1.1, 1, { w: 'i' });
 m('wisp', 'Grave Wisp', 'wisp', 12, .7, .8, 1.2, 1.6, { rear: 1, w: 'ih', r: 'fd', un: 1, ab: ab([.6, 'ember']) }); m('mummy', 'Tapebound', 'mummy', 13, 1.7, 1.15, 1, .5, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'slow']) }); m('wraith', 'Wraith', 'wraith', 14, 1.2, 1, 1.1, 1.2, { w: 'fh', r: 'di', un: 1, ab: ab([.35, 'leech'], [.15, 'wail']) }); m('treant', 'Gallows Tree', 'treant', 13, 2.2, 1.15, 1.2, .3, { w: 'f', r: 'e', ab: ab([.2, 'crush']) }); m('harpy', 'Harpy', 'harpy', 12, 1.1, 1.05, .8, 1.6, { rear: 1, w: 'b', ab: ab([.25, 'gust']) }); m('bonelord', 'Bone Knight', 'skeleton', 14, 1.3, 1.2, 1.2, .9, { h: [200, 1, .9], w: 'h', r: 'd', un: 1 }); m('direwolf', 'Dusk Wolf', 'wolf', 12, 1.1, 1.2, .9, 1.4, { h: [230, 1.2, .8] });
@@ -166,7 +166,7 @@ m('sentry', 'Brass Sentry', 'sentry', 28, 1.8, 1.2, 1.5, .9, { w: 'b', ab: ab([.
 m('voidknight', 'Lost Second', 'armor', 33, 2.2, 1.3, 1.5, 1, { h: [260, 1.4, .8], w: 'h', r: 'd', un: 1, ab: ab([.2, 'crush']) }); m('voidwraith', 'Lost Minute', 'wraith', 33, 1.9, 1.15, 1.2, 1.4, { h: [60, 1.5, 1], w: 'h', r: 'di', un: 1, ab: ab([.3, 'dark'], [.25, 'leech']) }); m('voiddragon', 'Lost Year', 'dragon', 35, 4.6, 1.35, 1.2, 1.1, { h: [250, 1, .8], w: 'h', r: 'dfi', ab: ab([.3, 'dark'], [.2, 'sweep']) }); m('chronogolem', 'Lost Age', 'golem', 34, 3.2, 1.35, 1.7, .4, { h: [230, 1.5, 1], w: 'h', r: 'fbd', ab: ab([.25, 'quake']) });
 // Bosses. nd and hd: [HP, attack] factors on a normal and on a hard journey. tell: a heavy move that the boss announces one round before.
 const b = (id, n, lv, hp, a, d, g, x) => m(id, n, x.s || id, lv, hp, a, d, g, { boss: 1, ...x });
-b('corvane', 'Corvane', 6, 6.5, 1.15, 1, 1, { w: '', tell: AB.cut, ab: ab([.25, 'crush'], [.15, 'sweep']) });
+b('corvane', 'Corvane', 6, 8.5, 1.5, 1, 1, { w: '', tell: AB.cut, ab: ab([.25, 'crush'], [.15, 'sweep']) });
 b('brinejaw', 'Capt. Brinejaw', 8, 5.5, 1.15, 1, 1, { w: 'b', ab: ab([.25, 'bite'], [.2, 'sweep']) });
 b('bogmaw', 'Bogmaw', 12, 7.5, 1.15, .9, .6, { w: 'fi', r: 'e', ab: ab([.25, 'bite'], [.2, 'sleepgas'], [.2, 'quake']) });
 b('mourne', 'Mourne', 15, 8, 1.1, 1, 1.1, { w: 'fh', r: 'di', un: 1, ab: ab([.25, 'dirge'], [.2, 'leech'], [.15, 'wail'], [.15, 'icicle']) });
@@ -186,8 +186,9 @@ b('thirteenth', 'Thirteenth Hour', 38, 10, 1.2, 1.05, 1.3, { hd: [1, 1.06], r: '
 export function monStats(id) {
   const o = MON[id], L = o.lv, late = Math.max(0, L - 18);
   const hp = Math.round((7 + L * 5.2 + L * L * .3 - late * late * .22) * o.hp), k = L < 9 ? 1 : !o.boss ? 1.1 : L < 36 ? 1.35 : 1.15; // Bosses hit harder than common foes of their level.
+  // The first foes are tough for their level, so that Fight alone does not win the first dungeon. They give less XP and gold than their HP says.
   return { id, n: o.n, hp, mhp: hp, atk: (6 + L * 2.6 - late * .95) * o.a * k, def: (2 + L * 1.35) * o.d, mag: (6 + L * 2.5 - late * .9) * k, mdef: 2 + L * 1.1, agi: (4 + L * .9) * o.g,
-    xp: Math.round((3 + L * 1.7 + L * L * .42) * (o.boss ? o.hp * 1.1 : (.5 + o.hp / 2)) * (1 - Math.min(.55, Math.max(0, L - 12) / 36))), g: Math.round((9 + L * 6 + L * L * .13) * (o.boss ? o.hp : (.6 + o.hp * .4)) * (L > 32 ? .5 : 1)) };
+    xp: Math.round((3 + L * 1.7 + L * L * .42) * (o.boss ? o.hp * 1.1 : (.5 + o.hp / 2)) * (1 - Math.min(.55, Math.max(0, L - 12) / 36)) * Math.min(1, .4 + L * .12)), g: Math.round((9 + L * 6 + L * L * .13) * (o.boss ? o.hp : (.6 + o.hp * .4)) * (L > 32 ? .5 : 1) * Math.min(1, .3 + L * .1)) };
 }
 // Encounter zones: [weight, monsters...]
 const z = s => s.split('|').map(r => { const p = r.trim().split(' '); return [+p[0], p.slice(1).flatMap(q => { const [i, n] = q.split('*'); return Array(+n || 1).fill(i); })]; });

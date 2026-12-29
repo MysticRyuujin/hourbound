@@ -234,7 +234,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     Audio.jingle('victory', null, 1); await wait(20); G.gold += gold; const ups = [];
     for (const c of live) { const h = maxHp(c), m = maxMp(c); if (gainXp(c, each)) ups.push([c, h, m]); }
     b.foes.forEach(u => { const e = note(G, u.id); e[0] = Math.min(127, e[0] + 1); });
-    const drop = !boss && Math.random() < .14 ? [1, 1, 5, 9, 4, 6][Math.floor(Math.random() * 6)] : 0; if (drop) G.inv[drop] = Math.min(99, (G.inv[drop] || 0) + 1);
+    const drop = !boss && Math.random() < .14 ? [1, 1, 1, 15, 15, 9, 4, 6][Math.floor(Math.random() * 8)] : 0; if (drop) G.inv[drop] = Math.min(99, (G.inv[drop] || 0) + 1);
     const box = async (ls, guard) => { const l = push({ draw() { const h = 14 + ls.length * 12; win(50, 24, 220, h); ls.forEach((t, i) => text(t, VW / 2, 33 + i * 12, i ? undefined : GOLD, .5)); more(257, 18 + h); } }); await pressed(guard); pop(l); };
     await box(['Victory!', `${each} experience ${live.length < 4 ? 'per survivor' : 'each'}`, `${gold} gold`, ...(drop ? [`Found: ${ITEMS[drop].n}`] : [])], boss ? 30 : 10);
     if (ups.length) { Audio.sfx('buff'); await box(['Level up!', ...ups.map(([c, h, m]) => `${c.name}: Lv ${c.lv}  HP +${maxHp(c) - h}` + (maxMp(c) > m ? `  MP +${maxMp(c) - m}` : ''))], 15); }

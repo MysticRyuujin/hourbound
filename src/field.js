@@ -92,6 +92,7 @@ export async function playField(G) {
       if (town && !map.dark && !G.flags.ended) { const [c, a] = tintAt(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a * .6; g.fillStyle = c; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     }
     if (!G.flags.quest && !isW()) { const s = document.body.classList.contains('touch') ? 'Pad: walk    A: talk    Menu: menu' : 'Arrows: walk    Z: talk    M: menu', w = tw(s) + 20; win((VW - w) / 2, VH - 24, w, 20); text(s, VW / 2, VH - 18, WHITE, .5); }
+    if (hurtT > 0) fill(hurtC, opt.calm ? .1 : hurtT * .045);
     if (banner > 0) { const w = tw(bannerT) + 28, y = Math.min(6, 6 - (banner > 110 ? (banner - 110) * 3 : banner < 10 ? (10 - banner) * 3 : 0)); win((VW - w) / 2, y, w, 20); text(bannerT, VW / 2, y + 6, WHITE, .5); }
   }
   // The great clock is drawn in points, so that it stays as sharp as the tiles.
@@ -179,12 +180,15 @@ export async function playField(G) {
       encounter(zoneFor(G.x, G.y, t), t == T.road ? .4 : G.mode == 'ship' ? .55 : isForest(t) ? 1.25 : .9);
     } else {
       const e = map.ev[G.x + ',' + G.y]; if (e) { if (e.shop) { G.y++; G.dir = 'down'; trail.forEach(t => { t.x = t.tx = G.x; t.y = t.ty = G.y; }); await shop(G, F, e.shop, e.town); music(); return; } if (e.leave) return F.leave(); if (e.go) { if (map.id == 'void' && map.end[0] == G.x && map.end[1] == G.y && map.floor < 4) { if (!(await EVENTS.echo(F, map.floor)) || dead) return; } Audio.sfx('step_stairs'); await fadeTo(1, 10); const [id, f, at] = e.go; await F.warp(id, f, at == 'end' ? getMap(id, f).end : null); await fadeTo(0, 10); F.autosave(); return; } }
-      if (map.dun && map.base[G.y * map.w + G.x] == 6 && ['volcano', 'marsh', 'ice'].includes(map.hazard)) { const [a, b] = DIRS[G.dir]; if (map.hazard == 'volcano' || map.hazard == 'ice' || G.steps % 2) { G.party.forEach(c => { if (c.hp > 1) c.hp = Math.max(1, c.hp - (map.hazard == 'volcano' ? 3 : 1)); }); hurtT = 5; if (tick - lastHurt > 30) { Audio.sfx('poison'); lastHurt = tick; } } }
+      if (hazAt(G.x, G.y)) hurt(HAZ[map.hazard], HAZCOL[map.hazard]);
       if (map.zone) encounter(map.zone, map.rate || 1);
     }
-    if (G.steps % 4 == 0) G.party.forEach(c => { if (c.st.poison && c.hp > 1) { c.hp--; } });
+    if (G.steps % 4 == 0) hurt(.02, HAZCOL.marsh, c => c.st.poison);
   }
-  let hurtT = 0, lastHurt = 0, pending = null, lastFoes = null;
+  // A step on a hazard tile takes this share of max HP from each member. Poison takes 2% on each fourth step. The last HP stays.
+  const HAZ = { volcano: .04, marsh: .02, ice: .02 }, HAZCOL = { volcano: '#e8501c', marsh: '#7ac040', ice: '#bfe8ff' }, hazAt = (x, y) => !isW() && map.dun && HAZ[map.hazard] && map.base[y * map.w + x] == 6;
+  let hurtT = 0, hurtC, lastHurt = 0, pending = null, lastFoes = null;
+  function hurt(share, col, who = () => 1) { const l = G.party.filter(c => c.hp > 1 && who(c)); if (!l.length) return; l.forEach(c => c.hp = Math.max(1, c.hp - Math.ceil(maxHp(c) * share))); hurtT = 8; hurtC = col; if (tick - lastHurt > 30) { Audio.sfx('poison'); lastHurt = tick; } }
   function encounter(z, rate) { if (window.__noenc) return; if (G.repel > 0) { G.repel--; rate *= .3; } danger += rate; if (danger < limit) return; danger = 0; limit = 18 + rnd(24); if (z == 'ocean' && !G.flags.skystone) z = 'sea2'; const t = ZONES[z]; do { let r = Math.random() * t.reduce((s, e) => s + e[0], 0); pending = t.find(e => (r -= e[0]) < 0)[1]; } while (pending == lastFoes && t.length > 1); lastFoes = pending; } // Never the same group twice in a row.
   async function interact() {
     if (isW()) {
@@ -203,8 +207,8 @@ export async function playField(G) {
     if (map.dial && map.dial[0] == x && map.dial[1] == y) { if (await yesNo('A brass dial. It points down, to the Observatory door. Turn it?')) await F.leave(); return; }
     const ov = map.over[y * map.w + x]; if (map.town && !map.dun) { const S = { 34: 'Books on clocks, tides and bees. All of them stop at the same page.', 25: 'You drop a pebble. You wait. You are still waiting.', 39: 'The stone reads: "Resting until morning."', 36: 'The tea is still warm. It has been warm for a hundred days.', 35: 'The bed is made.' }[ov]; if (S) return say(S); }
   }
-  // Tap to walk: find a path to the tile.
-  let route = []; function goTo(t) { const [cx, cy] = cam(), X = Math.floor((cx + t[0]) / 16), Y = Math.floor((cy + t[1]) / 16); if (X == G.x && Y == G.y) return interactSoon = true; const key = (x, y) => x + ',' + y, from = { [key(G.x, G.y)]: null }, q = [[G.x, G.y]]; let hitT = null; for (let i = 0; i < q.length && i < 900; i++) { const [x, y] = q[i]; if (x == X && y == Y) { hitT = [x, y]; break; } for (const d in DIRS) { const a = x + DIRS[d][0], b = y + DIRS[d][1], k = key(a, b); if (k in from) continue; const target = a == X && b == Y; if (!target && (!canGo(a, b) || (isW() ? siteAt[idx(a, b)] && G.mode == 'walk' : map.ev[k]))) continue; from[k] = [x, y, d]; q.push([a, b]); } } if (!hitT) return; route = []; let c = hitT; while (from[key(...c)]) { const [x, y, d] = from[key(...c)]; route.unshift(d); c = [x, y]; } }
+  // Tap to walk: find a path to the tile. It goes round the hazard tiles if there is a way round.
+  let route = []; function goTo(t) { const [cx, cy] = cam(), X = Math.floor((cx + t[0]) / 16), Y = Math.floor((cy + t[1]) / 16); if (X == G.x && Y == G.y) return interactSoon = true; const key = (x, y) => x + ',' + y; for (const safe of [1, 0]) { const from = { [key(G.x, G.y)]: null }, q = [[G.x, G.y]]; let hitT = null; for (let i = 0; i < q.length && i < 900; i++) { const [x, y] = q[i]; if (x == X && y == Y) { hitT = [x, y]; break; } for (const d in DIRS) { const a = x + DIRS[d][0], b = y + DIRS[d][1], k = key(a, b); if (k in from) continue; const target = a == X && b == Y; if (!target && (!canGo(a, b) || safe && hazAt(a, b) || (isW() ? siteAt[idx(a, b)] && G.mode == 'walk' : map.ev[k]))) continue; from[k] = [x, y, d]; q.push([a, b]); } } if (!hitT) continue; route = []; let c = hitT; while (from[key(...c)]) { const [x, y, d] = from[key(...c)]; route.unshift(d); c = [x, y]; } return; } }
   let interactSoon = false;
   F.debug = { place, get last() { return lastGood; }, get map() { return map; }, get npcs() { return npcs; }, blocked: (x, y) => map ? blocked(x, y) : !canGo(x, y), siteAt, get busy() { return busy; }, get moving() { return !!mv; }, get defeats() { return defeats; }, get hand() { return hand % 4; }, bossHere, music }; F.quit = () => quit = true;
   const layer = push({ full: 1, draw, update() {

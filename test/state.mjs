@@ -23,6 +23,7 @@ async function page(disk) {
   F().debug.place('vesper', 0); let n; if (!await seen(() => n = F().debug.npcs.find(n => n.mvg), 60000)) throw Error('nobody walks');
   const to = [n.tx, n.ty]; n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[n.dir]; await seen(() => !n.mvg); r.villager = [[n.x, n.y], to];
   r.steps = []; for (const n of [13, 20]) { F().debug.place('world', 0, [41, 49, 'right']); G().mode = 'walk'; await step(4); U.press('right'); await step(n); U.release('right'); await seen(() => !F().debug.moving); r.steps.push(G().x - 41); }
+  F().debug.place('mire', 0); { const m = F().debug.map, free = i => !F().debug.blocked(i % m.w, i / m.w | 0), i = m.base.findIndex((v, i) => v == 6 && free(i) && m.base[i - 1] < 3 && free(i - 1)), [c, p] = G().party, two = c => Math.ceil(D.maxHp(c) * .02); F().debug.place('mire', 0, [i % m.w - 1, i / m.w | 0, 'right']); c.hp = D.maxHp(c); p.hp = D.maxHp(p); p.st.poison = 99; G().steps = 3; const ne = window.__noenc; window.__noenc = 1; await step(4); U.press('right'); await step(13); U.release('right'); await seen(() => !F().debug.moving); window.__noenc = ne; delete p.st.poison; r.bog = [D.maxHp(c) - c.hp, two(c), D.maxHp(p) - p.hp, 2 * two(p)]; }
 
   const fight = async back => {
     const s = D.SITES.vesper, rnd = Math.random; let b = null, d = 'down', menu = false, was; F().debug.place('world', 0, [s.x, s.y + 3, 'down']); G().mode = 'walk'; G().inv[50] = 1; G().party.forEach(c => c.hp = 999);
@@ -52,6 +53,7 @@ for (const disk of [false, true]) {
   assert.deepEqual(r.copy, ['Copied.', 'Copied.', 'Select the text and copy it by hand.', 'Select the text and copy it by hand.', 'Select the text and copy it by hand.']); assert.equal(r.letter, 'delver');
   assert.deepEqual(r.villager[0], r.villager[1], 'the villager arrives on its tile');
   assert.deepEqual(r.steps, [1, 2], 'a key press of 13 frames moves one tile, and one of 20 frames moves two');
+  assert.ok(r.bog[1] > 0 && r.bog[0] == r.bog[1] && r.bog[2] == r.bog[3], 'a step on a marsh tile takes 2% of max HP, and poison takes 2% more on the fourth step');
   assert.deepEqual(r.strike, { was: 1, text: 'You strike first!', menu: true, round: 1, rewind: false, guard: false, hp: 999 }, 'a rewind repeats the first strike');
   assert.deepEqual({ ...r.ambush, hp: 0 }, { was: -1, text: 'Ambush!', menu: false, round: 1, rewind: false, guard: false, hp: 0 }, 'a rewind repeats the ambush');
   assert.deepEqual(r.rows, ['Continue', 'Last footprint', 'After the end', 'New journey', 'Letter', 'How to play', 'Options']); assert.deepEqual(r.rows2, r.rows);

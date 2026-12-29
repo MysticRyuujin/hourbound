@@ -184,8 +184,8 @@ export async function playField(G) {
     }
     if (G.steps % 4 == 0) G.party.forEach(c => { if (c.st.poison && c.hp > 1) { c.hp--; } });
   }
-  let hurtT = 0, lastHurt = 0, pending = null;
-  function encounter(z, rate) { if (window.__noenc) return; if (G.repel > 0) { G.repel--; rate *= .3; } danger += rate; if (danger < limit) return; danger = 0; limit = 18 + rnd(24); if (z == 'ocean' && !G.flags.skystone) z = 'sea2'; const t = ZONES[z]; let r = Math.random() * t.reduce((s, e) => s + e[0], 0); pending = t.find(e => (r -= e[0]) < 0)[1]; }
+  let hurtT = 0, lastHurt = 0, pending = null, lastFoes = null;
+  function encounter(z, rate) { if (window.__noenc) return; if (G.repel > 0) { G.repel--; rate *= .3; } danger += rate; if (danger < limit) return; danger = 0; limit = 18 + rnd(24); if (z == 'ocean' && !G.flags.skystone) z = 'sea2'; const t = ZONES[z]; do { let r = Math.random() * t.reduce((s, e) => s + e[0], 0); pending = t.find(e => (r -= e[0]) < 0)[1]; } while (pending == lastFoes && t.length > 1); lastFoes = pending; } // Never the same group twice in a row.
   async function interact() {
     if (isW()) {
       if (G.mode == 'air') { const q = [[0, 0], ...(siteAt[idx(G.x, G.y)] ? [[0, 1], [0, 2], [1, 0], [-1, 0], [2, 0], [-1, 1], [1, -1], [0, -1]] : [])].map(([a, b]) => idx(G.x + a, G.y + b)).find(i => landable(world[i]) && !siteAt[i]); if (q != null) { G.x = q % W; G.y = Math.floor(q / W); for (; lift > 0; lift -= .05) await frame(); lift = 0; G.mode = 'walk'; G.air = { x: G.x, y: G.y }; music(); } else { Audio.sfx('error'); showBanner(siteAt[idx(G.x, G.y)] == 'sunken' ? 'Only a ship can reach the spire.' : 'The Skylark cannot land here.'); } return; }

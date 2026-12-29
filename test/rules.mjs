@@ -57,4 +57,6 @@ const { MON } = await import('../src/data.js');
   for (const s of Object.values(SPELLS)) assert.ok(tw(`Tier ${s.lv}, ${s.mp} MP. ${s.d}`) <= 296, s.n); for (const c of CLASSES) for (const l of (c.d || '').split('\n')) assert.ok(tw(l) <= 296, l); }
 // Only the journey that came from the finished slot autosaves into it.
 { const a = G(), b = G(); a.flags.ended = b.flags.ended = 1; b.gold = 7; saveTo('save', a); assert.equal(loadFrom('save'), null); saveTo('auto', b); const w = loadFrom('won'); assert.equal(w.gold, 500); w.gold = 9; saveTo('auto', w); assert.equal(loadFrom('won').gold, 9); saveTo('save', b); b.gold = 8; saveTo('auto', b); assert.equal(loadFrom('won').gold, 8); }
+// A zone gets more groups of its own foes, and none is larger than the written groups.
+{ const { ZONES } = await import('../src/data.js'); assert.ok(ZONES.barrow2.length > 5 && ZONES.barrow2.every(e => e[1].length < 4)); }
 console.log('rules ok');

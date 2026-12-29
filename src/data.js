@@ -216,6 +216,16 @@ export const ZONES = {
   void1: z('3 voidknight*2|3 voidwraith*2|2 chronogolem|2 dragon frostdragon|2 voidwraith voidknight*2'),
   void2: z('3 voiddragon|3 chronogolem*2|3 voidwraith*3|2 voidknight*3|2 voiddragon voidwraith'),
 };
+// More arrangements: a zone also gets other groups of its own foes that fit the groups above. Such a group is no larger, has at most three kinds,
+// gives no more XP than the strongest written group and at most 15% less than the weakest. The strongest or weakest of them go, until their mean XP is at most
+// that of the written groups and at most 10% below it. A new group comes up as often as an average written group.
+for (const t of Object.values(ZONES)) {
+  const xp = g => g.reduce((s, i) => s + monStats(i).xp, 0), key = g => [...g].sort() + '', kinds = [...new Set(t.flatMap(e => e[1]))], n = t.map(e => e[1].length), x = t.map(e => xp(e[1])), have = new Set(t.map(e => key(e[1]))), out = [];
+  const add = (g, from) => { if (g.length >= Math.min(...n) && xp(g) >= Math.min(...x) * .85 && xp(g) <= Math.max(...x) && new Set(g).size < 4 && !have.has(key(g))) out.push(g); if (g.length < Math.max(...n)) for (let i = from; i < kinds.length; i++) add([...g, kinds[i]], i); };
+  add([], 0); out.sort((a, b) => xp(a) - xp(b)); const w = t.reduce((s, e) => s + e[0], 0), m = t.reduce((s, e) => s + e[0] * xp(e[1]), 0) / w, mean = () => xp(out.flat()) / out.length;
+  while (out.length > 1 && mean() > m) out.pop(); while (out.length > 1 && mean() < m * .9) out.shift();
+  const k = t.length; t.forEach(e => e[0] *= k); t.push(...out.map(g => [w, g]));
+}
 // What a Rogue can steal: a fixed item from each boss, otherwise by level [below level, items].
 export const STEAL = { corvane: 4, brinejaw: 2, bogmaw: 4, mourne: 10, solgarr: 3, rimewarden: 3, hourwyrm: 3, thalassa: 3, nyxathor: 3, mourne2: 6, solgarr2: 6, thalassa2: 2, nyxathor2: 3, odile: 3 };
 export const STEALS = [[10, [1, 1, 5]], [20, [1, 5, 9, 4]], [30, [2, 4, 5, 10]], [99, [2, 2, 4, 6]]];

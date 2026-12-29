@@ -33,10 +33,10 @@ export function start() {
   const fit = () => {
     const b = document.body, W = innerWidth, H = innerHeight, touch = b.classList.contains('touch'), port = H > W * 1.05;
     b.classList.toggle('port', port);
-    const availH = touch && port ? Math.max(H - 190, H * .5) : H, availW = touch && !port ? W - 220 : W;
+    const availH = touch && port ? Math.max(H - 220, H * .5) : H, availW = touch && !port ? W - 240 : W;
     let s = Math.min(Math.max(availW, W * .5) / VW, availH / VH); const dpr = devicePixelRatio || 1, ds = Math.floor(s * dpr) / dpr; if (ds / s > .9) s = ds;
     const k = Math.min(5, Math.max(2, Math.ceil(s * dpr - .01))); cv.width = VW * k; cv.height = VH * k; scale = k;
-    cv.style.width = VW * s + 'px'; cv.style.height = VH * s + 'px'; b.style.setProperty('--lift', port ? Math.max(0, (H - VH * s - 190) / 2) + 'px' : '0px'); cv.style.imageRendering = Math.abs(s * dpr - k) < .02 ? 'pixelated' : 'auto';
+    cv.style.width = VW * s + 'px'; cv.style.height = VH * s + 'px'; b.style.setProperty('--lift', port ? Math.max(0, (H - VH * s - 220) / 2) + 'px' : '0px'); cv.style.imageRendering = Math.abs(s * dpr - k) < .02 ? 'pixelated' : 'auto';
   };
   addEventListener('resize', fit); fit(); start.fit = fit;
   const codes = new Set(); let letGo;
@@ -52,7 +52,7 @@ export function start() {
   cv.addEventListener('contextmenu', e => { e.preventDefault(); press('b'); release('b'); });
   // Direction pad: slide a thumb over it.
   const pad = document.getElementById('pad'); let pid = null, cur = null;
-  const dir = e => { const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; const d = Math.hypot(x, y) < r.width * .1 ? null : Math.abs(x) > Math.abs(y) ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'; if (d != cur) { if (cur) release(cur); cur = d; if (d) press(d); pad.dataset.d = d || ''; } };
+  const dir = e => { const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; const d = Math.hypot(x, y) < r.width * .07 ? null : Math.abs(x) > Math.abs(y) ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'; if (d != cur) { if (cur) release(cur); cur = d; if (d) press(d); pad.dataset.d = d || ''; } };
   pad.addEventListener('pointerdown', e => { e.preventDefault(); if (pid != null) return; pid = e.pointerId; pad.setPointerCapture(pid); dir(e); }); pad.addEventListener('pointermove', e => { if (e.pointerId == pid) dir(e); });
   const padUp = () => { pid = null; if (cur) release(cur); cur = null; pad.dataset.d = ''; };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { if (e.pointerId == pid) padUp(); });

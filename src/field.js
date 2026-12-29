@@ -6,7 +6,7 @@ import { getMap, DUNGEONS } from './maps.js';
 import { ZONES, ITEMS, CLASSES } from './data.js';
 import { battle, HCOL } from './battle.js';
 import { mainMenu, shop, portrait, journal, codeBox } from './menu.js';
-import { EVENTS, cond, EPILOGUE, EPILOGUE2, EPILOGUE_K, EPILOGUE2_K, objective } from './story.js';
+import { EVENTS, cond, EPILOGUE, EPILOGUE2, EPILOGUE_K, EPILOGUE2_K, EPILOGUE_R, EPILOGUE2_R, objective } from './story.js';
 import { maxHp, maxMp, alive, base, rnd, HOURS } from './core.js';
 import { saveTo, encode, decode } from './save.js';
 import { Audio } from './audio.js';
@@ -41,7 +41,7 @@ export async function playField(G) {
     for (const e of o) g.drawImage(e, X, Y);
   }
   const tintAt = () => { // The light of the Hours the party has restored.
-    const h = G.hours; if (!h.length || G.flags.betrayed && !G.flags.ended) return ['#c6c2ee', .8, .3]; const C = { 0: ['#ffa27c', .55, 0], 1: ['#fffbe8', .25, 0], 2: ['#ffc4d8', .5, 0], 3: ['#6f7fd8', .72, .1] }, k = G.steps / 140, a = C[h[Math.floor(k) % h.length]]; return a; };
+    const h = G.hours; if (!h.length || G.flags.betrayed && !G.flags.refused && !G.flags.ended) return ['#c6c2ee', .8, .3]; const C = { 0: ['#ffa27c', .55, 0], 1: ['#fffbe8', .25, 0], 2: ['#ffc4d8', .5, 0], 3: ['#6f7fd8', .72, .1] }, k = G.steps / 140, a = C[h[Math.floor(k) % h.length]]; return a; };
   function sheetOf(m) { const s = IMG[m.sheet + '_' + m.id] || IMG[m.sheet]; return m.hue ? cached('sh' + m.id, () => recolor(s, m.hue)) : s; }
   // Each town flower bed gets its own petal colours. Leaves and soil keep the colours of the sheet.
   const bed = v => cached('bed' + map.id + v, () => {
@@ -80,7 +80,7 @@ export async function playField(G) {
       map.chests.forEach((c, i) => tile(IMG.objects, G.chests.has(ck(i)) ? 1 : 0, sx(c.x), sy(c.y)));
       if (map.altar) { tile(IMG.objects, 4 + Math.floor(tick / 30) % 2, sx(map.altar[0]), sy(map.altar[1])); }
       const list = npcs.map(n => ({ y: n.y * 16 + n.py, d: () => n.mon ? g.drawImage(monImg('gerald'), sx(n.x), sy(n.y) + Math.floor(tick / 24) % 2, 16, 15 - Math.floor(tick / 24) % 2) : charFrame(IMG.chars, n.s < IMG.chars.height / 16 ? n.s : n.s == 31 ? 26 : 20, n.dir, n.mvg ? Math.floor(tick / 8) % 2 ? 1 : 0 : 0, sx(n.x) + n.px, sy(n.y) + n.py - 3) }));
-      if (bossHere()) { const [bx, by, id] = map.boss; list.push({ y: by * 16, d: () => { if (id == 'corvane') { charFrame(IMG.chars, 26, 'down', 0, sx(bx), sy(by) - 3); charFrame(IMG.chars, 14, 'down', 0, sx(bx) + 16, sy(by) - 6); } else if (id == 'odile') charFrame(IMG.chars, 14, 'down', 0, sx(bx), sy(by) - 3 + Math.round(Math.sin(tick / 20) * 2)); else tile(IMG.objects, 10, sx(bx), sy(by) - 3 + Math.floor(tick / 24) % 2); } }); }
+      if (bossHere()) { const [bx, by, id] = map.boss; list.push({ y: by * 16, d: () => { if (id == 'corvane') { charFrame(IMG.chars, 26, 'down', 0, sx(bx), sy(by) - 3); charFrame(IMG.chars, 14, 'down', 0, sx(bx) + 16, sy(by) - 6); } else if (id == 'odile') G.flags.refused ? tile(IMG.objects, 6 + Math.floor(tick / 24) % 2, sx(bx), sy(by) - 3) : charFrame(IMG.chars, 14, 'down', 0, sx(bx), sy(by) - 3 + Math.round(Math.sin(tick / 20) * 2)); else tile(IMG.objects, 10, sx(bx), sy(by) - 3 + Math.floor(tick / 24) % 2); } }); }
       if (map.id == 'void' && map.floor < 4 && !G.flags['echo' + map.floor]) { const [ex, ey] = map.end; list.push({ y: ey * 16, d: () => tile(IMG.objects, 10, sx(ex), sy(ey) - 3 + Math.floor(tick / 24) % 2) }); }
       const alv = G.party.filter(alive); for (let k = 3; k >= 1; k--) { const t = trail[k - 1], c = (alv.length ? alv : G.party)[k]; if (!t || !c) continue; const x = t.x + (t.tx - t.x) * p, y = t.y + (t.ty - t.y) * p; if (Math.hypot(x - G.x - ox / 16, y - G.y - oy / 16) < .3 && !mv) continue; list.push({ y: y * 16 - k * .01, d: () => charFrame(IMG.chars, c.cls, t.dir, mv ? step : 0, sx(x), sy(y) - 3) }); }
       list.push({ y: G.y * 16 + oy, d: () => charFrame(IMG.chars, lead.cls, G.dir, step, PX, PY - 3) }); list.sort((a, b) => a.y - b.y).forEach(o => o.d());
@@ -107,7 +107,7 @@ export async function playField(G) {
   const showBanner = s => { bannerT = s; banner = 120; };
   F.refresh = () => { npcs = isW() ? [] : map.npcs.filter(n => cond(G, n.if)); }; F.place = () => isW() ? 'Aevum' : map.name;
   F.canSave = () => isW() ? G.mode != 'air' : map.town; F.canCamp = () => isW() && G.mode == 'walk' && world[idx(G.x, G.y)] != T.river; F.canExit = () => !!map?.dun;
-  function music() { Audio.music(!isW() ? map.id == 'castle' && G.flags.betrayed && !G.flags.ended ? 'odile' : map.music : G.mode == 'ship' ? 'ship' : G.mode == 'air' ? 'airship' : G.hours.length && !G.flags.betrayed ? 'overworld2' : 'overworld', 2); }
+  function music() { Audio.music(!isW() ? map.id == 'castle' && G.flags.betrayed && !G.flags.ended ? 'odile' : map.music : G.mode == 'ship' ? 'ship' : G.mode == 'air' ? 'airship' : G.hours.length && (!G.flags.betrayed || G.flags.refused) ? 'overworld2' : 'overworld', 2); }
   function place(id, floor, at) {
     G.map = id; G.floor = floor || 0; p = 0; mv = null; hand = handA = 0; cachedTiles.clear(); if (id != 'world') { map = getMap(id, floor); const [x, y, d] = at || map.start; G.x = x; G.y = y; G.dir = d || 'down'; } else { map = null; if (at) [G.x, G.y] = at, G.dir = at[2] || 'down'; }
     trail = [1, 2, 3].map(() => ({ x: G.x, y: G.y, tx: G.x, ty: G.y, dir: G.dir })); F.refresh(); danger = 0; limit = 18 + rnd(24);
@@ -134,11 +134,12 @@ export async function playField(G) {
   F.scene = async (k, cut) => { const old = scene; if (old && !k && !cut) await fadeTo(1, 16); if (old) { pop(old); scene = null; } if (!k) { if (old && !cut) await fadeTo(0, 16); return; } let a = 0; const im = IMG['s_' + k]; scene = push({ full: 1, draw() { fill('#05050f'); g.globalAlpha = a = Math.min(1, a + .04); g.drawImage(im, 0, 10); g.globalAlpha = 1; } }); flush(); await fadeTo(0, 20); await wait(40); };
   F.ending = async () => {
     Audio.music('ending'); const im = push({ full: 1, draw() { fill('#05050f'); g.globalAlpha = Math.min(1, im.a); g.drawImage(IMG[im.k], 0, im.k == 'title' ? 0 : 0); g.globalAlpha = 1; im.a += .01; } }); im.k = 'title'; im.a = 0; await fadeTo(0, 40);
-    for (const s of G.flags.kept ? EPILOGUE_K : EPILOGUE) { const w = s.startsWith('Wren') ? 9 : s.startsWith('Odile:') ? 6 : null; if (s.startsWith('Midnight')) { for (let i = 0; i < 12; i++) { Audio.sfx('bell'); shake.v = 2; await wait(34); } } await say(s, { port: w == null ? null : portrait(w) }); }
-    await fadeTo(1, 50, '#fff'); im.k = G.flags.kept ? 's_letgo' : 'ending'; im.a = .5; await fadeTo(0, 80, '#fff'); await wait(60);
-    for (const s of G.flags.kept ? EPILOGUE2_K : EPILOGUE2) await caption(s, 172);
+    const [first, last, pic] = G.flags.refused ? [EPILOGUE_R, EPILOGUE2_R, 's_letgo'] : G.flags.kept ? [EPILOGUE_K, EPILOGUE2_K, 's_letgo'] : [EPILOGUE, EPILOGUE2, 'ending'];
+    for (const s of first) { const w = s.startsWith('Wren') ? 9 : s.startsWith('Odile:') ? 6 : null; if (s.startsWith('Midnight')) { for (let i = 0; i < 12; i++) { Audio.sfx('bell'); shake.v = 2; await wait(34); } } await say(s, { port: w == null ? null : portrait(w) }); }
+    await fadeTo(1, 50, '#fff'); im.k = pic; im.a = .5; await fadeTo(0, 80, '#fff'); await wait(60);
+    for (const s of last) await caption(s, 172);
     await caption('HOURBOUND', 172, 150); for (const s of ['Story, design and code: Claude', 'Pixel art: Codex      Music: Muse', 'Directed by a human', 'Thanks to Ratspeak', `Your time: ${Math.floor(G.time / 216000)} h ${Math.floor(G.time / 3600) % 60} min`]) await caption(s, 172, 130);
-    let t = 1; const e = push({ draw() { text('THE END', VW / 2, 184, GOLD, .5); if (tick % 60 < 40) text('Press a button', VW / 2, 206, WHITE, .5); } }); flush(); for (let i = 0; ; i++) { await frame(); if (i > 60 && (hit('a') || hit('b') || takeTap())) break; } await fadeTo(1, 60); pop(e); pop(im); G.flags.betrayed = 1; delete G.inv[58]; place('castle', 0, [15, 12, 'up']); F.heal();
+    let t = 1; const e = push({ draw() { text('THE END', VW / 2, 184, GOLD, .5); if (tick % 60 < 40) text('Press a button', VW / 2, 206, WHITE, .5); } }); flush(); for (let i = 0; ; i++) { await frame(); if (i > 60 && (hit('a') || hit('b') || takeTap())) break; } await fadeTo(1, 60); pop(e); pop(im); G.flags.betrayed = 1; for (const i of [55, 56, 57, 58]) delete G.inv[i]; place('castle', 0, [15, 12, 'up']); F.heal();
     if (!saveTo('save', G)) await codeBox('The clock runs', 'This browser blocks saves. Copy this letter to keep the finished journey.', encode(G)); quit = true;
   };
   async function caption(s, y, n = 210) { const ls = wrapText(s, 290); let a = 0; const l = push({ draw() { g.globalAlpha = Math.min(1, a); ls.forEach((t, i) => text(t, VW / 2, y + 8 + i * 13, WHITE, .5)); g.globalAlpha = 1; } }); flush(); for (let i = 0; i < n; i++) { a = i < 30 ? i / 30 : i > n - 24 ? (n - i) / 24 : 1; await frame(); if (i > 20 && i < n - 26 && (hit('a') || takeTap())) i = n - 25; } pop(l); }

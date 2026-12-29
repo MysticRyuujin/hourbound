@@ -2,7 +2,7 @@
 import { newChar, maxHp, maxMp, alive } from './core.js';
 import { ITEMS, SPELLS, MAXLV, MON } from './data.js';
 import { getMap, DUNGEONS } from './maps.js';
-const FLAGS = ['quest', 'corvane', 'met', 'ship', 'grubb', 'mainspring', 'canal', 'dusk', 'boat', 'key', 'noon', 'journal', 'skystone', 'airship', 'airbell', 'promoted', 'dawn', 'midnight', 'betrayed', 'oath', 'echo0', 'echo1', 'echo2', 'echo3', 'ended', 'unlocked', 'r_vesper', 'r_saltmere', 'r_fennick', 'r_harrowgate', 'r_lumen', 'r_frosthollow', 'r_cloudrest', 'r_delver', 'relay', 'bogmaw', 'mourne', 'solgarr', 'rimewarden', 'hourwyrm', 'thalassa', 'nyxathor', 'hard', 'gerald', 'kept'];
+const FLAGS = ['quest', 'corvane', 'met', 'ship', 'grubb', 'mainspring', 'canal', 'dusk', 'boat', 'key', 'noon', 'journal', 'skystone', 'airship', 'airbell', 'promoted', 'dawn', 'midnight', 'betrayed', 'oath', 'echo0', 'echo1', 'echo2', 'echo3', 'ended', 'unlocked', 'r_vesper', 'r_saltmere', 'r_fennick', 'r_harrowgate', 'r_lumen', 'r_frosthollow', 'r_cloudrest', 'r_delver', 'relay', 'bogmaw', 'mourne', 'solgarr', 'rimewarden', 'hourwyrm', 'thalassa', 'nyxathor', 'hard', 'gerald', 'kept', 'refused'];
 export const MAPIDS = ['world', 'castle', 'vesper', 'saltmere', 'fennick', 'harrowgate', 'lumen', 'frosthollow', 'cloudrest', 'observatory', 'mire', 'delver', 'barrow', 'cinder', 'frostfang', 'trial', 'sunken', 'tower', 'void'];
 const ITEMIDS = Object.keys(ITEMS).map(Number), FOEIDS = Object.keys(MON);
 const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-+*=?!$%@#&'.slice(0, 64);
@@ -11,7 +11,7 @@ class Bits { constructor(s) { this.b = []; this.i = 0; if (s) for (const c of s)
   str() { while (this.b.length % 6) this.b.push(0); let s = ''; for (let i = 0; i < this.b.length; i += 6) s += AB[parseInt(this.b.slice(i, i + 6).join(''), 2)]; return s; } }
 const crc = s => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h % 262144; };
 export function encode(G) {
-  const o = new Bits(); o.w(4, 4);
+  const o = new Bits(); o.w(5, 4);
   for (const f of FLAGS) o.w(G.flags[f] ? 1 : 0, 1);
   o.w(Math.min(G.gold, 1048575), 20); o.w(G.repel, 9); o.w(Math.min(G.time / 60 | 0, 1048575), 20); o.w(MAPIDS.indexOf(G.map), 5); o.w(G.floor, 3); o.w(G.x, 7); o.w(G.y, 7);
   for (const v of [G.ship, G.air]) { o.w(v ? 1 : 0, 1); if (v) { o.w(v.x, 7); o.w(v.y, 7); } }
@@ -25,7 +25,7 @@ export function encode(G) {
 export function decode(s) {
   const need = ok => { if (!ok) throw Error('range'); };
   need(s.length < 4000); s = s.replace(/[^A-Za-z0-9+*=?!$%@#&-]/g, ''); const body = s.slice(3); const c = new Bits(s.slice(0, 3)).r(18); if (c != crc(body)) throw Error('crc');
-  const i = new Bits(body); const v = i.r(4); if (v != 4) throw Error('version'); const G = freshState();
+  const i = new Bits(body); const v = i.r(4); if (v != 5) throw Error('version'); const G = freshState();
   for (const f of FLAGS) if (i.r(1)) G.flags[f] = 1;
   G.gold = i.r(20); G.repel = i.r(9); G.time = i.r(20) * 60; G.map = MAPIDS[i.r(5)]; G.floor = i.r(3); G.x = i.r(7); G.y = i.r(7);
   need(G.map && G.floor < (DUNGEONS[G.map]?.floors.length || 1)); if (G.map != 'world') { const m = getMap(G.map, G.floor); need(G.x < m.w && G.y < m.h); }

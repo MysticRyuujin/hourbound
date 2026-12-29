@@ -13,6 +13,7 @@ export const NPCS = {
   castle: [
     n(15, 3, 'king', [
       ['ended', "King Aldous: Nine bells! Hear that? I've missed supper and I don't care."],
+      ['refused', "King Aldous: You kept them? All four? ...Then it was her. All this time.|King Aldous: I gave her the keys to that Observatory myself. Stop her clock. Please."],
       ['betrayed', "King Aldous: She's taken them to the Old Observatory. I gave her the keys to that place myself.|King Aldous: Stop her. Please."],
       ['midnight', "King Aldous: All four? Good lord. Odile's in her workshop. Go on!"],
       ['corvane', "King Aldous: The east pass is open. Bring the Hours home."],
@@ -31,6 +32,8 @@ export const NPCS = {
     ], { if: 'corvane&!betrayed', f: 'odile', d: 'right' }),
     n(28, 3, 'wren', [['dawn', "The girl isn't breathing. Her forehead's cool. No fever."], ['noon', "The girl isn't breathing. Her forehead's cooler than it was."], [0, "The girl isn't breathing. Her forehead's hot."]], { if: 'corvane&!betrayed', d: 'down' }),
     n(28, 3, 'wren', 'Wren: Mama says I slept all winter. I dreamed about a big clock.', { if: 'ended', d: 'down' }),
+    n(27, 4, 'odile', [['ended', "Odile: She asked me the time this morning. I had to go and look."], [0, "Odile: I can hear it from here. It's under the Observatory.|Odile: Go on. I'll be here when she wakes."]], { if: 'refused', d: 'right' }),
+    n(28, 3, 'wren', "The girl isn't breathing. Her forehead is cool. Odile is holding her hand.", { if: 'refused&!ended', d: 'down' }),
     n(3, 4, 'sage', [['journal', "Librarian: Did you read the last page?"], ['noon', "Librarian: The guards found this behind a stone in the Captain's room. It's his journal. I haven't shown the King."], [0, "Librarian: \"When the clock stands still, four shall come with watches that do not turn.\" Rats ate the rest. They say they didn't."]], { f: 'librarian' }),
     n(23, 16, 'woman', [['betrayed', "Maid: I never stripped the Captain's bed. I keep meaning to."], [0, "Maid: That's Captain Corvane's room. He used to sit up all hours, writing."]], mv),
     n(6, 10, 'old', [['key', "Steward: That's my key! Well, go on, help yourselves. He never counts it."], [0, "Steward: I've lost the key to the treasury. I know I had it in Lumen, at breakfast."]]),
@@ -133,7 +136,7 @@ export const NPCS = {
       [0, "Shade of Corvane: You came. Good.|Shade of Corvane: I found out what she was building, so I dragged her off. I told nobody why. That was stupid.|Shade of Corvane: I've known her twenty years. She used to fix my watch for nothing. Here, take my sword."],
     ], { fl: 0, near: 14, f: 'oath' }),
     n(0, 0, 'rat', "Thirteen: Squeak. Yes, even here. Letters are free. This lot isn't.", { fl: 2, near: 5, shop: 'item' }),
-    n(0, 0, 'wren', "Wren: Are you in my dream too? It's so loud. Can you tell Mama to stop? I'm not scared of the dark.", { fl: 4, near: 12 }),
+    n(0, 0, 'wren', [['refused', "Wren: Are you in my dream too? It's so loud.|Wren: Somebody's holding my hand. I can't see who. I'm not scared of the dark."], [0, "Wren: Are you in my dream too? It's so loud. Can you tell Mama to stop? I'm not scared of the dark."]], { fl: 4, near: 12 }),
   ],
 };
 
@@ -155,7 +158,7 @@ const ECHO = [['mourne2', 'dusk'], ['solgarr2', 'noon'], ['thalassa2', 'dawn'], 
 
 export const objective = G => {
   const f = G.flags;
-  return f.ended ? 'The clock runs. Thank you for playing.' : f.betrayed ? 'Follow Odile, beneath the Old Observatory.' : f.midnight ? 'Take the four Hours to Odile, in the castle.'
+  return f.ended ? 'The clock runs. Thank you for playing.' : f.refused ? 'Stop the great clock, beneath the Old Observatory.' : f.betrayed ? 'Follow Odile, beneath the Old Observatory.' : f.midnight ? 'Take the four Hours to Odile, in the castle.'
     : f.dusk && f.noon && f.dawn ? 'Midnight: the Clock Tower, eastern desert.' : f.airbell && !f.dawn ? 'Dawn: the Sunken Temple, in the southern sea.'
       : f.airship && !f.airbell ? 'Fly to Cloudrest, south-western mountains.' : f.skystone && !f.airship ? 'Take the Skystone to the desert skyport.' : f.noon && !f.skystone ? 'Find the Skystone, in the far north-west.'
         : f.boat && !f.noon ? 'Noon: take the Reed Boat to Mount Cinder.' : f.dusk && !f.boat ? 'Ask the sages of Lumen, in the south-east.' : f.canal ? 'Dusk: the Long Barrow, in the far west.'
@@ -171,7 +174,7 @@ export const DIARY = [
   ['journal', "Read Corvane's journal. Odile hid the Hours."], ['skystone', "Took the Skystone from Frostfang."], ['airship', "Dug the Skylark out of the sand."],
   ['airbell', "The Abbess lent us the Air Bell."], ['relay', "Found all eight rat holes."], ['promoted', "The Hourwyrm changed us."], ['gerald', "Fought Gerald. We feel bad about it."],
   ['dawn', "Beat Thalassa. Dawn is free.", 'dawn'], ['midnight', "Beat Nyxathor. That's all four.", 'midnight'],
-  ['betrayed&kept', "Odile took three Hours. We kept Midnight.", 'betrayal'], ['betrayed', "Gave Odile the Hours. She took Wren and left.", 'betrayal'],
+  ['betrayed&refused', "Told Odile the fever had gone. We kept all four Hours.", 'letgo'], ['betrayed&kept', "Odile took three Hours. We kept Midnight.", 'betrayal'], ['betrayed', "Gave Odile the Hours. She took Wren and left.", 'betrayal'],
   ['oath', "Met Corvane again. He gave us his sword."], ['ended', "The clock is running."],
 ];
 export const FOENOTES = {
@@ -190,13 +193,24 @@ export const EVENTS = {
     // Cancel must not choose an ending.
     if (!(await yesNo('Give Odile the Hours?', false, false))) {
       await say("Odile: ...You know, then.|Odile: Please. She's seven.");
-      if (!(await yesNo('Give Odile the Hours?', true, false))) G.flags.kept = 1;
+      if (!(await yesNo('Give Odile the Hours?', true, false))) { if (G.flags.journal && await yesNo('Tell her the girl has no fever?', false, false)) return this.refuse(F); G.flags.kept = 1; }
     }
     for (const i of [55, 56, 57, G.flags.kept ? 0 : 58]) delete G.inv[i]; shake.v = 8; Audio.sfx('bell'); await wait(50); await F.scene('betrayal');
     if (G.flags.kept) await say("She calls, and the Hours fly to her. Midnight turns round and comes back to you.|Odile: No. Give me that!|Odile: Fine. I'll do it without. Come on, Wren. Not one more minute.");
     else await say("Odile: It's only one minute. I can make it last.|Odile: I couldn't have fought the Wardens on my own. Thank you. " + (G.flags.journal ? "Corvane only tried to stop me." : "Corvane worked it out, you know.") + "|Odile: Come on, Wren. Not one more minute.");
     Audio.sfx('dark'); await fadeTo(1, 30, '#fff'); F.scene('', 1); G.flags.betrayed = 1; F.refresh(); await wait(30); await fadeTo(0, 30, '#fff');
     await say((G.flags.kept ? "She's gone. The bed's empty. Outside, three lights go out.|" : "She's gone. The bed's empty. Outside, all four lights go out.|") + "Your watches start to run backwards. They still remember all four Hours, and they're pulling towards the Observatory."); Audio.music('castle');
+  },
+  // A party that read the journal can keep all four Hours. Odile stays with Wren, and only her clock waits in the last room.
+  async refuse(F) {
+    const G = F.G;
+    await say("Odile: Don't. I check her every hour.|Odile: ...There haven't been any hours.");
+    await F.scene('letgo');
+    await say("She sits down by the bed and feels the girl's forehead. Then she takes her hand. For a long time she says nothing.|Odile: She's cool.|Odile: I stopped looking at her. I was looking at the clock.");
+    await F.scene();
+    await say("Odile: It's still running, under the Observatory. I built it so I couldn't stop it. I didn't trust myself.|Odile: It'll call the Hours, the way I would have. Don't let go of them.|Odile: I'm staying. Somebody ought to be holding her hand at midnight.");
+    shake.v = 8; Audio.sfx('bell'); await wait(50); G.flags.refused = G.flags.betrayed = 1; F.refresh();
+    await say("The four Hours pull at your bag. You hold on.|Your watches start to run backwards. They're pulling towards the Observatory."); Audio.music('castle');
   },
   async librarian(F) { const G = F.G; if (G.flags.noon && !G.flags.journal) { G.flags.journal = 1; await F.give(59); await say(LASTPAGE); } },
   async brinejaw(F) {
@@ -228,15 +242,15 @@ export const EVENTS = {
   async watch(F) { if (F.G.inv[50]) return; await say('One of your watches ticks. Once, backwards.'); await F.give(50); },
   // Boss at the end of a dungeon.
   async boss(F, id) {
-    const G = F.G, d = BOSS[id];
+    const G = F.G, d = BOSS[id], alone = id == 'odile' && G.flags.refused;
     if (!(await yesNoBoss(F, id))) return false;
     await this.watch(F);
-    await say(d.pre);
+    await say(alone ? "Nobody is holding the pendulum. It swings anyway.|The four Hours pull at your bag. You hold on." : d.pre);
     const fiend = !!hourNames[id];
-    if (await F.battle([id], { boss: 1, music: id == 'odile' ? 'odile' : fiend ? 'fiend' : 'boss' }) != 'win') return true;
+    if (!alone && await F.battle([id], { boss: 1, music: id == 'odile' ? 'odile' : fiend ? 'fiend' : 'boss' }) != 'win') return true;
     if (id == 'odile') {
-      await say(d.post); await say(BOSS.thirteenth.pre); Audio.sfx('bell'); shake.v = 14; await wait(60);
-      F.halfHeal(); await toast('The party recovers.');
+      if (!alone) await say(d.post); await say(BOSS.thirteenth.pre); Audio.sfx('bell'); shake.v = 14; await wait(60);
+      if (!alone) { F.halfHeal(); await toast('The party recovers.'); }
       if (await F.battle(['thirteenth'], { boss: 1, music: 'final' }) != 'win') return true;
       G.flags.ended = 1; await F.ending(); return true;
     }
@@ -256,7 +270,7 @@ export const EVENTS = {
   // Echoes of the Fiends guard the stairs of the last dungeon.
   async echo(F, floor) { const [id, f] = ECHO[floor], k = 'echo' + floor; if (F.G.flags[k]) return true; await say(`An echo of the ${{ dusk: 'Fiend of Dusk', noon: 'Fiend of Noon', dawn: 'Fiend of Dawn', midnight: 'Fiend of Midnight' }[f]} blocks the stairs.`); if (await F.battle([id], { boss: 1, music: 'fiend' }) != 'win') return false; F.G.flags[k] = 1; return true; },
 };
-async function yesNoBoss(F, id) { return await yesNo(id == 'odile' ? 'Odile stands on the face of the great clock. Go on?' : 'Something is waiting here. Go on?'); }
+async function yesNoBoss(F, id) { return await yesNo(id != 'odile' ? 'Something is waiting here. Go on?' : F.G.flags.refused ? 'The great clock is running. Nobody stands on its face. Go on?' : 'Odile stands on the face of the great clock. Go on?'); }
 
 export const PROLOGUE = ["Four Hours turned the world of Aevum: Dawn, Noon, Dusk and Midnight.", "One evening the sun touched the hills and stopped.", "Night didn't come. Bread wouldn't rise. Children stopped growing.", "A hundred days later it was still that evening, and four travellers came to the gates of Vesperhold.", "Each of them had a watch. All four had stopped at the same minute."];
 export const EPILOGUE = [
@@ -272,4 +286,12 @@ export const EPILOGUE_K = [
   "Odile: He tried to tell me. So did you.", "She sits down on the bed, and lets go of the pendulum.",
   "Midnight strikes twelve.",
 ];
+export const EPILOGUE_R = [
+  "The great clock comes apart.", "The four Hours leave your bag and go up through the roof, one after another.",
+  "In the castle, Odile still has the girl's hand in hers.",
+  "Wren: Mama? You look tired. Were you working all night?", "Odile: No, little bird. I was right here.", "Wren: Is it morning yet?",
+  "Odile: Not yet. It's nearly midnight. Count it with me.",
+  "Midnight strikes twelve.",
+];
+export const EPILOGUE2_R = ["Wren counted all twelve. She had never been allowed to stay up for it.", "Then she slept, the ordinary way. She woke at dawn and asked for bread.", "Odile went to the King that morning and told him everything.", "She put up the hook for Corvane's sword herself. She keeps his watch wound.", "In Saltmere the tide came in. In Fennick the washing dried. In Harrowgate they rang the evening bell.", "And four travellers walked on, with four old watches.", "They keep perfect time."];
 export const EPILOGUE2_K = ["One minute past midnight. Odile checked it twice.", "Wren was still breathing. The fever had broken weeks ago, and Odile had not noticed.", "Odile told the King everything. She put up the hook for Corvane's sword herself.", "In Saltmere the tide came in. In Harrowgate they rang the evening bell.", "And four travellers walked on, with four old watches.", "They keep perfect time."];

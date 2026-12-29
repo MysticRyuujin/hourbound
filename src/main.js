@@ -22,7 +22,7 @@ async function title() {
     g.drawImage(IMG.title, 0, 0);
     // The great hand twitches, but never moves on.
     const y = 14 + Math.sin(tick / 70) * 1.5; g.drawImage(IMG.logo, 40, Math.round(y)); text('A tale of the stopped sun', VW / 2, y + 52, '#e8e2ff', .5);
-    for (let i = 0; i < 22; i++) { const x = (i * 73 + tick * (.05 + i % 3 * .03)) % 330 - 5, yy = 60 + (i * 47) % 130 + Math.sin(tick / 40 + i) * 4; g.globalAlpha = .25 + .25 * Math.sin(tick / 30 + i * 2); g.fillStyle = '#ffe9b0'; g.fillRect(x, yy, 1 + i % 2, 1 + i % 2); } g.globalAlpha = 1; text('v1.0.0 build __BUILD__', VW - 3, 3, '#4a4680', 1);
+    for (let i = 0; i < 22; i++) { const x = (i * 73 + tick * (.05 + i % 3 * .03)) % 330 - 5, yy = 60 + (i * 47) % 130 + Math.sin(tick / 40 + i) * 4; g.globalAlpha = .25 + .25 * Math.sin(tick / 30 + i * 2); g.fillStyle = '#ffe9b0'; g.fillRect(x, yy, 1 + i % 2, 1 + i % 2); } g.globalAlpha = 1; text('v1.0.1 build __BUILD__', VW - 3, 3, '#4a4680', 1);
   } });
   await fadeTo(0, 40);
   try { for (;;) {

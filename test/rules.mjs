@@ -50,7 +50,7 @@ const { MON } = await import('../src/data.js');
 // The floor map survives a save.
 { const g = G(); g.seen['mire:1'] = [, 1, , 1]; g.seen['void:4'] = Array(100).fill(1); const d = decode(encode(g)); assert.deepEqual(Object.keys(d.seen), ['mire:1', 'void:4']); assert.deepEqual(Object.keys(d.seen['mire:1']), ['1', '3']); assert.equal(encode(d), encode(g)); }
 // The bestiary survives a save, also when every foe is in it.
-{ const g = G(); for (const id in MON) g.dex[id] = [127, 1]; const s = encode(g); assert.deepEqual(decode(s).dex, g.dex); assert.ok(s.length < 1000, 'letter ' + s.length); }
+{ const g = G(); for (const id in MON) g.dex[id] = [127, 1, 63]; const s = encode(g); assert.deepEqual(decode(s).dex, g.dex); assert.ok(s.length < 1000, 'letter ' + s.length); }
 // A description has one line of 296 pixels. A shop adds the count to it.
 { const { tw } = await import('../src/gfx.js'), { itemDesc } = await import('../src/menu.js'), { ITEMS, SPELLS, CLASSES } = await import('../src/data.js');
   for (const i in ITEMS) { const o = ITEMS[i], d = itemDesc(+i) + (o.s == null && !o.key ? '  (have 99)' : ''); assert.ok(tw(d) <= 296, `${o.n}: ${tw(d)}`); for (const [k, w] of [['st', 'may'], ['rg', 'Regen'], ['im', 'blocks'], ['rs', 'resists']]) assert.ok(!o[k] || d.includes(w), o.n + ' ' + k); }

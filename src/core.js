@@ -104,7 +104,7 @@ function strike(b, ev, u, t, p = 1, x = {}) {
     let dmg = a.atk * a.atk / (a.atk + def) * p * vary() * elemMult(b, t, a.el);
     if (a.hits > 1) dmg *= .6;
     if (crit) dmg *= 1.9; if (hr == 1) dmg *= 1.25; if (t.guard) dmg *= x.tell ? .3 : .5; if (t.cover) dmg *= .6; if (!a.bow && (covered(b, t) || covered(b, u))) dmg *= .5; if (u.st.slow) dmg *= .5;
-    hurt(b, ev, t, dmg, { crit, a: 'hit', aff: affinity(t, a.el) });
+    hurt(b, ev, t, dmg, { crit, a: 'hit', el: a.el, aff: affinity(t, a.el) });
     const st = x.st || a.wst; if (st && alive(t)) inflict(b, ev, t, st, x.sc || .25);
   }
 }

@@ -3,7 +3,7 @@ import { g, IMG, VW, VH, win, text, tw, gauge, cell, wrapText, cursor, fill, mk,
 import { push, pop, frame, wait, choose, say, yesNo, toast, hit, nextKey, takeTap, tick, opt, flush, fadeTo, setModal, pressed } from './ui.js';
 import { CLASSES, SPELLS, ITEMS, SLOTS, SHOPS, MON, spellPrice, spellIcon, expFor, MAXLV } from './data.js';
 import { maxHp, maxMp, derive, canEquip, canLearn, stat, base, applyEffect, alive, newBattle } from './core.js';
-import { drawIcon, HCOL, els } from './battle.js';
+import { drawIcon, HCOL, els, known } from './battle.js';
 import { Audio } from './audio.js';
 import { objective, cond, DIARY, FOENOTES, LASTPAGE } from './story.js';
 import { encode, decode, saveTo, setOpt } from './save.js';
@@ -146,7 +146,7 @@ async function bestiary(G) {
   const extra = i => {
     win(158, 6, 158, 208); const id = ids[i], e = G.dex[id], o = MON[id]; if (!e) return text('???', 237, 80, DIM, .5);
     const im = monImg(id); g.drawImage(im, Math.round(237 - im.width / 2), 148 - im.height); text(o.n, 237, 154, GOLD, .5); text('Beaten', 168, 168, DIM); text(e[0], 308, 168, WHITE, 1);
-    if (!e[1]) return text('Not scanned', 168, 180, DIM); text('HP', 168, 180, DIM); text(hp(id), 308, 180, WHITE, 1); text('Weak', 168, 191, DIM); text(els(o.w) || '-', 308, 191, WHITE, 1); text('Resists', 168, 202, DIM); text(els(o.r) || '-', 308, 202, WHITE, 1);
+    const no = e[1] ? '-' : '?', w = e[1] ? o.w : known(e, o.w), r = e[1] ? o.r : known(e, o.r); if (e[1]) { text('HP', 168, 180, DIM); text(hp(id), 308, 180, WHITE, 1); } else text('Not scanned', 168, 180, DIM); text('Weak', 168, 191, DIM); text(els(w || '') || no, 308, 191, WHITE, 1); text('Resists', 168, 202, DIM); text(els(r || '') || no, 308, 202, WHITE, 1);
   };
   try { while ((sel = await choose(rows, { x: 4, y: 6, w: 152, max: 15, title: `Bestiary ${Object.keys(G.dex).length}/${ids.length}`, sel, extra })) >= 0); } finally { pop(L); }
 }
@@ -167,7 +167,7 @@ export async function mainMenu(G, F) {
 const KEEP = { weapon: ['Smith', 'Looking for a sword?'], armour: ['Armourer', 'Mind the shields.'], item: ['Trader', 'What do you need?'], white: ['White Mage', 'Healing, mostly.'], black: ['Black Mage', 'Don\'t read them aloud.'], inn: ['Innkeeper', 'You look tired.'], church: ['Bell Keeper', 'Who is it this time?'] };
 export async function shop(G, F, kind, town) {
   const S = SHOPS[town] || {}, [who, hello] = KEEP[kind]; Audio.sfx('door'); await wait(6);
-  if (kind == 'inn') { const p = S.inn; const l = push({ draw() { win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } }); if (await yesNo(`Innkeeper: ${hello} A bed for four is ${p} gold. Staying?`)) { if (G.gold < p) await say('Innkeeper: That\'s not enough, sorry.'); else { G.gold -= p; pop(l); await F.rest(); await say(G.flags.dawn ? 'Innkeeper: Good morning! I missed saying that.' : 'Innkeeper: Sleep well? It\'s still evening.'); if (F.canSave()) { F.autosave(true); } } } pop(l); return; }
+  if (kind == 'inn') { const p = S.inn; const l = push({ draw() { win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } }); if (await yesNo(`Innkeeper: ${hello} A bed for four is ${p} gold. Staying?`)) { if (G.gold < p) await say('Innkeeper: That\'s not enough, sorry.'); else { G.gold -= p; pop(l); await F.rest(); await say(G.flags.dawn ? 'Innkeeper: Good morning! I missed saying that.' : 'Innkeeper: Sleep well? It\'s still evening.'); if (!G.party.every(alive)) await say('Innkeeper: A bed won\'t wake the fallen. That takes a church bell.'); if (F.canSave()) { F.autosave(true); } } } pop(l); return; }
   if (kind == 'church') { const dead = G.party.filter(c => !alive(c)), cost = c => c.lv * 12; if (!dead.length) return say('Bell Keeper: You\'re all alive. Come back when you\'re not.'); const k = await choose(dead.map(c => ({ t: c.name, r: cost(c) + ' g', off: G.gold < cost(c) })), { x: 60, y: 60, w: 160, title: 'Revive' }); if (k >= 0) { G.gold -= cost(dead[k]); dead[k].hp = Math.floor(maxHp(dead[k]) / 2); Audio.sfx('bell'); await wait(30); Audio.sfx('revive'); await say(`The bell rings. ${dead[k].name} sits up.`); } return; }
   Audio.music('shop', 1); const spell = kind == 'white' || kind == 'black', list = [...S[kind] || [], ...(S.late || []).filter(([f, k]) => k == kind && G.flags[f]).flatMap(l => l[2])];
   let pick = 0; const l = push({ full: 1, draw() { bg(); if (pick) return; win(4, 4, 224, 20); text(who + ': ' + hello, 12, 10); win(230, 4, 86, 20); text(G.gold + ' g', 308, 10, GOLD, 1); } });

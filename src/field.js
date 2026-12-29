@@ -123,7 +123,8 @@ export async function playField(G) {
   F.leave = async () => { Audio.sfx('step_stairs'); await fadeTo(1, 12); F.warpOut(); await fadeTo(0, 12); F.autosave(); };
   F.autosave = () => { if (G.party.some(alive)) { lastGood = encode(G); saveTo('auto', G); } }; let lastGood = null;
   F.heal = () => G.party.forEach(c => { c.hp = maxHp(c); c.mp = maxMp(c); c.st = {}; }); F.halfHeal = () => G.party.forEach(c => { c.hp = Math.max(c.hp, Math.floor(maxHp(c) * .8)); c.mp = Math.max(c.mp, Math.floor(maxMp(c) * .7)); c.st = {}; });
-  F.rest = async () => { await fadeTo(1, 20); Audio.jingle('inn'); await wait(150); F.heal(); await fadeTo(0, 20); };
+  // Sleep heals the living. Only a church bell, Phoenix Ash or Rouse wakes the fallen.
+  F.rest = async () => { await fadeTo(1, 20); Audio.jingle('inn'); await wait(150); G.party.forEach(c => { if (alive(c)) { c.hp = maxHp(c); c.mp = maxMp(c); c.st = {}; } }); await fadeTo(0, 20); };
   F.give = async (id, quiet) => { G.inv[id] = Math.min(99, (G.inv[id] || 0) + 1); Audio.jingle('fanfare_item'); await toast(`Received: ${ITEMS[id].n}!\n${ITEMS[id].s != null ? '' : ITEMS[id].d}`.trim(), 40); };
   F.dock = () => { const s = SITES.saltmere; for (let r = 1; r < 9; r++) for (let dy = -2; dy < 4; dy++) for (const x of [s.x - r]) if (sea(world[idx(x, s.y + dy)]) && walkable(world[idx(x + 1, s.y + dy)])) return { x, y: s.y + dy }; return { x: s.x - 4, y: s.y }; };
   F.battle = async (ids, o = {}) => {
@@ -220,7 +221,7 @@ export async function playField(G) {
       if (p < 1) continue; const [a, b] = DIRS[mv]; G.x += a; G.y += b; trail.forEach(t => { t.x = t.tx; t.y = t.ty; }); const was = mv; mv = null; p = 0; await run2(arrive); if (pending && !quit) { const ids = pending; pending = null; const r = Math.random(); await run(() => F.battle(ids, { back: r < .06 ? 1 : r > .95 ? -1 : 0 })); } if (quit) break;
     }
     for (const k in DIRS) while (hit(k)); const tp = takeTap(); if (tp) goTo(tp); if (interactSoon) { interactSoon = false; await run(interact); continue; }
-    if (hit('b')) route = []; if (hit('menu')) { await run(async () => { const o = await mainMenu(G, F); if (o == 'exit') { Audio.sfx('buff'); await F.leave(); } if (o == 'tent') { await F.rest(); await toast('You slept well.'); if (await yesNo('Save?')) await journal(G, F); F.autosave(); } }); continue; }
+    if (hit('b')) route = []; if (hit('menu')) { await run(async () => { const o = await mainMenu(G, F); if (o == 'exit') { Audio.sfx('buff'); await F.leave(); } if (o == 'tent') { await F.rest(); await toast(G.party.every(alive) ? 'You slept well.' : 'You slept. The fallen need a church bell or Phoenix Ash.'); if (await yesNo('Save?')) await journal(G, F); F.autosave(); } }); continue; }
     if (hit('a')) { route = []; await run(interact); continue; }
     let d = anyDir(); if (d) route = []; else if (route.length) d = route.shift();
     if (d) { G.dir = d; const [a, b] = DIRS[d], x = G.x + a, y = G.y + b; if (canGo(x, y)) { mv = d; let tx = G.x, ty = G.y, td = d; for (const t of trail) { const ox = t.tx, oy = t.ty, od = t.dir; t.tx = tx; t.ty = ty; if (t.x != tx || t.y != ty) t.dir = tx > t.x ? 'right' : tx < t.x ? 'left' : ty > t.y ? 'down' : 'up'; tx = ox; ty = oy; td = od; } } else { if (route.length == 0 && !anyDir()) await run(interact); else if (isW() && !G.flags.corvane && wrap(x) == GATE.x && y == GATE.y) { await run(interact); } legs = 0; } } else legs = 0;

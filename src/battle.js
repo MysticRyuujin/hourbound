@@ -5,8 +5,10 @@ import { SPELLS, ITEMS, CLASSES, SKILLS, spellIcon } from './data.js';
 import { newBattle, playRound, doRewind, alive, maxHp, maxMp, hourOf, covered, skillOf, HEALS, HOURS, HOUR_TIP, mpCost, rewards, gainXp, base } from './core.js';
 import { Audio } from './audio.js';
 const EL = { f: 'fire', i: 'ice', b: 'bolt', h: 'holy', d: 'dark', e: 'earth' }; export const els = s => [...s].map(c => EL[c]).join(', ');
+// The elements of s that the party saw work or fail on a kind of foe. e is the Bestiary entry of the kind.
+export const known = (e, s) => [...s || ''].filter(c => (e?.[2] || 0) >> 'fibhde'.indexOf(c) & 1).join('');
 // The bestiary entry of a foe: [times beaten, scanned].
-const note = (G, id) => G.dex[id] ||= [0, 0];
+const note = (G, id) => G.dex[id] ||= [0, 0, 0];
 export const HCOL = ['#ff9a5c', '#ffe35c', '#ff9ec7', '#8aa2ff'];
 const ECOL = { fire: ['#fff3a0', '#ff9a30', '#e03a20'], ice: ['#fff', '#a8ecff', '#4a9ae8'], bolt: ['#fff', '#ffef70', '#b9a0ff'], holy: ['#fff', '#fff3b0', '#ffd674'], dark: ['#d890ff', '#7038b8', '#281048'], quake: ['#e8c890', '#a07848', '#604028'], wind: ['#fff', '#b8f0d0', '#70c8a0'], star: ['#fff', '#ffe890', '#ff9ec7'], heal: ['#fff', '#b8ffb0', '#58d878'], buff: ['#fff', '#9fd8ff', '#5c8cff'], debuff: ['#e0b0ff', '#a060d0', '#604080'], poison: ['#d8ff90', '#80c040', '#406020'], revive: ['#fff', '#ffe890', '#ffb050'], rewind: ['#fff', '#ffd674', '#c9a052'] };
 export const drawIcon = (i, x, y) => IMG.icons && g.drawImage(IMG.icons, i * 8, 0, 8, 8, x, y, 8, 8);
@@ -123,7 +125,8 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   }
   const popn = (v, s, c) => { const [x, y] = center(v); const n = pops.filter(p => p.v == v && p.t < 12).length; pops.push({ v, s: '' + s, x: x + n * 10, y: y - n * 9, t: 0, c }); };
   const STN = { poison: 'Poison', blind: 'Blind', mute: 'Silence', sleep: 'Sleep', slow: 'Slow', stop: 'Stop', ward: 'Ward', haste: 'Haste', focus: 'Focus' };
-  const scanned = u => `${u.n}  ${u.hp}/${u.mhp}${covered(b, u) ? ' (back row)' : ''}\n` + ([u.ref.w && 'Weak: ' + els(u.ref.w), u.ref.r && 'Resists: ' + els(u.ref.r)].filter(Boolean).join('   ') || 'No weakness');
+  const aff = (w, r) => [w && 'Weak: ' + els(w), r && 'Resists: ' + els(r)].filter(Boolean).join('   '), learnt = u => { const e = G.dex[u.id], t = aff(known(e, u.ref.w), known(e, u.ref.r)); return t && '\n' + t; };
+  const scanned = u => `${u.n}  ${u.hp}/${u.mhp}${covered(b, u) ? ' (back row)' : ''}\n` + (aff(u.ref.w, u.ref.r) || 'No weakness');
   async function play(ev) {
     let actor = null, first = true;
     for (const e of ev) {
@@ -136,7 +139,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
       else if (e.e == 'dmg') {
         const hitS = e.a == 'hit'; if (hitS) { const [x, y] = center(v); parts.push({ k: 'slash', x: x + 4, y, s: e.crit ? 26 : 16, c: e.crit ? '#ffef70' : '#fff', t: 0, life: 12 }); Audio.sfx(e.crit ? 'crit' : v.u.foe ? 'hit' : 'hurt'); if (e.crit) { flash = .35; flashCol = '#fff'; msg = 'Critical'; msgT = 40; } } else if (e.a == 'poison') { fx('poison', [v]); }
         if (v.u.foe) v.white = 10; else { v.blink = 14; v.pose = 5; shake.v = Math.min(7, 1 + 14 * e.v / maxHp(v.u)); }
-        popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); if (v.u.foe && e.aff) pops.push({ v, s: e.aff > 0 ? 'Weak' : 'Resisted', x: center(v)[0], y: center(v)[1] + 13, t: 12, c: e.aff > 0 ? GOLD : DIM }); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
+        popn(v, e.v, e.crit ? '#ffef70' : v.u.foe ? WHITE : '#ffb0a0'); if (v.u.foe && e.aff) note(G, v.u.id)[2] |= 1 << 'fibhde'.indexOf(e.el); if (v.u.foe && e.aff) pops.push({ v, s: e.aff > 0 ? 'Weak' : 'Resisted', x: center(v)[0], y: center(v)[1] + 13, t: 12, c: e.aff > 0 ? GOLD : DIM }); await pause(hitS ? 12 : 5); if (!v.u.foe && v != actor) v.pose = 0;
       } else if (e.e == 'heal') { if (e.v) popn(v, e.v, GREEN); await pause(6); }
       else if (e.e == 'mp') { popn(v, e.v + ' MP', BLUE); await pause(8); }
       else if (e.e == 'miss') { popn(v, 'Miss', DIM); Audio.sfx('miss'); await pause(8); }
@@ -164,7 +167,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     try {
       for (;;) {
         const u = list[i].u; targetSel = all ? list.filter(v => alive(v.u)) : [list[i]];
-        msg = (!all && u.foe && G.dex[u.id]?.[1] ? scanned(u) : (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : '')) + (undead.length ? foes ? '\nRight: aim at the party' : '\nLeft: aim at the undead' : ''); msgT = 9; await frame();
+        msg = (!all && u.foe && G.dex[u.id]?.[1] ? scanned(u) : (all ? foes ? heals ? 'All undead' : 'All foes' : 'Whole party' : u.name || u.n) + (!all && u.foe && covered(b, u) ? ' (back row)' : '') + (!all && u.foe ? learnt(u) : '')) + (undead.length ? foes ? '\nRight: aim at the party' : '\nLeft: aim at the undead' : ''); msgT = 9; await frame();
         const t = takeTap(); if (t) {
           if (t[1] > 138) { const k = Math.floor((t[1] - 143) / 23); if ((heals || !foes) && t[0] > 114 && P[k]) return P[k].u; return null; }
           const q = [...list, ...foes ? heals ? P : [] : undead].map(v => { const [x, y] = center(v); return [Math.hypot(x - t[0], (y - t[1]) * .8), v]; }).sort((a, c) => a[0] - c[0])[0]; if (q[0] < 70) { Audio.sfx('confirm'); return q[1].u; }

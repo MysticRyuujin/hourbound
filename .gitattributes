@@ -1,0 +1,2 @@
+# GitHub leaves these paths out of the archive that it builds from the repo. The contest check reads that archive, and its limit is 12 MiB.
+art/raw export-ignore

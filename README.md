@@ -36,6 +36,9 @@ the game is over 1 MiB or contains an external URL.
 Git tracks only `dist/index.html`. The contest checks the `dist/` folder of the
 repo, and a zip file there fails the check. Each release holds the zip.
 
+The archive that GitHub builds from the repo leaves out `art/raw`, the raw art
+sheets (about 98 MB). A clone has them. The build does not read them.
+
 ## How it fits
 
 - The world and dungeons come from a small map and a seeded generator.

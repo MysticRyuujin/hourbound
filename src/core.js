@@ -21,7 +21,8 @@ const sum = (c, k) => eqs(c).reduce((s, i) => s + (i[k] || 0), 0);
 export function derive(c) {
   const str = stat(c, 'str'), w = ITEMS[c.eq[0]], monk = base(c) == 2;
   return {
-    atk: str + sum(c, 'a') + (monk ? Math.floor(c.lv * (w ? .8 : 1.3) + 3) : 0),
+    // The bare hands of a Monk grow faster than their skill with a weapon. A weapon never gives less attack than bare hands.
+    atk: str + sum(c, 'a') + (monk ? Math.max(Math.floor(c.lv * .8 + 3), Math.floor(c.lv * 1.3 + 3) - (w?.a || 0)) : 0),
     def: Math.floor(stat(c, 'vit') / 2 + sum(c, 'f')),
     mag: stat(c, 'mag') + sum(c, 'g'),
     mdef: Math.floor(stat(c, 'mag') / 2 + stat(c, 'vit') / 4 + sum(c, 'r')),

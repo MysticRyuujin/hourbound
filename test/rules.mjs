@@ -63,4 +63,6 @@ const { MON } = await import('../src/data.js');
 { const { goal, objective } = await import('../src/story.js'), { tw } = await import('../src/gfx.js'), a = G(); a.flags.ship = a.mail = 1; assert.notEqual(goal(a), objective(a)); assert.ok(tw(goal(a)) <= 296); assert.equal(decode(encode(a)).mail, 1); a.mail = 0; assert.equal(goal(a), objective(a)); assert.equal(decode(encode(a)).mail, 0); }
 // A single cure takes only its own ailment, and a letter keeps the count.
 { const { applyEffect } = await import('../src/core.js'), { ITEMS } = await import('../src/data.js'), a = G(), c = a.party[0], ev = []; c.st = { poison: 99, mute: 4 }; applyEffect(null, ev, c, ITEMS[15].u, [c], 0); assert.deepEqual(c.st, { mute: 4 }); applyEffect(null, ev, c, ITEMS[15].u, [c], 0); assert.equal(ev[ev.length - 1].e, 'miss'); a.inv[15] = 3; assert.equal(decode(encode(a)).inv[15], 3); }
+// Old claws never make a Monk weaker than bare hands, and good claws still help.
+{ const { derive } = await import('../src/core.js'), m = newChar(2, 'M'); m.lv = 19; const atk = w => derive({ ...m, eq: [w, 0, 0, 0, 0] }).atk; assert.equal(atk(108), atk(0)); assert.ok(atk(119) > atk(0)); m.lv = 5; assert.ok(atk(108) > atk(0)); }
 console.log('rules ok');

@@ -181,7 +181,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     } finally { targetSel = null; msgT = 0; }
   }
   const fits = (s, t) => { const ok = t.foe || s.t == 'A' || (s.k == 'revive') != alive(t); if (!ok) Audio.sfx('error'); return ok; };
-  async function command(c, i) {
+  async function command(c, i, cmds) {
     const mem = c.mem ||= {}, fallen = () => b.party.find(u => !alive(u));
     for (;;) {
       menuFor = i; const sk = skillOf(c), mage = CLASSES[c.cls].w || CLASSES[c.cls].b, rows = [{ t: 'Fight', k: 'fight' }];
@@ -196,8 +196,9 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
         const k = await choose(sp.map(s => ({ t: SPELLS[s].n, r: mpCost(b, SPELLS[s]), rc: hr ? HCOL[3] : BLUE, off: mpCost(b, SPELLS[s]) > c.mp, d: SPELLS[s].d, icon: (x, y) => drawIcon(spellIcon(s), x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13, sel: mem.s || 0 });
         if (k >= 0) { mem.s = k; const s = SPELLS[sp[k]], t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), 'eE'.includes(s.t) ? mem.t : s.k == 'revive' && fallen() || c, HEALS.includes(s.k), 1); if (t && !fits(s, t)) continue; if (t) { if (s.t == 'e') mem.t = t; return { k: 'magic', id: sp[k], t }; } }
       } else if (r == 'item') {
-        const it = Object.keys(G.inv).map(Number).filter(k => k < 50 && !['tent', 'exit', 'repel', boss && 'smoke'].includes(ITEMS[k].u.k)); if (!it.length) { Audio.sfx('error'); continue; }
-        const k = await choose(it.map(s => ({ t: ITEMS[s].n, r: G.inv[s], d: ITEMS[s].d, icon: (x, y) => drawIcon(ITEMS[s].i, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13 });
+        // The items that earlier members chose in this round are held for them.
+        const left = k => G.inv[k] - cmds.slice(0, i).filter(x => x && x.k == 'item' && x.id == k).length, it = Object.keys(G.inv).map(Number).filter(k => k < 50 && left(k) > 0 && !['tent', 'exit', 'repel', boss && 'smoke'].includes(ITEMS[k].u.k)); if (!it.length) { Audio.sfx('error'); continue; }
+        const k = await choose(it.map(s => ({ t: ITEMS[s].n, r: left(s), d: ITEMS[s].d, icon: (x, y) => drawIcon(ITEMS[s].i, x, y) })), { x: 4, y: 128, w: 312, cols: 2, max: 6, rowH: 13 });
         if (k >= 0) { const s = ITEMS[it[k]].u; if (s.t == 'x') return { k: 'item', id: it[k] }; const t = await pickTarget('eE'.includes(s.t), 'AE'.includes(s.t), s.k == 'revive' && fallen() || c, HEALS.includes(s.k)); if (t && !fits(s, t)) continue; if (t) return { k: 'item', id: it[k], t }; }
       } else if (r != 'rewind' || await yesNo('Take back the last round? The watch does this once in a battle.', true)) return { k: r };
     }
@@ -213,7 +214,7 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
     let cmds = []; await first();
     if (window.__ai) cmds = await window.__ai(b); else for (let i = 0; i < 4 && b.back != -1;) {
       const c = b.party[i]; if (!alive(c) || c.st.sleep || c.st.stop) { cmds[i] = null; i++; continue; }
-      const r = await command(c, i);
+      const r = await command(c, i, cmds);
       if (!r) { let j = i - 1; while (j >= 0 && !cmds[j]) j--; if (j >= 0) i = j; continue; }
       if (r.k == 'rewind') { menuFor = -1; await rewindFx(); await first(); cmds = []; i = 0; continue; }
       cmds[i] = r; if (r.k == 'flee') { for (let j = i + 1; j < 4; j++) cmds[j] = alive(b.party[j]) ? { k: 'flee' } : null; break; } i++;

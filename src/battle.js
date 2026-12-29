@@ -18,7 +18,8 @@ export async function battle(G, ids, { bg = 'plains', boss = false, music, back 
   const parts = [], pops = [], seen = {}; let msg = '', msgT = 0, showDial = 1, menuFor = -1, targetSel = null, flash = 0, flashCol = '#fff', victory = false, dialA = 0;
   // Place the foes: big ones at the back, in columns from right to left.
   const F = b.foes.map(u => ({ u, img: monImg(u.id), hitImg: IMG['m_' + u.ref.s + '_a'], a: 1, dx: 0, white: 0, dead: 0, hp: u.hp, step: 0 }));
-  { const o = [...F].sort((p, q) => !!p.u.rear - !!q.u.rear || p.img.height - q.img.height), cols = []; let c = null;
+  // The sort is in place, so that the foe list and the target cursor follow the order on the screen: the front column from top to bottom, then the next column.
+  { const o = F.sort((p, q) => !!p.u.rear - !!q.u.rear || p.img.height - q.img.height), cols = []; let c = null;
     for (const f of o) { const h = f.img.height, cap = h > 90 ? 1 : h > 66 ? 1 : h > 50 ? 2 : F.length > 6 ? 4 : 3; if (!c || c.length >= c.cap || !!f.u.rear != !!c[0].u.rear || h > 66 != c[0].img.height > 66) cols.push(c = Object.assign([], { cap })); c.push(f); }
     const ws = cols.map(c => Math.max(...c.map(f => f.img.width)) + (c.length > 1 ? 14 : 4)), tot = ws.reduce((a, c) => a + c, 0), sq = Math.min(1, 212 / tot); let x = Math.min(214, 107 + tot * sq / 2);
     cols.forEach((c, i) => { const w = ws[i] * sq; c.forEach((f, k) => { const n = c.length; f.x = x - w / 2 + (n > 1 ? (k / (n - 1) - .5) * Math.max(16, Math.min(44, (212 - tot) / cols.length + 14)) : 0); f.y = n == 1 ? (f.img.height > 90 ? 134 : 124) : 97 + 35 * k / (n - 1) + (n == 2 ? 2 : 0); }); x -= w; }); }
